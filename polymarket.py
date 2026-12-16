@@ -112,7 +112,7 @@ def load_predictions(download, now, previous):
             if len(found) >= LIMIT:
                 break
         except Exception as error:
-            print('Polymarket', type(error).__name__)
+            print('Polymarket', url.split('?')[0], type(error).__name__, getattr(error, 'code', ''))
     if not responded:
         records = previous if isinstance(previous, list) else []
         return [dict(r, status='fallback') for r in records if valid(r, now)][:LIMIT]
