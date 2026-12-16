@@ -95,10 +95,11 @@ function renderMarkets(rows) {
       const value = row ? row.value.toFixed(digits)+' '+unit : '—'
       const source = key.startsWith('DCOIL') ? 'EIA' : '美联储'
       const link = '<a href="https://fred.stlouisfed.org/series/'+key+'">'+name+' ↗</a>'
-      return [link,value,...periods.map((_,j)=>change(row?.changes[j],key)),
-        row?.date ?? '—',state(row),source+' / FRED',row ? time(row.fetched) : '—']
+      const metadata = '<small class="row-state">'+(row?.date ?? '—')+'<br>'+state(row)+'</small>'
+      return [link+metadata,value,...periods.map((_,j)=>change(row?.changes[j],key)),
+        source+' / FRED',row ? time(row.fetched) : '—']
     })
-    drawTable(document.getElementById(id),['指标','最新值',...periods,'观测日','状态','来源','抓取（北京）'],entries)
+    drawTable(document.getElementById(id),['指标 / 观测日','最新值',...periods,'来源','抓取（北京）'],entries)
   }
 
   function aligned(keys) {

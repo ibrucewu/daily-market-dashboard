@@ -123,3 +123,5 @@ th span { font-weight:400; font-size:12px }
 [data-quotes] details a { display:inline-block; margin:6px 14px 0 0 }
 [data-quotes] iframe { max-width:100% }
 .tiles strong { font-size:16px }
+.row-state { display:block; font-size:11px; white-space:nowrap }
+#report .scroll th:first-child:has(.row-state) { min-width:90px }
