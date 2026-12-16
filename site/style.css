@@ -119,8 +119,8 @@ th span { font-weight:400; font-size:12px }
 #curve svg { display:block; width:100%; color:var(--accent); fill:currentColor }
 #curve text { text-anchor:middle; font-size:16px; fill:var(--ink) }
 [data-quotes] { margin:12px 0 22px; min-height:60px }
-[data-quotes] details { margin:10px 0; font-size:13px }
-[data-quotes] details a { display:inline-block; margin:6px 14px 0 0 }
+[data-quotes] .sources { margin:10px 0; font-size:13px }
+[data-quotes] .sources a { display:inline-block; margin:6px 14px 0 0 }
 [data-quotes] iframe { max-width:100% }
 .tiles strong { font-size:16px }
 .row-state { display:block; font-size:11px; white-space:nowrap }

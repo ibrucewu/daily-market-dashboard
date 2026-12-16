@@ -20,12 +20,12 @@ function loadQuotes(host) {
   const [name,assets] = markets[host.dataset.quotes]
   const note = document.createElement('p')
   note.className = 'coverage'
-  note.textContent = 'TradingView 提供 · 可能延迟，报价时点及涨跌口径以组件为准。'
+  note.textContent = 'TradingView 提供 · 可能延迟，报价时点及涨跌口径以组件为准。若无报价，请查看下方来源。'
   const container = document.createElement('div')
   container.className = 'tradingview-widget-container'
   container.innerHTML = '<div class="tradingview-widget-container__widget"></div><div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div>'
-  const links = document.createElement('details')
-  links.innerHTML = '<summary>查看各品种来源</summary>'
+  const links = document.createElement('div')
+  links.className = 'sources'
   for (const [symbol,label] of assets) {
     const a = document.createElement('a')
     a.href = 'https://www.tradingview.com/symbols/'+symbol.replace(':','-')+'/'
@@ -44,7 +44,6 @@ function loadQuotes(host) {
   })
   script.onerror = ()=>{
     note.textContent = 'TradingView 行情加载失败，可打开来源查看。'
-    links.open = true
     container.remove()
   }
   container.append(script)
