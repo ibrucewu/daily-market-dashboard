@@ -7,7 +7,7 @@ const periods = ['日变动','本周','7天','14天','1个月','3个月','6个�
 const time = iso => new Date(iso).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})
 function change(x, key) {
   if (!Number.isFinite(x)) return '—'
-  const unit = key === 'DGS10' ? ' BP' : key === 'probability' ? ' 个百分点' : '%'
+  const unit = isRate(key) ? ' BP' : key === 'probability' ? ' 个百分点' : '%'
   return `<b class="${x>0?'up':x<0?'down':''}">${x>0?'+':''}${x.toFixed(2)}${unit}</b>`
 }
 
@@ -30,8 +30,8 @@ function render(data) {
   const rows = series.map(([key]) => data?.rows?.[key] ?? null)
   const status = document.querySelector('#status')
   const oldSnapshot = loaded - Date.parse(data?.updated) > 86400000
-  const problems = rows.filter(row => state(row) !== '发布滞后').length
-  status.textContent = rows.every(row => !row) ? '数据缺失'
+  const problems = instruments.filter(([id]) => state(data?.rows[id]) !== '发布滞后').length
+  status.textContent = !instruments.some(([id])=>data?.rows[id]) ? '数据缺失'
     : oldSnapshot ? '快照超过 24 小时未更新'
     : problems ? `${problems} 项更新异常` : '抓取正常 · 非实时'
   status.classList.toggle('warning', oldSnapshot || problems > 0)
@@ -68,42 +68,70 @@ function render(data) {
         ? (message === '发布滞后' ? '日度 · '+row.date.slice(5) : message) : '日度收益率'
     }
 
-    const columns = ['指标','最新值',...periods,'观测日']
-    const entries = pending[key].map(asset=>unavailable(asset,columns))
-    entries.push([name+'<br>'+badge,value,...periods.map((_,j)=>change(row?.changes[j],key)),
-      card.querySelector('time').outerHTML])
-    drawTable(document.getElementById(key),columns,entries)
   })
+  renderMarkets(data?.rows ?? {})
 }
 
-const pending = {DEXCHUS:['美元指数 DXY','EUR/USD','USD/JPY','GBP/USD','USD/CHF'], DGS10:[], DCOILWTICO:['黄金期货','白银','Brent 原油']}
-const layouts = {
-  equities:[['指数','今日开盘','今日涨跌','昨日涨跌','年初至今（前收）'],
-    ['标普500','纳斯达克','道琼斯','罗素2000']],
-  crypto:[['资产','最新价（美元）','日内（UTC）','滚动 24 小时','本周'],['BTC','ETH','SOL']],
-  events:[['监测主题','概率','变化（百分点）','截止时间（北京）'],
-    ['美联储下次利率决议','美国核心 CPI','美国核心 PCE','美国非农就业','美国失业率',
-      '美国 GDP','10 年期美债收益率','30 年期美债收益率']]
+const groups = {
+  DEXCHUS: [
+    ['DEXUSEU','EUR/USD','美元'],['DEXJPUS','USD/JPY','日元'],
+    ['DEXUSUK','GBP/USD','美元'],['DEXSZUS','USD/CHF','瑞郎'],['DEXCHUS','USD/CNY','元']
+  ],
+  DGS10: [
+    ['DGS1MO','1个月'],['DGS3MO','3个月'],['DGS6MO','6个月'],['DGS1','1年'],
+    ['DGS2','2年'],['DGS5','5年'],['DGS10','10年'],['DGS30','30年'],
+    ['DFEDTARL','政策下限'],['DFEDTARU','政策上限']
+  ],
+  DCOILWTICO: [['DCOILBRENTEU','Brent 原油','美元/桶'],['DCOILWTICO','WTI 原油','美元/桶']]
 }
+const instruments = Object.values(groups).flat()
+const isRate = key => key.startsWith('DG') || key.startsWith('DF')
 
-const asia = [
-  ['中国','上证指数'],['中国','深证成指'],['中国','创业板指'],['中国','沪深300'],
-  ['中国','半导体'],['中国香港','恒生指数'],['日本','日经225'],['日本','TOPIX'],
-  ['韩国','KOSPI'],['韩国','KOSDAQ']
-]
-
-function unavailable(name,columns) {
-  return [name+' <span class="pending">未接入</span>',...columns.slice(1).map(()=>'—')]
-}
-
-function drawTable(host,columns,entries) {
-  if (host.dataset.table) {
-    const note = document.createElement('p')
-    note.className = 'coverage'
-    note.textContent = host.dataset.table === 'events'
-      ? '未接入实时合约。以下为监测主题，尚无已核实概率。' : '行情未接入'
-    host.before(note)
+function renderMarkets(rows) {
+  for (const [id,items] of Object.entries(groups)) {
+    const entries = items.map(([key,name,unit='%'])=>{
+      const row = rows[key]
+      const digits = key.startsWith('DEX') ? 4 : 2
+      const value = row ? row.value.toFixed(digits)+' '+unit : '—'
+      const source = key.startsWith('DCOIL') ? 'EIA' : '美联储'
+      const link = '<a href="https://fred.stlouisfed.org/series/'+key+'">'+name+' ↗</a>'
+      return [link,value,...periods.map((_,j)=>change(row?.changes[j],key)),
+        row?.date ?? '—',state(row),source+' / FRED',row ? time(row.fetched) : '—']
+    })
+    drawTable(document.getElementById(id),['指标','最新值',...periods,'观测日','状态','来源','抓取（北京）'],entries)
   }
+
+  function aligned(keys) {
+    const points = keys.map(k=>rows[k])
+    return points.every(p=>p && p.date===points[0].date && state(p)==='发布滞后')
+  }
+  const spread = document.querySelector('#spread')
+  spread.textContent = '— 暂无同日有效值'
+  if (aligned(['DGS10','DGS2'])) {
+    spread.innerHTML = change(Math.round((rows.DGS10.value-rows.DGS2.value)*100),'DGS10')
+    spread.append(' · '+rows.DGS10.date)
+  }
+  const target = document.querySelector('#target')
+  target.textContent = '— 暂无同日有效值'
+  if (aligned(['DFEDTARL','DFEDTARU']) && rows.DFEDTARL.value<=rows.DFEDTARU.value) {
+    target.textContent = rows.DFEDTARL.value.toFixed(2)+'–'+rows.DFEDTARU.value.toFixed(2)+'% · '+rows.DFEDTARL.date
+  }
+  const terms = groups.DGS10.slice(0,8)
+  const curve = document.querySelector('#curve')
+  curve.textContent = '期限数据不足或观测日不一致，暂不绘制曲线。'
+  if (!aligned(terms.map(([id])=>id))) return
+  const yields = terms.map(([id])=>rows[id].value)
+  const min = Math.min(...yields)
+  const range = Math.max(...yields)-min || 1
+  const points = yields.map((v,i)=>[34+i*80,150-112*(v-min)/range])
+  curve.innerHTML = `<svg viewBox="0 0 628 196" role="img" aria-label="美国国债收益率，各期限等距排列">
+    <polyline fill="none" stroke="currentColor" stroke-width="2" points="${points.join(' ')}"/>
+    ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4"/>
+      <text x="${x}" y="${y-12}">${yields[i].toFixed(2)}%</text>
+      <text x="${x}" y="184">${terms[i][1]}</text>`).join('')}</svg>`
+  curve.prepend('美债收益率 · '+rows.DGS10.date+' · 各期限等距排列')
+}
+function drawTable(host,columns,entries) {
   const title = host.closest('section').querySelector('h2').textContent
   const left = host.firstElementChild?.scrollLeft ?? 0
   host.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="${title}">
@@ -113,15 +141,11 @@ function drawTable(host,columns,entries) {
   host.firstElementChild.scrollLeft = left
 }
 
-document.querySelectorAll('[data-table]').forEach(host=>{
-  if (host.dataset.table === 'asia') {
-    drawTable(host,['国家/地区','指数','收盘点位','涨跌'],
-      asia.map(([region,index])=>[region,index,'—','—']))
-    return
-  }
-  const [columns,assets] = layouts[host.dataset.table]
-  drawTable(host,columns,assets.map(name=>[name,...columns.slice(1).map(()=>'—')]))
-})
+const events = document.querySelector('[data-table="events"]')
+events.insertAdjacentHTML('beforebegin','<p class="coverage">未接入实时合约。以下为监测主题，尚无已核实概率。</p>')
+drawTable(events,['监测主题','概率','变化（百分点）','截止时间（北京）'],
+  ['美联储下次利率决议','美国核心 CPI','美国核心 PCE','美国非农就业','美国失业率',
+   '美国 GDP','10 年期美债收益率','30 年期美债收益率'].map(name=>[name,'—','—','—']))
 document.querySelectorAll('#report section').forEach(section=>{
   section.insertAdjacentHTML('beforeend','<p class="reading">解读　待更新</p>')
 })
@@ -191,10 +215,10 @@ async function refresh() {
     const next = await response.json()
     if (!response.ok || !next?.rows || !Number.isFinite(Date.parse(next.updated))
         || (snapshot && Date.parse(next.updated)<Date.parse(snapshot.updated))) throw Error()
-    if (!series.every(([key]) => {
+    if (!instruments.every(([key]) => {
       const row = next.rows[key]
-      return row === null || (Number.isFinite(row?.value) && Array.isArray(row.changes)
-        && row.changes.length === periods.length && Number.isFinite(Date.parse(row.date)))
+      return row == null || (Number.isFinite(row?.value) && Array.isArray(row.changes)
+        && row.changes.length === periods.length && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(Date.parse(row.date)))
     })) throw Error('Invalid snapshot')
     snapshot = next
   } catch {

@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(rows),17)
         for key in ('DGS2','DGS30','DFEDTARU','DFEDTARL'):
             self.assertEqual(rows[key]['changes'][0],10)
-        for key in ('DEXUSEU','DEXUSUK','DEXSZUS','DCOILBREN'):
+        for key in ('DEXUSEU','DEXUSUK','DEXSZUS','DCOILBRENTEU'):
             self.assertEqual(rows[key]['changes'][0],2)
         yen = snapshot({},lambda url:fixture(url).replace('5.1','151'),NOW)['rows']
         self.assertEqual(yen['DEXJPUS']['value'],151)

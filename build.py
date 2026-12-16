@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS')
 RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
          'DFEDTARL', 'DFEDTARU')
-IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBREN', *(k for k in RATES if k != 'DGS10'))
+IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBRENTEU', *(k for k in RATES if k != 'DGS10'))
 BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
 PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
 BJ = ZoneInfo('Asia/Shanghai')
