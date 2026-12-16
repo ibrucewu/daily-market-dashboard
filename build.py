@@ -1,4 +1,6 @@
 import calendar
+from concurrent.futures import ThreadPoolExecutor
+from time import sleep
 import csv
 import json
 import math
@@ -7,7 +9,10 @@ from urllib.request import urlopen
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO')
+FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS')
+RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
+         'DFEDTARL', 'DFEDTARU')
+IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBREN', *(k for k in RATES if k != 'DGS10'))
 BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
 PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
 BJ = ZoneInfo('Asia/Shanghai')
@@ -25,8 +30,12 @@ def month_back(d, n):
 
 
 def valid_value(key, value):
-    limits = {'DEXCHUS': (0, 100), 'DGS10': (-20, 100), 'DCOILWTICO': (-500, 5000)}
-    low, high = limits[key]
+    if key in RATES:
+        low, high = -20, 100
+    elif key in FX:
+        low, high = 0, 1000 if key == 'DEXJPUS' else 100
+    else:
+        low, high = -500, 5000
     return type(value) in (float, int) and low < value < high
 
 
@@ -61,7 +70,7 @@ def parse(key, raw, now):
     def delta(base):
         if base is None:
             return None
-        if key == 'DGS10':
+        if key in RATES:
             return round((current-base)*100, 2)
         if base <= 0:
             return None
@@ -87,13 +96,18 @@ def validate(key, row, now):
 
 def snapshot(previous, fetch, now):
     rows = {}
-    for key in IDS:
+    def update(key):
         try:
             old = validate(key, previous[key], now)
         except (KeyError, ValueError, TypeError, OverflowError):
             old = None
         try:
-            fresh = dict(parse(key, fetch(BASE+key), now), status='ok')
+            try:
+                raw = fetch(BASE+key)
+            except OSError:
+                sleep(3)
+                raw = fetch(BASE+key)
+            fresh = dict(parse(key, raw, now), status='ok')
             validate(key, fresh, now)
             if old and fresh['date'] < old['date']:
                 raise ValueError
@@ -101,6 +115,8 @@ def snapshot(previous, fetch, now):
         except Exception as error:
             rows[key] = dict(old, status='fallback') if old else None
             print(key, type(error).__name__, 'fallback' if old else 'missing')
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(update, IDS))
     if not any(row and row['status']=='ok' for row in rows.values()):
         raise RuntimeError('No fresh sources. Deployment stopped.')
     return dict(updated=now.isoformat(), rows=rows)

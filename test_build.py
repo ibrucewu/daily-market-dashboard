@@ -32,3 +32,13 @@ class Tests(unittest.TestCase):
         previous = snapshot({}, fixture, NOW)['rows']
         with self.assertRaises(RuntimeError):
             snapshot(previous, lambda url: fixture(url).replace('5.1','nan'), NOW)
+
+    def test_expanded_series(self):
+        rows = snapshot({}, fixture, NOW)['rows']
+        self.assertEqual(len(rows),17)
+        for key in ('DGS2','DGS30','DFEDTARU','DFEDTARL'):
+            self.assertEqual(rows[key]['changes'][0],10)
+        for key in ('DEXUSEU','DEXUSUK','DEXSZUS','DCOILBREN'):
+            self.assertEqual(rows[key]['changes'][0],2)
+        yen = snapshot({},lambda url:fixture(url).replace('5.1','151'),NOW)['rows']
+        self.assertEqual(yen['DEXJPUS']['value'],151)
