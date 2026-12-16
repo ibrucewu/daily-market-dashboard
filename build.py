@@ -1,0 +1,116 @@
+import calendar
+import csv
+import json
+import math
+from datetime import date, datetime, timedelta
+from urllib.request import urlopen
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO')
+BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
+PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
+BJ = ZoneInfo('Asia/Shanghai')
+DAY = timedelta(days=1)
+
+
+def download(url):
+    with urlopen(url, timeout=30) as response:
+        return response.read().decode('utf-8-sig')
+
+
+def month_back(d, n):
+    year, month = divmod(d.year * 12 + d.month - 1 - n, 12)
+    return date(year, month + 1, min(d.day, calendar.monthrange(year, month+1)[1]))
+
+
+def valid_value(key, value):
+    limits = {'DEXCHUS': (0, 100), 'DGS10': (-20, 100), 'DCOILWTICO': (-500, 5000)}
+    low, high = limits[key]
+    return type(value) in (float, int) and low < value < high
+
+
+def parse(key, raw, now):
+    rows = csv.reader(raw.splitlines())
+    if next(rows) != ['observation_date', key]:
+        raise ValueError
+    points = {}
+    for stamp, value in rows:
+        d = date.fromisoformat(stamp)
+        if value in ('', '.'):
+            continue
+        number = float(value)
+        if d > now.date() or d in points or not valid_value(key, number):
+            raise ValueError
+        points[d] = number
+    days = sorted(points)
+    d = days[-1]
+    if now.date() - d > 21 * DAY:
+        raise ValueError
+    # Restrict holiday lookback to one week.
+    def prior(target):
+        return next((points[target-i*DAY] for i in range(7)
+                     if target-i*DAY in points), None)
+
+    bases = [prior(d-DAY), prior(d-(d.weekday()+1)*DAY),
+             points.get(d-7*DAY), points.get(d-14*DAY),
+             *(points.get(month_back(d, n)) for n in (1, 3, 6, 12)),
+             prior(date(d.year, 1, 1)-DAY)]
+    current = points[d]
+
+    def delta(base):
+        if base is None:
+            return None
+        if key == 'DGS10':
+            return round((current-base)*100, 2)
+        if base <= 0:
+            return None
+        return round((current/base-1)*100, 2)
+
+    return dict(source=BASE+key, date=d.isoformat(), value=current,
+                fetched=now.isoformat(), changes=list(map(delta, bases)))
+
+
+def validate(key, row, now):
+    if set(row) != {'source','date','value','changes','fetched','status'}:
+        raise ValueError
+    fetched = datetime.fromisoformat(row['fetched'])
+    if not (date(1950,1,1) <= date.fromisoformat(row['date']) <= fetched.astimezone(BJ).date()
+            and fetched <= now and row['source'] == BASE+key
+            and row['status'] in ('ok','fallback') and valid_value(key,row['value'])
+            and isinstance(row['changes'], list) and len(row['changes']) == 9
+            and all(x is None or type(x) in (int,float) and math.isfinite(x)
+                    for x in row['changes'])):
+        raise ValueError
+    return row
+
+
+def snapshot(previous, fetch, now):
+    rows = {}
+    for key in IDS:
+        try:
+            old = validate(key, previous[key], now)
+        except (KeyError, ValueError, TypeError, OverflowError):
+            old = None
+        try:
+            fresh = dict(parse(key, fetch(BASE+key), now), status='ok')
+            validate(key, fresh, now)
+            if old and fresh['date'] < old['date']:
+                raise ValueError
+            rows[key] = fresh
+        except Exception as error:
+            rows[key] = dict(old, status='fallback') if old else None
+            print(key, type(error).__name__, 'fallback' if old else 'missing')
+    if not any(row and row['status']=='ok' for row in rows.values()):
+        raise RuntimeError('No fresh sources. Deployment stopped.')
+    return dict(updated=now.isoformat(), rows=rows)
+
+
+if __name__ == '__main__':
+    try:
+        previous = json.loads(download(PREVIOUS))['rows']
+    except Exception:
+        previous = {}
+        print('No readable previous snapshot')
+    data = snapshot(previous, download, datetime.now(BJ))
+    Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))

@@ -1,0 +1,43 @@
+name: Market daily
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: market-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - run: python3 build.py
+      - if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json
+          rows = json.load(open('site/snapshot.json'))['rows']
+          for key, row in rows.items():
+              print(key, row and row['date'], row and row['status'])
+          assert all(row and row['status']=='ok' for row in rows.values())
+          PY
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v4
