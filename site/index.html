@@ -6,15 +6,11 @@
   <title>全球市场行情日报</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
+  <script defer src="markets.js"></script>
 </head>
 <body id="top">
   <header>
-    <div class="brand">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-        <path d="M1 14l6-4v16H1zm9-5 6-4v21h-6zm9-5 6-4v26h-6z"/>
-      </svg>
-      GLOBAL MARKETS
-    </div>
+    <h1>全球市场行情日报</h1>
     <button id="theme" type="button" aria-pressed="false">深色</button>
     <span id="status" role="status">读取中</span>
   </header>
@@ -25,15 +21,23 @@
   </nav>
   <main>
     <section>
-      <h1>全球市场行情日报</h1>
+      <h2>市场摘要</h2>
       <div class="timestamps">北京时间 <span>页面检查 <time id="refresh"></time></span>
         <span>快照生成 <time id="stamp">—</time></span>
       </div>
       <p id="summary"></p>
-      <nav aria-label="重点指标">
-        <a href="#us">标普500</a><a href="#us">纳斯达克</a><a href="#crypto">BTC</a>
-        <a href="#fx">美元指数 DXY</a><a href="#oil">黄金期货</a><a href="#rates">10年美债</a>
+      <nav id="watch" aria-label="重点指标">
+        <a href="#us"><span>标普500</span><small>美国股市</small><em>外部行情 ↘</em></a>
+        <a href="#us"><span>纳斯达克</span><small>美国股市</small><em>外部行情 ↘</em></a>
+        <a href="#crypto"><span>BTC</span><small>比特币 / 美元</small><em>外部行情 ↘</em></a>
+        <a href="#fx"><span>美元指数</span><small>DXY</small><em>外部行情 ↘</em></a>
+        <a href="#oil"><span>黄金期货</span><small>贵金属</small><em>外部行情 ↘</em></a>
+        <a href="#rates"><span>10年美债</span><small>日度收益率</small><em id="ten">读取中</em></a>
       </nav>
+    </section>
+    <div class="daily">
+    <section>
+      <h2>日度行情</h2>
       <div id="cards"></div>
       <p class="guide">页面每 5 分钟检查更新。日变动按各自前次观测计算，观测日沿用来源当地日期。来源未提供具体报价时间。— 表示缺少数据。</p>
     </section>
@@ -45,35 +49,39 @@
       <p id="caption"></p>
       <div id="bars" aria-live="polite"></div>
     </section>
+    </div>
     <div id="report">
       <section id="us">
         <h2>美国股市</h2>
-        <div data-table="equities"></div>
+        <div data-quotes="equities"></div>
       </section>
       <section id="fx">
         <h2>美元与外汇</h2>
+        <div data-quotes="dollar"></div>
         <div id="DEXCHUS"></div>
       </section>
       <section id="rates">
         <h2>美国国债与流动性</h2>
         <div class="tiles">
           <div>期限收益率 · 10 年<strong id="yield">—</strong></div>
-          <div>10 年 − 2 年利差<strong>—</strong>2 年期未接入</div>
-          <div>美联储政策利率<strong>—</strong>未接入</div>
+          <div>10 年 − 2 年利差<strong id="spread">—</strong></div>
+          <div>美联储政策利率<strong id="target">—</strong></div>
         </div>
+        <div id="curve"></div>
         <div id="DGS10"></div>
       </section>
       <section id="crypto">
         <h2>加密货币市场</h2>
-        <div data-table="crypto"></div>
+        <div data-quotes="crypto"></div>
       </section>
       <section id="oil">
         <h2>黄金、白银与原油</h2>
+        <div data-quotes="metals"></div>
         <div id="DCOILWTICO"></div>
       </section>
       <section>
         <h2>中国、日本、韩国股市</h2>
-        <div data-table="asia"></div>
+        <div data-quotes="asia"></div>
       </section>
       <section>
         <h2>预测市场 · Polymarket</h2>
@@ -110,7 +118,7 @@
     </div>
     <details>
       <summary>其他覆盖范围</summary>
-      <p>未接入　台湾、欧洲</p>
+      <p>未接入　台湾、欧洲、半导体</p>
     </details>
   </main>
   <footer>数据说明　美元兑人民币为日度参考汇率，美债为恒定期限收益率，WTI 为库欣现货价。各项独立更新，缺失数据不作估算。</footer>

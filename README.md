@@ -37,3 +37,20 @@ CSV 仅提供观测日期，保留来源当地日期，不推断具体时分。�
 1. 审核合并到 main 后，在 Settings → Pages → Build and deployment 将 Source 选为 GitHub Actions，并确保仓库允许 Actions 运行。
 2. Actions → Market daily → Run workflow，选择 main 手动发布。PR 只跑测试和三项联网检查，不发布。
 3. 打开 https://ibrucewu.github.io/daily-market-dashboard/ 核对日期和状态。每小时第 13、43 分钟尝试更新，调度可能延迟。更换站点地址时同步修改 build.py 的 PREVIOUS。
+
+## 扩展数据源
+
+所有新增 CSV 与首批使用相同的观测日校验、逐项回退和署名规则。点击表格指标名可查看 FRED 序列页、原始发布者和版权标签。
+
+|来源与展示依据|序列|频率与单位|
+|---|---|---|
+|美联储理事会 [H.10](https://www.federalreserve.gov/releases/h10/)，公共领域，保留引用|DEXUSEU、DEXJPUS、DEXUSUK、DEXSZUS|工作日观测，按周发布。依次为每欧元美元、每美元日元、每英镑美元、每美元瑞郎|
+|美联储理事会 [H.15](https://www.federalreserve.gov/releases/h15/)，公共领域，保留引用|DGS1MO、DGS3MO、DGS6MO、DGS1、DGS2、DGS5、DGS30|工作日恒定期限收益率，年化 %，变动 BP|
+|美联储理事会 [FOMC](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm)，公共领域，保留引用|[DFEDTARL](https://fred.stlouisfed.org/series/DFEDTARL)、[DFEDTARU](https://fred.stlouisfed.org/series/DFEDTARU)|联邦基金目标区间下限、上限，日历日，年化 %|
+|美国 EIA，沿用上述公共领域转载依据|[DCOILBRENTEU](https://fred.stlouisfed.org/series/DCOILBRENTEU)|欧洲布伦特现货，日度，美元/桶|
+
+利差按同日 10 年减 2 年换算为 BP。曲线要求八个期限均为同日、有效且本次抓取成功。政策区间也要求同日且上下限有序。
+
+### 外部行情
+
+[TradingView 官方 Market Quotes](https://www.tradingview.com/widget-docs/widgets/watchlists/market-quotes/) 通过其托管组件显示，保留原组件和署名，遵循[使用条款](https://www.tradingview.com/policies/)。访问相应分区时浏览器会连接 TradingView。本站不提取、缓存、转发外部报价，不把这些行情用于本地计算。可用性、延迟、展示权限和涨跌基准由组件决定。来源链接不代表已成功取得报价。组件不可用时可从品种链接查看。加密为 Coinbase 美元交易对，贵金属为 COMEX 连续期货。
