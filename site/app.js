@@ -16,7 +16,7 @@ const icons = {
   DGS10: 'M2 8l10-5 10 5H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20',
   DCOILWTICO: 'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13ZM9 15q0 3 3 3'
 }
-const loaded = new Date()
+let loaded = new Date()
 document.querySelector('#refresh').textContent = time(loaded)
 
 // Match the build's 21-day observation limit even when all fetches fail
@@ -30,6 +30,8 @@ function state(row) {
 }
 
 function render(data) {
+  const expanded = Array.from(document.querySelectorAll('article details'), d=>d.open)
+  document.querySelector('#cards').replaceChildren()
   const rows = series.map(([key]) => data?.rows?.[key] ?? null)
   const status = document.querySelector('#status')
   const oldSnapshot = loaded - Date.parse(data?.updated) > 86400000
@@ -67,6 +69,7 @@ function render(data) {
       <a href="https://fred.stlouisfed.org/series/${key}">${author} / FRED ↗</a>
       <details><summary>更新详情</summary>${key} · ${freq}<br>上次成功抓取（北京）<br>${row?time(row.fetched):'—'}</details>`
     card.querySelector('time').textContent = row?.date ?? '—'
+    card.querySelector('details').open = !!expanded[i]
     document.querySelector('#cards').append(card)
     if (key === 'DGS10') document.querySelector('#yield').innerHTML = value+' '+badge
 
@@ -78,32 +81,140 @@ function render(data) {
   })
 }
 
-const pending = {DEXCHUS:['DXY'], DGS10:[], DCOILWTICO:['黄金','白银']}
-const stocks = ['市场','最新值','日变动','盘中','开盘','前收','收盘','本周']
+const pending = {DEXCHUS:['美元指数 DXY','EUR/USD','USD/JPY','GBP/USD','USD/CHF'], DGS10:[], DCOILWTICO:['黄金期货','白银','Brent 原油']}
 const layouts = {
-  equities:[stocks,['标普 500','纳指']],
-  asia:[stocks,['中国','日本','韩国']],
-  crypto:[['资产','最新值','日内','滚动 24 小时','本周'],['BTC']],
-  events:[['事件','概率','变化（百分点）','截止时间（北京）'],['']]
+  equities:[['指数','今日开盘','今日涨跌','昨日涨跌','年初至今（前收）'],
+    ['标普500','纳斯达克','道琼斯','罗素2000']],
+  crypto:[['资产','最新价（美元）','日内（UTC）','滚动 24 小时','本周'],['BTC','ETH','SOL']],
+  events:[['监测主题','概率','变化（百分点）','截止时间（北京）'],
+    ['美联储下次利率决议','美国核心 CPI','美国核心 PCE','美国非农就业','美国失业率',
+      '美国 GDP','10 年期美债收益率','30 年期美债收益率']]
 }
+
+const asia = [
+  ['中国','上证指数'],['中国','深证成指'],['中国','创业板指'],['中国','沪深300'],
+  ['中国','半导体'],['中国香港','恒生指数'],['日本','日经225'],['日本','TOPIX'],
+  ['韩国','KOSPI'],['韩国','KOSDAQ']
+]
 
 function unavailable(name,columns) {
   return [name+' <span class="pending">未接入</span>',...columns.slice(1).map(()=>'—')]
 }
 
 function drawTable(host,columns,entries) {
+  if (host.dataset.table) {
+    const note = document.createElement('p')
+    note.className = 'coverage'
+    note.textContent = host.dataset.table === 'events'
+      ? '未接入实时合约。以下为监测主题，尚无已核实概率。' : '行情未接入'
+    host.before(note)
+  }
   const title = host.closest('section').querySelector('h2').textContent
+  const left = host.firstElementChild?.scrollLeft ?? 0
   host.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="${title}">
     <table><thead><tr>${columns.map(c=>'<th scope="col">'+c+'</th>').join('')}</tr></thead>
     <tbody>${entries.map(([name,...cells])=>`<tr><th scope="row">${name}</th>
       ${cells.map(c=>'<td>'+c+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`
+  host.firstElementChild.scrollLeft = left
 }
 
 document.querySelectorAll('[data-table]').forEach(host=>{
+  if (host.dataset.table === 'asia') {
+    drawTable(host,['国家/地区','指数','收盘点位','涨跌'],
+      asia.map(([region,index])=>[region,index,'—','—']))
+    return
+  }
   const [columns,assets] = layouts[host.dataset.table]
-  drawTable(host,columns,assets.map(name=>unavailable(name,columns)))
+  drawTable(host,columns,assets.map(name=>[name,...columns.slice(1).map(()=>'—')]))
 })
 document.querySelectorAll('#report section').forEach(section=>{
   section.insertAdjacentHTML('beforeend','<p class="reading">解读　待更新</p>')
 })
-fetch('snapshot.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(render)
+const theme = document.querySelector('#theme')
+theme.addEventListener('click', () => {
+  const dark = document.documentElement.classList.toggle('dark')
+  theme.setAttribute('aria-pressed', String(dark))
+})
+
+const menu = document.querySelector('.jump select')
+const shortNames = ['美股','外汇','美债','加密','商品','亚洲','预测','预警','日历','研判']
+document.querySelectorAll('#report section').forEach((section,i)=>{
+  section.id ||= 'part-'+i
+  const link = document.createElement('a')
+  link.href = '#'+section.id
+  link.textContent = shortNames[i]
+  document.querySelector('.links').append(link)
+  menu.add(new Option(section.querySelector('h2').textContent,link.hash))
+})
+menu.onchange = () => {
+  if (menu.value) location.hash = menu.value
+  menu.selectedIndex = 0
+}
+const links = [...document.querySelectorAll('.jump a')]
+function highlight() {
+  const current = links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<=90).pop()
+  for (const link of links) link.classList.toggle('active',link===current)
+}
+window.addEventListener('scroll',highlight,{passive:true})
+highlight()
+
+let snapshot = null
+let selected = 0
+const choices = document.querySelector('#choices')
+series.forEach(([,name],i)=>{
+  const button = document.createElement('button')
+  button.textContent = name
+  button.onclick = () => {
+    selected = i
+    chart()
+  }
+  choices.append(button)
+})
+
+function chart() {
+  const [key,name] = series[selected]
+  const row = snapshot?.rows[key]
+  Array.from(choices.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===selected))
+  document.querySelector('#caption').textContent =
+    name+' · '+(key==='DGS10'?'基点 BP':'百分比')+' · 观测日 '+(row?.date ?? '—')+' · '+state(row)
+  const values = row?.changes ?? []
+  const scale = Math.max(0,...values.filter(Number.isFinite).map(Math.abs)) || 1
+  document.querySelector('#bars').innerHTML = periods.map((period,i)=>{
+    const value = values[i]
+    const width = Number.isFinite(value) ? 50*Math.abs(value)/scale : 0
+    return `<div class="bar"><span>${period}</span>
+      <div class="track" aria-hidden="true"><i class="${value<0?'down':'up'}"
+        style="width:${width}%;left:${value<0?50-width:50}%"></i></div>
+      <div>${change(value,key)}</div></div>`
+  }).join('')
+}
+
+async function refresh() {
+  let failed = false
+  try {
+    const response = await fetch('snapshot.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+    const next = await response.json()
+    if (!response.ok || !next?.rows || !Number.isFinite(Date.parse(next.updated))
+        || (snapshot && Date.parse(next.updated)<Date.parse(snapshot.updated))) throw Error()
+    if (!series.every(([key]) => {
+      const row = next.rows[key]
+      return row === null || (Number.isFinite(row?.value) && Array.isArray(row.changes)
+        && row.changes.length === periods.length && Number.isFinite(Date.parse(row.date)))
+    })) throw Error('Invalid snapshot')
+    snapshot = next
+  } catch {
+    failed = true
+  }
+  loaded = new Date()
+  document.querySelector('#refresh').textContent = time(loaded)
+  render(snapshot)
+  chart()
+  highlight()
+  if (failed && snapshot) {
+    const status = document.querySelector('#status')
+    status.textContent = '刷新失败 · 沿用快照'
+    status.classList.add('warning')
+  }
+}
+refresh()
+setInterval(refresh, 5*60*1000)

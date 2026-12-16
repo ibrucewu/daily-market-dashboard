@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
 </head>
-<body>
+<body id="top">
   <header>
     <div class="brand">
       <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
@@ -15,74 +15,104 @@
       </svg>
       GLOBAL MARKETS
     </div>
+    <button id="theme" type="button" aria-pressed="false">深色</button>
     <span id="status" role="status">读取中</span>
   </header>
+  <nav class="jump" aria-label="日报目录">
+    <a href="#top">总览</a><a href="#chart">周期图</a>
+    <div class="links"></div>
+    <select aria-label="跳转到分区"><option value="">全部分区</option></select>
+  </nav>
   <main>
     <section>
       <h1>全球市场行情日报</h1>
-      <div class="timestamps">北京时间 <span>网页刷新 <time id="refresh"></time></span>
+      <div class="timestamps">北京时间 <span>页面检查 <time id="refresh"></time></span>
         <span>快照生成 <time id="stamp">—</time></span>
       </div>
       <p id="summary"></p>
+      <nav aria-label="重点指标">
+        <a href="#us">标普500</a><a href="#us">纳斯达克</a><a href="#crypto">BTC</a>
+        <a href="#fx">美元指数 DXY</a><a href="#oil">黄金期货</a><a href="#rates">10年美债</a>
+      </nav>
       <div id="cards"></div>
-      <p class="guide">日变动按各自前次观测计算，观测日沿用来源当地日期。来源未提供具体报价时间。— 表示缺少数据。</p>
+      <p class="guide">页面每 5 分钟检查更新。日变动按各自前次观测计算，观测日沿用来源当地日期。来源未提供具体报价时间。— 表示缺少数据。</p>
+    </section>
+    <section id="chart">
+      <div class="controls">
+        <h2>周期涨跌</h2>
+        <div id="choices" role="group" aria-label="选择图表指标"></div>
+      </div>
+      <p id="caption"></p>
+      <div id="bars" aria-live="polite"></div>
     </section>
     <div id="report">
-      <section>
-        <h2>美股</h2>
+      <section id="us">
+        <h2>美国股市</h2>
         <div data-table="equities"></div>
       </section>
-      <section>
+      <section id="fx">
         <h2>美元与外汇</h2>
         <div id="DEXCHUS"></div>
       </section>
-      <section>
-        <h2>美债与流动性</h2>
+      <section id="rates">
+        <h2>美国国债与流动性</h2>
         <div class="tiles">
           <div>期限收益率 · 10 年<strong id="yield">—</strong></div>
           <div>10 年 − 2 年利差<strong>—</strong>2 年期未接入</div>
-          <div>10 年 − 3 个月利差<strong>—</strong>3 个月期未接入</div>
+          <div>美联储政策利率<strong>—</strong>未接入</div>
         </div>
         <div id="DGS10"></div>
       </section>
-      <section>
-        <h2>加密</h2>
+      <section id="crypto">
+        <h2>加密货币市场</h2>
         <div data-table="crypto"></div>
       </section>
-      <section>
-        <h2>黄金白银与原油</h2>
+      <section id="oil">
+        <h2>黄金、白银与原油</h2>
         <div id="DCOILWTICO"></div>
       </section>
       <section>
-        <h2>中日韩股市</h2>
+        <h2>中国、日本、韩国股市</h2>
         <div data-table="asia"></div>
       </section>
       <section>
-        <h2>Polymarket</h2>
+        <h2>预测市场 · Polymarket</h2>
         <div data-table="events"></div>
       </section>
       <section>
-        <h2>全球流动性预警</h2>
+        <h2>全球流动性转向预警</h2>
         <div class="tiles">
-          <div>油价<strong>待确认</strong></div>
-          <div>美联储<strong>待确认</strong></div>
-          <div>主要央行<strong>待确认</strong></div>
+          <div>① 国际油价实质性回落<strong>待确认</strong></div>
+          <div>② 美联储快速降息<strong>待确认</strong></div>
+          <div>③ 全球主要央行同步宽松<strong>待确认</strong></div>
         </div>
       </section>
       <section>
-        <h2>未来事件</h2>
-        <ul class="calendar"><li>北京时间　—　 暂无已核实的日程</li></ul>
+        <h2>未来重点事件</h2>
+        <table class="calendar">
+          <thead><tr><th>日期（北京）</th><th>事件</th><th>重要程度</th></tr></thead>
+          <tbody><tr><td>—</td><td>暂无已核实日程</td><td>—</td></tr></tbody>
+        </table>
       </section>
       <section>
-        <h2>综合判断</h2>
-        <p>综合信号　—</p>
+        <h2>今日市场综合判断</h2>
+        <dl class="signals">
+          <div><dt>美股短期走势</dt><dd>待更新</dd></div>
+          <div><dt>美股中期趋势</dt><dd>待更新</dd></div>
+          <div><dt>美元</dt><dd>待更新</dd></div>
+          <div><dt>BTC</dt><dd>待更新</dd></div>
+          <div><dt>黄金</dt><dd>待更新</dd></div>
+          <div><dt>原油</dt><dd>待更新</dd></div>
+          <div><dt>全球流动性</dt><dd>待更新</dd></div>
+          <div><dt>市场底部确认</dt><dd>待更新</dd></div>
+        </dl>
       </section>
     </div>
     <details>
       <summary>其他覆盖范围</summary>
-      <p>未接入　港股与台湾、欧洲、半导体</p>
+      <p>未接入　台湾、欧洲</p>
     </details>
   </main>
-  <footer>日度数据存在发布滞后，仅供参考。</footer>
+  <footer>数据说明　美元兑人民币为日度参考汇率，美债为恒定期限收益率，WTI 为库欣现货价。各项独立更新，缺失数据不作估算。</footer>
 </body>
 </html>
