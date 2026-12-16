@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球市场行情日报</title>
+<link rel="stylesheet" href="style.css">
+<header><div><strong>◉　市场日报</strong><nav><a href="#today">今日总览</a><a href="#markets">全球行情</a><a href="#notes">每日研判</a></nav></div></header>
+<main>
+<section id="today">
+<small>DAILY MARKET REPORT　 /　 今日总览</small>
+<h1>全球市场行情日报</h1>
+<p id="stamp">正在读取快照…</p>
+<div id="cards"></div>
+</section>
+<section id="markets">
+<h2>全球行情</h2>
+<article>
+<h3>外汇 / 美债 / 商品</h3>
+<div class="scroll" tabindex="0" aria-label="各周期变化，可横向滚动"><table></table></div>
+<p>今日按最新观测日相对前次观测计算。美债用 BP，其余用 %。横线表示缺少可比数据。</p>
+</article>
+<div id="pending"></div>
+</section>
+<section id="notes"><h2>每日研判</h2><article>待更新</article></section>
+<footer>时间均为北京时间，观测日期沿用来源当地日期。日度数据存在发布滞后，仅供参考。</footer>
+</main>
+<script src="app.js"></script>
+</html>
