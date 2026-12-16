@@ -21,9 +21,11 @@ with sync_playwright() as p:
             print(name, 'frame unavailable')
             continue
         frame = iframe.element_handle().content_frame()
-        print(name, 'frame', frame.url.split('?')[0].split('#')[0][:90],
-              'rows', frame.locator('tr').count(),
-              'percentage fields', frame.locator('td').filter(has_text='%').count())
+        # TradingView may use a CSS grid instead of a native table.
+        frame.locator('body').wait_for(state='attached')
+        count = frame.locator('body').inner_text().count('%')
+        print(name, 'frame percentage markers', count, 'links', frame.locator('a').count())
+    assert page.locator('[data-quotes] iframe').count() >= 5
     assert page.locator('[data-quotes]').count() == 5
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     browser.close()
