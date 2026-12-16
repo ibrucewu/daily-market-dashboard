@@ -11,11 +11,6 @@ function change(x, key) {
   return `<b class="${x>0?'up':x<0?'down':''}">${x>0?'+':''}${x.toFixed(2)}${unit}</b>`
 }
 
-const icons = {
-  DEXCHUS: 'M3 8h17l-5-5M21 16H4l5 5',
-  DGS10: 'M2 8l10-5 10 5H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20',
-  DCOILWTICO: 'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13ZM9 15q0 3 3 3'
-}
 let loaded = new Date()
 document.querySelector('#refresh').textContent = time(loaded)
 
@@ -58,20 +53,20 @@ function render(data) {
     const badge = `<span class="${message==='发布滞后'?'lag':'warning'}">${message}</span>`
     const card = document.createElement('article')
     card.innerHTML = `
-      <div class="instrument">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>
-        <h2>${name}</h2>
-      </div>
-      <div class="basis">${label}</div>
-      <strong>${value}</strong>
-      <div class="move">日变动　${change(row?.changes[0],key)}</div>
-      <div class="meta">观测日 <time></time> ${badge}</div>
-      <a href="https://fred.stlouisfed.org/series/${key}">${author} / FRED ↗</a>
+      <div><h3>${name}</h3><small>${label}</small></div>
+      <div class="quote"><strong>${value}</strong>${change(row?.changes[0],key)}</div>
+      <div class="meta"><time></time> · <a href="https://fred.stlouisfed.org/series/${key}">${author} / FRED ↗</a> · ${badge}</div>
       <details><summary>更新详情</summary>${key} · ${freq}<br>上次成功抓取（北京）<br>${row?time(row.fetched):'—'}</details>`
     card.querySelector('time').textContent = row?.date ?? '—'
     card.querySelector('details').open = !!expanded[i]
     document.querySelector('#cards').append(card)
-    if (key === 'DGS10') document.querySelector('#yield').innerHTML = value+' '+badge
+    if (key === 'DGS10') {
+      document.querySelector('#yield').innerHTML = value+' '+badge
+      document.querySelector('#ten').innerHTML = row
+        ? '<strong>'+value+'</strong>'+change(row.changes[0],key) : '数据缺失'
+      document.querySelector('#ten').previousElementSibling.textContent = row
+        ? (message === '发布滞后' ? '日度 · '+row.date.slice(5) : message) : '日度收益率'
+    }
 
     const columns = ['指标','最新值',...periods,'观测日']
     const entries = pending[key].map(asset=>unavailable(asset,columns))
