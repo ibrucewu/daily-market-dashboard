@@ -1,19 +1,27 @@
-name: External quotes smoke test
+name: Public market feeds
 on:
   pull_request:
-    paths:
-      - site/markets.js
-      - tests/quotes.py
-      - .github/workflows/quotes-check.yml
 permissions:
   contents: read
 jobs:
-  widgets:
+  quotes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install playwright==1.55.0
-      - run: python tests/quotes.py
+      - name: Check public market endpoints
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime
+          from build import BJ, download
+          from polymarket import load_predictions
+          from gate import load_crypto
+          now = datetime.now(BJ)
+          events = load_predictions(download, now, [])
+          coins = load_crypto(download, now, {})
+          print('Polymarket active contracts:', len(events))
+          print('Gate spot:', sorted(coins))
+          assert events and coins
+          PY
