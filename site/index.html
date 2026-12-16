@@ -1,28 +1,44 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>全球市场行情日报</title>
-<link rel="stylesheet" href="style.css">
-<header><div><strong>◉　市场日报</strong><nav><a href="#today">今日总览</a><a href="#markets">全球行情</a><a href="#notes">每日研判</a></nav></div></header>
-<main>
-<section id="today">
-<small>DAILY MARKET REPORT　 /　 今日总览</small>
-<h1>全球市场行情日报</h1>
-<p id="stamp">正在读取快照…</p>
-<div id="cards"></div>
-</section>
-<section id="markets">
-<h2>全球行情</h2>
-<article>
-<h3>外汇 / 美债 / 商品</h3>
-<div class="scroll" tabindex="0" aria-label="各周期变化，可横向滚动"><table></table></div>
-<p>今日按最新观测日相对前次观测计算。美债用 BP，其余用 %。横线表示缺少可比数据。</p>
-</article>
-<div id="pending"></div>
-</section>
-<section id="notes"><h2>每日研判</h2><article>待更新</article></section>
-<footer>时间均为北京时间，观测日期沿用来源当地日期。日度数据存在发布滞后，仅供参考。</footer>
-</main>
-<script src="app.js"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>全球市场行情日报</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+        <path d="M1 14l6-4v16H1zm9-5 6-4v21h-6zm9-5 6-4v26h-6z"/>
+      </svg>
+      GLOBAL MARKETS
+    </div>
+    <span id="status" role="status">读取中</span>
+  </header>
+  <main>
+    <section>
+      <h1>全球市场行情日报</h1>
+      <div class="timestamps">北京时间 <span>网页刷新 <time id="refresh"></time></span>
+        <span>快照生成 <time id="stamp">—</time></span>
+      </div>
+      <div id="cards"></div>
+    </section>
+    <section>
+      <div class="heading"><h2>周期涨跌</h2><span class="hint">横向滑动查看更多 →</span></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="周期涨跌，可横向滚动">
+        <table aria-label="各指标周期涨跌"></table>
+      </div>
+      <p>今日为最新观测日相对前次观测的变化。美债按基点（BP）计，其他按百分比计。— 表示缺少可比数据。</p>
+    </section>
+    <section class="notes"><h2>每日研判</h2>待更新</section>
+    <details>
+      <summary>覆盖范围 <span>已接入 3 项 · 未接入 7 个市场分区</span></summary>
+      <p>已接入　外汇 / 美债 / 商品</p>
+      <p>未接入　美股、中日韩、港股与台湾、欧洲、加密、半导体、预测市场</p>
+    </details>
+  </main>
+  <footer>观测日采用来源当地日期，来源未提供具体报价时间。日度数据仅供参考。</footer>
+</body>
 </html>
