@@ -30,8 +30,53 @@ const asiaItems = [
   ['KOSPI','KOSPI','点'],['KOSDAQ','KOSDAQ','点'],
   ['CN_SEMI','中证全指半导体','点'],['KR_SEMI','韩国半导体 ETF (091160.KS)','KRW']
 ]
+const usItems = [
+  ['SP500','标普500','点'],['NASDAQ','纳斯达克综合','点'],['NASDAQ100','纳斯达克100','点'],
+  ['DOW','道琼斯','点'],['RUSSELL','罗素2000','点'],['SOX','费城半导体','点'],
+  ['VIX','VIX 波动率','点'],['SPY','SPY','USD'],['QQQ','QQQ','USD'],['SMH','SMH','USD']
+]
+const cryptoItems = [
+  ['BTC','BTC / USDT','USDT'],['ETH','ETH / USDT','USDT'],['SOL','SOL / USDT','USDT'],
+  ['BNB','BNB / USDT','USDT'],['DOGE','DOGE / USDT','USDT'],['XRP','XRP / USDT','USDT']
+]
+const macroCnOrder = ['CN_CPI','CN_PPI','CN_GDP','CN_PMI','CN_NON_PMI','CN_M1','CN_M2','CN_RMB_LOAN']
+const macroUsOrder = ['US_CPI','US_CORE_CPI','US_PCE','US_CORE_PCE','US_GDP','US_NFP','US_UNRATE']
 const instruments = Object.values(groups).flat()
 const isRate = key => key.startsWith('DG') || key.startsWith('DF')
+function formatPrice(value, key) {
+  if (!Number.isFinite(value)) return '—'
+  if (key.startsWith('DEX')) return value.toFixed(4)
+  if (cryptoItems.some(([k])=>k===key)) {
+    if (value < 0.1) return value.toFixed(5)
+    if (value < 1) return value.toFixed(4)
+    if (value < 10) return value.toFixed(3)
+    return value.toFixed(2)
+  }
+  return value.toFixed(2)
+}
+function formatUsdCompact(amount) {
+  if (!Number.isFinite(amount) || amount < 0) return '—'
+  if (amount >= 1e12) return '$'+(amount/1e12).toFixed(2)+' 万亿'
+  if (amount >= 1e8) return '$'+(amount/1e8).toFixed(1)+' 亿'
+  return '$'+amount.toLocaleString('en-US',{maximumFractionDigits:0})
+}
+function formatMacroValue(row) {
+  if (!row || !Number.isFinite(row.value)) return '—'
+  if (row.unit === '亿元' || row.unit === '千人') {
+    const sign = row.id === 'US_NFP' && row.value > 0 ? '+' : ''
+    return sign + row.value.toLocaleString('en-US',{maximumFractionDigits:1}) + ' ' + row.unit
+  }
+  const digits = row.unit === '点' ? 1 : 2
+  return row.value.toFixed(digits) + (row.unit === '%' ? '%' : ' ' + row.unit)
+}
+function formatMacroChange(row) {
+  if (!row || !Number.isFinite(row.change)) return '—'
+  const x = row.change
+  const digits = (row.changeUnit === '亿元' || row.changeUnit === '千人') ? 1 : (row.changeUnit === '点' ? 1 : 2)
+  const cls = x > 0 ? 'up' : x < 0 ? 'down' : ''
+  const unit = row.changeUnit ? ' ' + row.changeUnit : ''
+  return `<b class="${cls}">${x>0?'+':''}${x.toFixed(digits)}${unit}</b>`
+}
 
 function renderMarkets(rows) {
   for (const [id,items] of Object.entries(groups)) {
@@ -109,20 +154,49 @@ function render(data) {
       rows[id] = r
   }
   renderMarkets(rows)
-  const asiaRows = {}
-  for (const [id] of asiaItems) {
-    const r = data?.asia?.[id]
-    if (r && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
-        && now-Date.parse(r.date)<22*86400000 && Array.isArray(r.changes) && r.changes.length===9)
-      asiaRows[id] = r
+  function renderDailySection(hostId, items, sourceMap, maxAgeDays = 22) {
+    const valid = {}
+    for (const [id] of items) {
+      const r = sourceMap?.[id]
+      if (r && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
+          && now-Date.parse(r.date)<maxAgeDays*86400000 && Array.isArray(r.changes) && r.changes.length===9)
+        valid[id] = r
+    }
+    const entries = items.filter(([key])=>valid[key]).map(([key,name,unit])=>{
+      const row = valid[key]
+      const value = formatPrice(row.value,key)+' '+unit
+      const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
+      return [label,value,...row.changes.map(x=>change(x,key))]
+    })
+    drawTable($('#'+hostId),['指标 / 观测日','最新值',...periods],entries)
   }
-  const asiaEntries = asiaItems.filter(([key])=>asiaRows[key]).map(([key,name,unit])=>{
-    const row = asiaRows[key]
-    const value = row.value.toFixed(2)+' '+unit
-    const label = '<button class="asset" data-id="'+key+'">'+name+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
-    return [label,value,...row.changes.map(x=>change(x,key))]
-  })
-  drawTable($('#ASIA'),['指标 / 观测日','最新值',...periods],asiaEntries)
+  renderDailySection('US', usItems, data?.us, 22)
+  renderDailySection('ASIA', asiaItems, data?.asia, 22)
+  renderDailySection('CRYPTO', cryptoItems, data?.crypto?.rows, 10)
+  const cg = data?.crypto?.global
+  const cgValid = cg && Number.isFinite(cg.marketCapUsd) && Number.isFinite(cg.volume24hUsd)
+    && Number.isFinite(cg.btcDominance) && Number.isFinite(cg.ethDominance)
+  $('#cg-mcap').parentElement.hidden = !cgValid
+  $('#cg-vol').parentElement.hidden = !cgValid
+  $('#cg-dom').parentElement.hidden = !cgValid
+  if (cgValid) {
+    $('#cg-mcap').innerHTML = formatUsdCompact(cg.marketCapUsd) + (Number.isFinite(cg.marketCapChange24h) ? ' ' + change(cg.marketCapChange24h, 'BTC') : '')
+    $('#cg-vol').textContent = formatUsdCompact(cg.volume24hUsd)
+    $('#cg-dom').textContent = 'BTC ' + cg.btcDominance.toFixed(1) + '% / ETH ' + cg.ethDominance.toFixed(1) + '%'
+  }
+  function renderMacroTable(hostId, order) {
+    const macroMap = data?.macro || {}
+    const entries = order.map(id=>macroMap[id]).filter(row=>
+      row && Number.isFinite(row.value) && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.name
+    ).map(row=>{
+      const label = '<button class="asset macro-asset" data-macro-id="'+row.id+'">'+escapeText(row.name)+'</button>'
+        + '<small class="row-state">'+escapeText(row.period || row.date)+(row.status==='fallback'?' · 上期':'')+'</small>'
+      return [label, formatMacroValue(row), formatMacroChange(row), escapeText(row.detail || '—')]
+    })
+    drawTable($('#'+hostId),['指标 / 统计期','最新值','较上期','补充'],entries)
+  }
+  renderMacroTable('MACRO_CN', macroCnOrder)
+  renderMacroTable('MACRO_US', macroUsOrder)
   const alert = data?.alerts
   const fresh = now-Date.parse(data?.updated)<86400000 && rows.DCOILWTICO?.status==='ok' && rows.DCOILBRENTEU?.status==='ok'
   $('#signal').textContent = fresh && ({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[alert?.oil] || '待核实'
@@ -250,16 +324,48 @@ window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>{ $('#status').textContent='离线 · 已缓存' })
 
 document.addEventListener('click',event=>{
+  const macroKey=event.target.closest('.macro-asset')?.dataset.macroId
+  if (macroKey) {
+    const m=snapshot?.macro?.[macroKey]
+    if(!m) return
+    const panel=$('#detail')
+    const hist=(m.history || []).slice().reverse()
+    panel.innerHTML='<h2></h2><p></p>'+hist.map(([p,v])=>
+      '<article><span>'+escapeText(String(p))+'</span><b>'+escapeText(formatMacroValue({...m,value:v}))+'</b></article>').join('')
+    panel.querySelector('h2').textContent=m.name+' · '+formatMacroValue(m)
+    const note = (m.detail ? m.detail + ' · ' : '') + m.source + ' · 统计期 ' + (m.period || m.date) + ' · ' + (m.status==='fallback'?'上期':'公开数据')
+    panel.querySelector('p').textContent=note
+    if (m.sourceUrl && m.sourceUrl.startsWith('https://')) {
+      const link=document.createElement('a')
+      link.href=m.sourceUrl
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      link.textContent='查看数据源 ↗'
+      link.className='source-link'
+      panel.querySelector('p').append(' ', link)
+    }
+    $('dialog').showModal()
+    return
+  }
   const key=event.target.closest('.asset')?.dataset.id
   const q=snapshot?.quotes?.[key]
-  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key]
+  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key] || snapshot?.us?.[key] || snapshot?.crypto?.rows?.[key]
   if(!q || !row) return
   const panel=$('#detail')
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
     '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
   const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
-  panel.querySelector('h2').textContent=q.name+' · '+q.price.toFixed(key.startsWith('DEX')?4:2)+unit
+  panel.querySelector('h2').textContent=q.name+' · '+formatPrice(q.price,key)+unit
   panel.querySelector('p').textContent=q.source+' · 观测日 '+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
+  if (q.sourceUrl && q.sourceUrl.startsWith('https://')) {
+    const link=document.createElement('a')
+    link.href=q.sourceUrl
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.textContent='查看数据源 ↗'
+    link.className='source-link'
+    panel.querySelector('p').append(' ', link)
+  }
   $('dialog').showModal()
 })
 

@@ -13,7 +13,10 @@ from zoneinfo import ZoneInfo
 
 from asia import load_asia
 from bls import load_calendar
+from crypto import load_crypto
+from macro import load_macro
 from polymarket import load_predictions
+from us import load_us
 
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS', 'DEXKOUS')
 RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
@@ -25,8 +28,12 @@ BJ = ZoneInfo('Asia/Shanghai')
 DAY = timedelta(days=1)
 
 
+BROWSER_UA_HOSTS = ('yahoo.com', 'eastmoney.com', 'binance.vision', 'coingecko.com', 'gateio.ws')
+
+
 def download(url):
-    target = Request(url, headers={'User-Agent': 'Mozilla/5.0'}) if 'yahoo.com' in url else url
+    needs_ua = any(host in url for host in BROWSER_UA_HOSTS)
+    target = Request(url, headers={'User-Agent': 'Mozilla/5.0'}) if needs_ua else url
     with urlopen(target, timeout=30) as response:
         return response.read().decode('utf-8-sig')
 
@@ -130,17 +137,27 @@ def build_dashboard(previous, fetch, now):
     """Keep daily series as publication gate. Optional feeds fail independently."""
     if not isinstance(previous, dict):
         previous = {}
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         calendar = pool.submit(load_calendar, fetch, now)
         predictions = pool.submit(load_predictions, fetch, now, previous.get('predictions'))
         asia = pool.submit(load_asia, fetch, now, previous.get('asia'))
+        us = pool.submit(load_us, fetch, now, previous.get('us'))
+        crypto = pool.submit(load_crypto, fetch, now, previous.get('crypto'))
+        macro = pool.submit(load_macro, fetch, now, previous.get('macro'))
         data = snapshot(previous.get('rows', {}), fetch, now)
         data['calendar'] = calendar.result()
         data['predictions'] = predictions.result()
         data['asia'] = asia.result()
+        data['us'] = us.result()
+        data['crypto'] = crypto.result()
+        data['macro'] = macro.result()
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
     print('Asia indices:', sum(1 for row in data['asia'].values() if row))
+    print('US equities:', sum(1 for row in data['us'].values() if row))
+    print('Crypto pairs:', sum(1 for row in (data['crypto'].get('rows') or {}).values() if row),
+          'global:', bool(data['crypto'].get('global')))
+    print('Macro indicators:', sum(1 for row in data['macro'].values() if row))
     return data
 
 
