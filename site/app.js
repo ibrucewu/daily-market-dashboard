@@ -39,6 +39,16 @@ const cryptoItems = [
   ['BTC','BTC / USDT','USDT'],['ETH','ETH / USDT','USDT'],['SOL','SOL / USDT','USDT'],
   ['BNB','BNB / USDT','USDT'],['DOGE','DOGE / USDT','USDT'],['XRP','XRP / USDT','USDT']
 ]
+const commodityItems = [
+  ['XAUUSD','黄金现货 (XAU/USD)','美元/盎司','commodities'],
+  ['XAGUSD','白银现货 (XAG/USD)','美元/盎司','commodities'],
+  ['GOLD_FUT','黄金期货 (GC=F)','美元/盎司','commodities'],
+  ['SILVER_FUT','白银期货 (SI=F)','美元/盎司','commodities'],
+  ['BRENT_FUT','布伦特原油期货 (BZ=F)','美元/桶','commodities'],
+  ['WTI_FUT','WTI 原油期货 (CL=F)','美元/桶','commodities'],
+  ['DCOILBRENTEU','布伦特原油现货 (FRED)','美元/桶','rows'],
+  ['DCOILWTICO','WTI 原油现货 (FRED)','美元/桶','rows']
+]
 const macroCnOrder = ['CN_CPI','CN_PPI','CN_GDP','CN_PMI','CN_NON_PMI','CN_M1','CN_M2','CN_RMB_LOAN']
 const macroUsOrder = ['US_CPI','US_CORE_CPI','US_PCE','US_CORE_PCE','US_GDP','US_NFP','US_UNRATE']
 const instruments = Object.values(groups).flat()
@@ -144,6 +154,7 @@ const escapeText = text => {
 }
 let snapshot
 let selected = 'DGS10'
+let newsFilter = 'ALL'
 function render(data) {
   const now = Date.now()
   const rows = {}
@@ -173,6 +184,16 @@ function render(data) {
   renderDailySection('US', usItems, data?.us, 22)
   renderDailySection('ASIA', asiaItems, data?.asia, 22)
   renderDailySection('CRYPTO', cryptoItems, data?.crypto?.rows, 10)
+  const commodityEntries = commodityItems.map(([key,name,unit,bucket])=>{
+    const r = bucket === 'rows' ? rows[key] : data?.commodities?.[key]
+    if (!r || !Number.isFinite(r.value) || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)
+        || now-Date.parse(r.date)>=22*86400000 || !Array.isArray(r.changes) || r.changes.length!==9)
+      return null
+    const value = formatPrice(r.value,key)+' '+unit
+    const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+r.date+(r.status==='fallback'?' · 上期':'')+'</small>'
+    return [label,value,...r.changes.map(x=>change(x,key))]
+  }).filter(Boolean)
+  drawTable($('#DCOILWTICO'),['指标 / 观测日','最新值',...periods],commodityEntries)
   const cg = data?.crypto?.global
   const cgValid = cg && Number.isFinite(cg.marketCapUsd) && Number.isFinite(cg.volume24hUsd)
     && Number.isFinite(cg.btcDominance) && Number.isFinite(cg.ethDominance)
@@ -219,6 +240,50 @@ function render(data) {
   }
   const calendar = (data?.calendar ?? []).filter(e=>e?.title && Date.parse(e.start)>now)
   drawTable($('#releases'),['经济指标','公布时间（北京）'],calendar.map(e=>[escapeText(e.title),time(e.start)]))
+  const newsItems = (data?.news ?? []).filter(n=>n && n.title && n.url && n.url.startsWith('https://') && Number.isFinite(Date.parse(n.published)))
+  const newsFilterHost = $('#news-filters')
+  const newsListHost = $('#news-list')
+  function renderNewsList() {
+    const filtered = newsItems.filter(n=>{
+      if (newsFilter === 'ALL') return true
+      if (newsFilter === 'HIGH') return n.importance === 'high'
+      return n.category === newsFilter
+    })
+    if (!filtered.length) {
+      newsListHost.innerHTML = '<p class="news-empty">暂无符合条件的突发快讯</p>'
+      return
+    }
+    newsListHost.innerHTML = filtered.map(n=>{
+      const high = n.importance === 'high'
+      const badge = high ? '<span class="badge badge-high">重磅</span>' : ''
+      const cat = n.category ? '<span class="badge">'+escapeText(n.category)+'</span>' : ''
+      const stale = n.status === 'fallback' ? ' · 上期' : ''
+      const summary = n.summary ? '<p class="news-summary">'+escapeText(n.summary)+'</p>' : ''
+      return `<article class="news-item${high?' high':''}">
+        <div class="news-body">
+          <div class="news-meta">${badge}${cat}<span>${escapeText(n.source || '')}</span><time>${time(n.published)}${stale}</time></div>
+          <a class="news-title" href="${escapeText(n.url)}" target="_blank" rel="noopener noreferrer">${escapeText(n.title)} ↗</a>
+          ${summary}
+        </div>
+      </article>`
+    }).join('')
+  }
+  const availableCats = [...new Set(newsItems.map(n=>n.category).filter(Boolean))]
+  const filterDefs = [['ALL','全部'], ...(newsItems.some(n=>n.importance==='high') ? [['HIGH','高影响']] : []), ...availableCats.map(c=>[c,c])]
+  if (!filterDefs.some(([k])=>k===newsFilter)) newsFilter = 'ALL'
+  newsFilterHost.replaceChildren()
+  for (const [k, label] of filterDefs) {
+    const btn = document.createElement('button')
+    btn.textContent = label
+    btn.setAttribute('aria-pressed', String(newsFilter === k))
+    btn.onclick = () => {
+      newsFilter = k
+      Array.from(newsFilterHost.children).forEach(b=>b.setAttribute('aria-pressed', String(b===btn)))
+      renderNewsList()
+    }
+    newsFilterHost.append(btn)
+  }
+  renderNewsList()
 
   const picks = ['DGS10','DEXCHUS','DCOILWTICO','DEXUSEU','DEXJPUS','DCOILBRENTEU']
   const active = [...picks,...Object.keys(rows).filter(id=>!picks.includes(id))].filter(id=>rows[id]).slice(0,6)
@@ -349,7 +414,7 @@ document.addEventListener('click',event=>{
   }
   const key=event.target.closest('.asset')?.dataset.id
   const q=snapshot?.quotes?.[key]
-  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key] || snapshot?.us?.[key] || snapshot?.crypto?.rows?.[key]
+  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key] || snapshot?.us?.[key] || snapshot?.crypto?.rows?.[key] || snapshot?.commodities?.[key]
   if(!q || !row) return
   const panel=$('#detail')
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>

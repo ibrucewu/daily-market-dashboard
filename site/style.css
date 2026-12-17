@@ -145,7 +145,7 @@ h2 { font-size:28px; font-weight:600 }
 main,#report,#loading { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); margin-top:var(--gap) }
 #report { display:contents }
 main section,#report section,#loading i { min-width:0; background:var(--surface); border-radius:var(--radius); padding:var(--pad); border:0 }
-#rates,#alerts,#calendar,#fx,#predictions,#us,#crypto,#asia { grid-column:1/-1 }
+#rates,#alerts,#calendar,#fx,#predictions,#us,#crypto,#asia,#oil,#news { grid-column:1/-1 }
 #watch { grid-template-columns:repeat(2,minmax(0,1fr)) }
 #watch a { padding:14px 8px; display:block }
 #watch a::before { display:none }
@@ -189,4 +189,18 @@ dialog form { text-align:right }
 .macro-col h3 { margin-bottom:10px }
 .macro-col td:last-child { white-space:normal; min-width:130px; color:var(--secondary); font-size:13px }
 .source-link { display:inline-block; margin-left:6px; white-space:nowrap }
+#news-filters { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:3px; background:var(--soft); border-radius:10px }
+#news-filters button[aria-pressed=true] { background:var(--paper); color:var(--ink); font-weight:650 }
+#news-list { margin-top:14px }
+.news-item { display:block; padding:14px 0 14px 14px; border-bottom:1px solid var(--line); border-left:3px solid transparent }
+.news-item.high { border-left-color:var(--down) }
+.news-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px; font-size:12px; color:var(--secondary) }
+.news-meta time { margin-left:auto }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--ink); font-size:12px; font-weight:500 }
+.badge-high { background:var(--down); color:#fff; font-weight:600 }
+.news-title { display:block; font-size:16px; font-weight:600; color:var(--ink); line-height:1.45 }
+.news-title:hover { color:var(--accent) }
+.news-summary { margin-top:6px; font-size:13px; color:var(--secondary); line-height:1.55 }
+.news-empty { margin-top:12px; color:var(--secondary); font-size:14px }
 @media(max-width:1199px){ .macro-grid { grid-template-columns:minmax(0,1fr); gap:18px } }
+@media(max-width:767px){ .news-meta time { margin-left:0 } }

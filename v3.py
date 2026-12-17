@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from asia import META as ASIA_META
+from commodities import META as COMMODITIES_META
 from crypto import META as CRYPTO_META
 from us import META as US_META
 
@@ -69,6 +70,20 @@ def crypto_quote(key, row):
                 source=row.get('sourceName') or 'Binance Public', sourceUrl=page_url, asOf=row['date'],
                 fetchedAt=row['fetched'], timezone='UTC',
                 marketStatus='24/7', dataStatus='stale' if row['status'] == 'fallback' else 'delayed',
+                delaySeconds=None)
+
+
+def commodity_quote(key, row):
+    _, name, _, _, symbol, currency, unit, exchange, tz_name, source_name, page_url = COMMODITIES_META[key]
+    prior = row.get('previousClose')
+    diff = row['value'] - prior if prior is not None else None
+    return dict(id=key, symbol=symbol, name=name, assetType='commodities', exchange=exchange,
+                currency=currency, unit=unit, price=row['value'],
+                previousClose=prior, change=diff, changePercent=100 * diff / prior if prior and prior > 0 else None,
+                returns=dict(zip(PERIODS, row['changes'])), baseDates=row.get('baseDates'),
+                source=source_name, sourceUrl=page_url, asOf=row['date'],
+                fetchedAt=row['fetched'], timezone=tz_name,
+                marketStatus='daily', dataStatus='stale' if row['status'] == 'fallback' else 'delayed',
                 delaySeconds=None)
 
 
@@ -143,6 +158,13 @@ def publish(data, previous):
         quotes[key] = crypto_quote(key, row)
         write('assets/' + key, quotes[key])
         write('assets/' + key + '/history', row.pop('history', []))
+    commodity_rows = data.get('commodities') or {}
+    for key, row in commodity_rows.items():
+        if not row or key not in COMMODITIES_META:
+            continue
+        quotes[key] = commodity_quote(key, row)
+        write('assets/' + key, quotes[key])
+        write('assets/' + key + '/history', row.pop('history', []))
     data['quotes']=quotes
     for key in ('quotes','predictions','alerts','calendar'):
         write(key,data[key])
@@ -150,9 +172,11 @@ def publish(data, previous):
     write('us', {k: quotes[k] for k in us_rows if k in quotes})
     write('crypto', dict(rows={k: quotes[k] for k in crypto_rows if k in quotes},
                          **{'global': crypto_data.get('global') if isinstance(crypto_data, dict) else None}))
+    write('commodities', {k: quotes[k] for k in commodity_rows if k in quotes})
     write('macro', data.get('macro') or {})
+    write('news', data.get('news') or [])
     write('health',dict(updated=data['updated'],count=len(quotes)))
     write('sources',{k:q['sourceUrl'] for k,q in quotes.items()})
     write('overview',[quotes[k] for k in ('DGS10','DEXCHUS','DCOILWTICO') if k in quotes])
-    write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil','asia','us','crypto')})
+    write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil','commodities','asia','us','crypto')})
     write('liquidity',{k:q for k,q in quotes.items() if q['assetType']=='rates'})
