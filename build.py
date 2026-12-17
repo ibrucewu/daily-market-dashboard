@@ -7,10 +7,11 @@ import csv
 import json
 import math
 from datetime import date, datetime, timedelta
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from asia import load_asia
 from bls import load_calendar
 from polymarket import load_predictions
 
@@ -25,7 +26,8 @@ DAY = timedelta(days=1)
 
 
 def download(url):
-    with urlopen(url, timeout=30) as response:
+    target = Request(url, headers={'User-Agent': 'Mozilla/5.0'}) if 'yahoo.com' in url else url
+    with urlopen(target, timeout=30) as response:
         return response.read().decode('utf-8-sig')
 
 
@@ -128,14 +130,17 @@ def build_dashboard(previous, fetch, now):
     """Keep daily series as publication gate. Optional feeds fail independently."""
     if not isinstance(previous, dict):
         previous = {}
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         calendar = pool.submit(load_calendar, fetch, now)
         predictions = pool.submit(load_predictions, fetch, now, previous.get('predictions'))
+        asia = pool.submit(load_asia, fetch, now, previous.get('asia'))
         data = snapshot(previous.get('rows', {}), fetch, now)
         data['calendar'] = calendar.result()
         data['predictions'] = predictions.result()
+        data['asia'] = asia.result()
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
+    print('Asia indices:', sum(1 for row in data['asia'].values() if row))
     return data
 
 

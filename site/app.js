@@ -23,6 +23,13 @@ const groups = {
   ],
   DCOILWTICO: [['DCOILBRENTEU','Brent 原油','美元/桶'],['DCOILWTICO','WTI 原油','美元/桶']]
 }
+const asiaItems = [
+  ['SHANGHAI','上证指数','点'],['SHENZHEN','深证成指','点'],['CHINEXT','创业板指','点'],
+  ['CSI300','沪深300','点'],['STAR50','科创50','点'],['HSI','恒生指数','点'],
+  ['NIKKEI','日经225','点'],['TOPIX','TOPIX ETF (1306.T)','JPY'],
+  ['KOSPI','KOSPI','点'],['KOSDAQ','KOSDAQ','点'],
+  ['CN_SEMI','中证全指半导体','点'],['KR_SEMI','韩国半导体 ETF (091160.KS)','KRW']
+]
 const instruments = Object.values(groups).flat()
 const isRate = key => key.startsWith('DG') || key.startsWith('DF')
 
@@ -102,6 +109,20 @@ function render(data) {
       rows[id] = r
   }
   renderMarkets(rows)
+  const asiaRows = {}
+  for (const [id] of asiaItems) {
+    const r = data?.asia?.[id]
+    if (r && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
+        && now-Date.parse(r.date)<22*86400000 && Array.isArray(r.changes) && r.changes.length===9)
+      asiaRows[id] = r
+  }
+  const asiaEntries = asiaItems.filter(([key])=>asiaRows[key]).map(([key,name,unit])=>{
+    const row = asiaRows[key]
+    const value = row.value.toFixed(2)+' '+unit
+    const label = '<button class="asset" data-id="'+key+'">'+name+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
+    return [label,value,...row.changes.map(x=>change(x,key))]
+  })
+  drawTable($('#ASIA'),['指标 / 观测日','最新值',...periods],asiaEntries)
   const alert = data?.alerts
   const fresh = now-Date.parse(data?.updated)<86400000 && rows.DCOILWTICO?.status==='ok' && rows.DCOILBRENTEU?.status==='ok'
   $('#signal').textContent = fresh && ({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[alert?.oil] || '待核实'
@@ -231,11 +252,13 @@ window.addEventListener('offline',()=>{ $('#status').textContent='离线 · 已�
 document.addEventListener('click',event=>{
   const key=event.target.closest('.asset')?.dataset.id
   const q=snapshot?.quotes?.[key]
-  if(!q) return
+  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key]
+  if(!q || !row) return
   const panel=$('#detail')
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
-    '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(snapshot.rows[key].changes[i],key)+'</article>').join('')
-  panel.querySelector('h2').textContent=q.name+' · '+q.price+(isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶')
+    '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
+  const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
+  panel.querySelector('h2').textContent=q.name+' · '+q.price.toFixed(key.startsWith('DEX')?4:2)+unit
   panel.querySelector('p').textContent=q.source+' · 观测日 '+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
   $('dialog').showModal()
 })
