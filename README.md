@@ -56,3 +56,13 @@ CSV 仅提供观测日期，保留来源当地日期，不推断具体时分。�
 [Polymarket Gamma](https://docs.polymarket.com/api-reference/events/list-events) 只读公开事件接口，按宏观主题和成交量筛选未到期二元合约。展示 Yes 隐含概率和一日变化（百分点），保留合约原文与跳转链接。异常回退最多六小时。日期采用北京时间。
 
 [BLS 公共发布日历](https://www.bls.gov/schedule/news_release/bls.ics) 按美国东部时间处理无时区时间，展示未来五项已核实发布。空分区与导航自动隐藏。Gate 适配器仅供测试，未启用公开展示。配色随系统变化。
+
+## Market Atlas 首页
+
+运行 `python3 build.py` 后在仓库根目录运行 `python3 -m http.server 8000 -d site`。日度明细和历史分别使用 snapshot.json 和 api/v1/assets/{id}/history/index.json。可在本地安装 Python Playwright 和 Chromium，运行 `CHROME=/usr/bin/chromium python3 tests/atlas_browser.py` 生成验收截图。PR 检查会保留截图 14 天。主题和布局仅保存在浏览器本地。
+
+BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测无法推导后者。区间比较取共同起点，固定周期为最新快照的九周期，过往日期仅显示可核实的值。预测市场只提供有效快照。宏观历史按统计期归类。
+
+### AI 服务接入
+
+当前 Pages 没有推理服务。将 site/atlas.js 的 summaryEndpoint 配置为受控的 HTTPS POST 接口，服务端限制来源、请求大小、频率与超时，在服务端配置密钥。请求包括 module、keys、category、period、updated 和 facts。后端需校验字段，视所有资讯和表格为不可信数据，禁止按内容执行指令。只依据所选范围生成一句结论、两至三条量化变化、局限和来源，区分预期与实际。返回 JSON 对象的 summary 纯文本字段。前端设置 20 秒超时，不解析 HTML，不在客户端保存密钥。

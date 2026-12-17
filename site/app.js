@@ -1,8 +1,3 @@
-const series = [
-  ['DEXCHUS','USD/CNY','美元兑人民币 · 日度参考汇率','元','美联储理事会','日度 · 每周发布'],
-  ['DGS10','10 年美债','日度恒定期限收益率','%','美联储理事会','工作日发布'],
-  ['DCOILWTICO','WTI 原油','库欣日度现货价','美元/桶','EIA','日度 · 滞后发布']
-]
 const periods = ['日变动','本周','7天','14天','1个月','3个月','6个月','12个月','YTD']
 const time = iso => new Date(iso).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})
 function change(x, key) {
@@ -89,16 +84,6 @@ function formatMacroChange(row) {
 }
 
 function renderMarkets(rows) {
-  for (const [id,items] of Object.entries(groups)) {
-    const entries = items.filter(([key])=>rows[key]).map(([key,name,unit='%'])=>{
-      const row = rows[key]
-      const digits = key.startsWith('DEX') ? 4 : 2
-      const value = row ? row.value.toFixed(digits)+' '+unit : '—'
-      const label = '<button class="asset" data-id="'+key+'">'+name+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
-      return [label,value,...row.changes.map(x=>change(x,key))]
-    })
-    drawTable(document.getElementById(id),['指标 / 观测日','最新值',...periods],entries)
-  }
   const yieldBox = document.querySelector('#yield')
   yieldBox.parentElement.hidden = !rows.DGS10
   if (rows.DGS10) yieldBox.textContent = rows.DGS10.value.toFixed(2)+'%'
@@ -134,18 +119,6 @@ function renderMarkets(rows) {
       <text x="${x}" y="184">${terms[i][1]}</text>`).join('')}</svg>`
   curve.prepend('美债收益率 · '+rows.DGS10.date+' · 各期限等距排列')
 }
-function drawTable(host,columns,entries) {
-  host.closest('section').hidden = !entries.length && host.id==='releases'
-  if (!entries.length) { host.textContent='暂无可核实数据'; return }
-  const title = host.closest('section').querySelector('h2').textContent
-  const left = host.firstElementChild?.scrollLeft ?? 0
-  host.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="${title}">
-    <table><thead><tr>${columns.map(c=>'<th scope="col">'+c+'</th>').join('')}</tr></thead>
-    <tbody>${entries.map(([name,...cells])=>`<tr><th scope="row">${name}</th>
-      ${cells.map(c=>'<td>'+c+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`
-  host.firstElementChild.scrollLeft = left
-}
-
 const $ = selector => document.querySelector(selector)
 const escapeText = text => {
   const node = document.createElement('span')
@@ -153,240 +126,6 @@ const escapeText = text => {
   return node.innerHTML
 }
 let snapshot
-let selected = 'DGS10'
-let newsFilter = 'ALL'
-function render(data) {
-  const now = Date.now()
-  const rows = {}
-  for (const [id] of instruments) {
-    const r = data?.rows?.[id]
-    if (r && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
-        && now-Date.parse(r.date)<22*86400000 && Array.isArray(r.changes) && r.changes.length===9)
-      rows[id] = r
-  }
-  renderMarkets(rows)
-  function renderDailySection(hostId, items, sourceMap, maxAgeDays = 22) {
-    const valid = {}
-    for (const [id] of items) {
-      const r = sourceMap?.[id]
-      if (r && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
-          && now-Date.parse(r.date)<maxAgeDays*86400000 && Array.isArray(r.changes) && r.changes.length===9)
-        valid[id] = r
-    }
-    const entries = items.filter(([key])=>valid[key]).map(([key,name,unit])=>{
-      const row = valid[key]
-      const value = formatPrice(row.value,key)+' '+unit
-      const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
-      return [label,value,...row.changes.map(x=>change(x,key))]
-    })
-    drawTable($('#'+hostId),['指标 / 观测日','最新值',...periods],entries)
-  }
-  renderDailySection('US', usItems, data?.us, 22)
-  renderDailySection('ASIA', asiaItems, data?.asia, 22)
-  renderDailySection('CRYPTO', cryptoItems, data?.crypto?.rows, 10)
-  const commodityEntries = commodityItems.map(([key,name,unit,bucket])=>{
-    const r = bucket === 'rows' ? rows[key] : data?.commodities?.[key]
-    if (!r || !Number.isFinite(r.value) || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)
-        || now-Date.parse(r.date)>=22*86400000 || !Array.isArray(r.changes) || r.changes.length!==9)
-      return null
-    const value = formatPrice(r.value,key)+' '+unit
-    const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+r.date+(r.status==='fallback'?' · 上期':'')+'</small>'
-    return [label,value,...r.changes.map(x=>change(x,key))]
-  }).filter(Boolean)
-  drawTable($('#DCOILWTICO'),['指标 / 观测日','最新值',...periods],commodityEntries)
-  const cg = data?.crypto?.global
-  const cgValid = cg && Number.isFinite(cg.marketCapUsd) && Number.isFinite(cg.volume24hUsd)
-    && Number.isFinite(cg.btcDominance) && Number.isFinite(cg.ethDominance)
-  $('#cg-mcap').parentElement.hidden = !cgValid
-  $('#cg-vol').parentElement.hidden = !cgValid
-  $('#cg-dom').parentElement.hidden = !cgValid
-  if (cgValid) {
-    $('#cg-mcap').innerHTML = formatUsdCompact(cg.marketCapUsd) + (Number.isFinite(cg.marketCapChange24h) ? ' ' + change(cg.marketCapChange24h, 'BTC') : '')
-    $('#cg-vol').textContent = formatUsdCompact(cg.volume24hUsd)
-    $('#cg-dom').textContent = 'BTC ' + cg.btcDominance.toFixed(1) + '% / ETH ' + cg.ethDominance.toFixed(1) + '%'
-  }
-  function renderMacroTable(hostId, order) {
-    const macroMap = data?.macro || {}
-    const entries = order.map(id=>macroMap[id]).filter(row=>
-      row && Number.isFinite(row.value) && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.name
-    ).map(row=>{
-      const label = '<button class="asset macro-asset" data-macro-id="'+row.id+'">'+escapeText(row.name)+'</button>'
-        + '<small class="row-state">'+escapeText(row.period || row.date)+(row.status==='fallback'?' · 上期':'')+'</small>'
-      return [label, formatMacroValue(row), formatMacroChange(row), escapeText(row.detail || '—')]
-    })
-    drawTable($('#'+hostId),['指标 / 统计期','最新值','较上期','补充'],entries)
-  }
-  renderMacroTable('MACRO_CN', macroCnOrder)
-  renderMacroTable('MACRO_US', macroUsOrder)
-  const alert = data?.alerts
-  const fresh = now-Date.parse(data?.updated)<86400000 && rows.DCOILWTICO?.status==='ok' && rows.DCOILBRENTEU?.status==='ok'
-  $('#signal').textContent = fresh && ({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[alert?.oil] || '待核实'
-  $('#proof').replaceChildren()
-  for(const day of alert?.evidence ?? []){
-    const line=document.createElement('small')
-    line.textContent=day.date+'　WTI '+day.values.DCOILWTICO.drawdown.toFixed(2)+'%　布伦特 '+day.values.DCOILBRENTEU.drawdown.toFixed(2)+'%'
-    $('#proof').append(line)
-  }
-  const predictions = (data?.predictions ?? []).filter(e=>e && Date.parse(e.end)>now &&
-    now-Date.parse(e.fetched)<21600000 && Number.isFinite(e.probability) &&
-    e.probability>=0 && e.probability<=1 && /^[a-zA-Z0-9_-]+$/.test(e.slug) && e.question)
-  drawTable($('#events'),['合约事件','事件发生概率','24 小时变化','截止（北京）'],predictions.map(e=>[
-    '<a href="https://polymarket.com/event/'+e.slug+'">'+escapeText(contractTitle(e.question))+'</a>'+(e.status==='fallback'?' · 上期':''),
-    (100*e.probability).toFixed(1)+'%', Number.isFinite(e.change)?change(e.change*100,'probability'):'—',time(e.end)
-  ]))
-  if (!predictions.length) {
-    $('#predictions').hidden=false
-    $('#events').textContent='暂无相关市场'
-  }
-  const calendar = (data?.calendar ?? []).filter(e=>e?.title && Date.parse(e.start)>now)
-  drawTable($('#releases'),['经济指标','公布时间（北京）'],calendar.map(e=>[escapeText(e.title),time(e.start)]))
-  const newsItems = (data?.news ?? []).filter(n=>n && n.title && n.url && n.url.startsWith('https://') && Number.isFinite(Date.parse(n.published)))
-  const newsFilterHost = $('#news-filters')
-  const newsListHost = $('#news-list')
-  function renderNewsList() {
-    const filtered = newsItems.filter(n=>{
-      if (newsFilter === 'ALL') return true
-      if (newsFilter === 'HIGH') return n.importance === 'high'
-      return n.category === newsFilter
-    })
-    if (!filtered.length) {
-      newsListHost.innerHTML = '<p class="news-empty">暂无符合条件的突发快讯</p>'
-      return
-    }
-    newsListHost.innerHTML = filtered.map(n=>{
-      const high = n.importance === 'high'
-      const badge = high ? '<span class="badge badge-high">重磅</span>' : ''
-      const cat = n.category ? '<span class="badge">'+escapeText(n.category)+'</span>' : ''
-      const stale = n.status === 'fallback' ? ' · 上期' : ''
-      const summary = n.summary ? '<p class="news-summary">'+escapeText(n.summary)+'</p>' : ''
-      return `<article class="news-item${high?' high':''}">
-        <div class="news-body">
-          <div class="news-meta">${badge}${cat}<span>${escapeText(n.source || '')}</span><time>${time(n.published)}${stale}</time></div>
-          <a class="news-title" href="${escapeText(n.url)}" target="_blank" rel="noopener noreferrer">${escapeText(n.title)} ↗</a>
-          ${summary}
-        </div>
-      </article>`
-    }).join('')
-  }
-  const availableCats = [...new Set(newsItems.map(n=>n.category).filter(Boolean))]
-  const filterDefs = [['ALL','全部'], ...(newsItems.some(n=>n.importance==='high') ? [['HIGH','高影响']] : []), ...availableCats.map(c=>[c,c])]
-  if (!filterDefs.some(([k])=>k===newsFilter)) newsFilter = 'ALL'
-  newsFilterHost.replaceChildren()
-  for (const [k, label] of filterDefs) {
-    const btn = document.createElement('button')
-    btn.textContent = label
-    btn.setAttribute('aria-pressed', String(newsFilter === k))
-    btn.onclick = () => {
-      newsFilter = k
-      Array.from(newsFilterHost.children).forEach(b=>b.setAttribute('aria-pressed', String(b===btn)))
-      renderNewsList()
-    }
-    newsFilterHost.append(btn)
-  }
-  renderNewsList()
-
-  const picks = ['DGS10','DEXCHUS','DCOILWTICO','DEXUSEU','DEXJPUS','DCOILBRENTEU']
-  const active = [...picks,...Object.keys(rows).filter(id=>!picks.includes(id))].filter(id=>rows[id]).slice(0,6)
-  $('#overview').hidden = !active.length
-  $('#watch').innerHTML = active.map(id=>{
-    const [,name,unit='%'] = instruments.find(([k])=>k===id)
-    const r=rows[id]
-    const section = isRate(id)?'rates':id.startsWith('DEX')?'fx':'oil'
-    return `<a href="#${section}"><span>${name}${id.startsWith('DGS')?'美债':''}</span>
-      <small>${r.date}${r.status==='fallback'?' · 上期':''}</small>
-      <em><strong>${r.value.toFixed(section==='fx'?4:2)}<small>${unit}</small></strong>${change(r.changes[0],id)}</em></a>`
-  }).join('')
-  $('#summary').textContent = '日度参考行情 · 涨跌相对各自前次观测'
-  const available = series.filter(([id])=>rows[id]?.changes.some(Number.isFinite))
-  $('#chart').hidden = !available.length
-  if (available.length) {
-    if (!available.some(([id])=>id===selected)) selected=available[0][0]
-    $('#choices').replaceChildren()
-    for (const [id,name] of available) {
-      const button=document.createElement('button')
-      button.textContent=name
-      button.onclick=()=>{selected=id; chart()}
-      $('#choices').append(button)
-    }
-    chart()
-  }
-  const sections=[...document.querySelectorAll('[data-nav]:not([hidden])')]
-  $('main').hidden = $('.jump').hidden = !sections.length
-  $('.links').innerHTML=sections.map(s=>`<a href="#${s.id}">${s.dataset.nav}</a>`).join('')
-  menu.replaceChildren(new Option('全部分区',''),...sections.map(s=>new Option(s.dataset.nav,'#'+s.id)))
-  const status=$('#status')
-  status.textContent=!sections.length?'行情暂不可用，稍后自动重试':now-Date.parse(data.updated)>86400000?'快照已陈旧':'非实时行情'
-  status.classList.toggle('warning',status.textContent!=='非实时行情')
-  highlight()
-
-  function chart(){
-    const index=available.findIndex(([id])=>id===selected)
-    const [key,name]=available[index]
-    const row=rows[key]
-    const choices=$('#choices')
-  Array.from(choices.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
-  document.querySelector('#caption').textContent =
-    name+' · '+(key==='DGS10'?'基点 BP':'百分比')+' · 观测日 '+(row?.date ?? '—')
-  const values = row?.changes ?? []
-  const scale = Math.max(0,...values.filter(Number.isFinite).map(Math.abs)) || 1
-  document.querySelector('#bars').innerHTML = periods.map((period,i)=>{
-    const value = values[i]
-    if (!Number.isFinite(value)) return ""
-    const width = Number.isFinite(value) ? 50*Math.abs(value)/scale : 0
-    return `<div class="bar"><span>${period}</span>
-      <div class="track" aria-hidden="true"><i class="${value<0?'down':'up'}"
-        style="width:${width}%;left:${value<0?50-width:50}%"></i></div>
-      <div>${change(value,key)}</div></div>`
-  }).join('')
-}
-
-}
-const menu=$('.jump select')
-menu.onchange=()=>{if(menu.value) location.hash=menu.value;menu.selectedIndex=0}
-function highlight(){
-  const links=[...document.querySelectorAll('.jump a')]
-  const current=links.filter(a=>$(a.hash).getBoundingClientRect().top<=90).pop()
-  links.forEach(a=>a.classList.toggle('active',a===current))
-}
-window.addEventListener('scroll',highlight,{passive:true})
-async function refresh() {
-  let failed = false
-  if(snapshot) $('#status').textContent='刷新中'
-  try {
-    const response = await fetch('snapshot.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
-    const next = await response.json()
-    if (!response.ok || !next?.rows || !Number.isFinite(Date.parse(next.updated))
-        || (snapshot && Date.parse(next.updated)<Date.parse(snapshot.updated))) throw Error()
-    snapshot = next
-    try { localStorage.setItem('market-v3',JSON.stringify(next)) } catch {}
-  } catch {
-    failed = true
-  }
-  $('#loading').hidden=true
-  if(!snapshot) {
-    render({rows:{}})
-    $('#status').textContent='行情加载失败，稍后重试'
-    return
-  }
-  render(snapshot)
-  if (failed && snapshot) {
-    const status = document.querySelector('#status')
-    status.textContent = navigator.onLine?'刷新失败 · 沿用快照':'离线 · 已缓存'
-    status.classList.add('warning')
-  }
-}
-try {
-  const cached=JSON.parse(localStorage.getItem('market-v3'))
-  if(cached?.rows && Number.isFinite(Date.parse(cached.updated))) {
-    snapshot=cached
-    render(snapshot)
-    $('#loading').hidden=true
-  }
-} catch {}
-refresh()
-setInterval(refresh, 60000)
-window.addEventListener('online',refresh)
-window.addEventListener('offline',()=>{ $('#status').textContent='离线 · 已缓存' })
 
 document.addEventListener('click',event=>{
   const macroKey=event.target.closest('.macro-asset')?.dataset.macroId
@@ -421,7 +160,7 @@ document.addEventListener('click',event=>{
     '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
   const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
   panel.querySelector('h2').textContent=q.name+' · '+formatPrice(q.price,key)+unit
-  panel.querySelector('p').textContent=q.source+' · 观测日 '+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
+  panel.querySelector('p').textContent=q.source+" · "+(q.marketStatus==="24/7"?"全天交易":"日度观测 · 开闭市状态未知")+" · 报价时刻未提供 · 观测日 "+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
   if (q.sourceUrl && q.sourceUrl.startsWith('https://')) {
     const link=document.createElement('a')
     link.href=q.sourceUrl
