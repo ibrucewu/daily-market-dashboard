@@ -14,12 +14,12 @@ function change(x, key) {
 const groups = {
   DEXCHUS: [
     ['DEXUSEU','EUR/USD','美元'],['DEXJPUS','USD/JPY','日元'],
-    ['DEXUSUK','GBP/USD','美元'],['DEXSZUS','USD/CHF','瑞郎'],['DEXCHUS','USD/CNY','元']
+    ['DEXUSUK','GBP/USD','美元'],['DEXSZUS','USD/CHF','瑞郎'],['DEXCHUS','USD/CNY','元'],['DEXKOUS','USD/KRW','韩元']
   ],
   DGS10: [
     ['DGS1MO','1个月'],['DGS3MO','3个月'],['DGS6MO','6个月'],['DGS1','1年'],
     ['DGS2','2年'],['DGS5','5年'],['DGS10','10年'],['DGS30','30年'],
-    ['DFEDTARL','政策下限'],['DFEDTARU','政策上限']
+    ['DFEDTARL','政策下限'],['DFEDTARU','政策上限'],['DFF','有效联邦基金利率']
   ],
   DCOILWTICO: [['DCOILBRENTEU','Brent 原油','美元/桶'],['DCOILWTICO','WTI 原油','美元/桶']]
 }
@@ -32,7 +32,7 @@ function renderMarkets(rows) {
       const row = rows[key]
       const digits = key.startsWith('DEX') ? 4 : 2
       const value = row ? row.value.toFixed(digits)+' '+unit : '—'
-      const label = name+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
+      const label = '<button class="asset" data-id="'+key+'">'+name+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
       return [label,value,...row.changes.map(x=>change(x,key))]
     })
     drawTable(document.getElementById(id),['指标 / 观测日','最新值',...periods],entries)
@@ -73,8 +73,8 @@ function renderMarkets(rows) {
   curve.prepend('美债收益率 · '+rows.DGS10.date+' · 各期限等距排列')
 }
 function drawTable(host,columns,entries) {
-  host.closest('section').hidden = !entries.length
-  if (!entries.length) return host.replaceChildren()
+  host.closest('section').hidden = !entries.length && host.id==='releases'
+  if (!entries.length) { host.textContent='暂无可核实数据'; return }
   const title = host.closest('section').querySelector('h2').textContent
   const left = host.firstElementChild?.scrollLeft ?? 0
   host.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="${title}">
@@ -102,6 +102,15 @@ function render(data) {
       rows[id] = r
   }
   renderMarkets(rows)
+  const alert = data?.alerts
+  const fresh = now-Date.parse(data?.updated)<86400000 && rows.DCOILWTICO?.status==='ok' && rows.DCOILBRENTEU?.status==='ok'
+  $('#signal').textContent = fresh && ({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[alert?.oil] || '待核实'
+  $('#proof').replaceChildren()
+  for(const day of alert?.evidence ?? []){
+    const line=document.createElement('small')
+    line.textContent=day.date+'　WTI '+day.values.DCOILWTICO.drawdown.toFixed(2)+'%　布伦特 '+day.values.DCOILBRENTEU.drawdown.toFixed(2)+'%'
+    $('#proof').append(line)
+  }
   const predictions = (data?.predictions ?? []).filter(e=>e && Date.parse(e.end)>now &&
     now-Date.parse(e.fetched)<21600000 && Number.isFinite(e.probability) &&
     e.probability>=0 && e.probability<=1 && /^[a-zA-Z0-9_-]+$/.test(e.slug) && e.question)
@@ -109,6 +118,10 @@ function render(data) {
     '<a href="https://polymarket.com/event/'+e.slug+'">'+escapeText(contractTitle(e.question))+'</a>'+(e.status==='fallback'?' · 上期':''),
     (100*e.probability).toFixed(1)+'%', Number.isFinite(e.change)?change(e.change*100,'probability'):'—',time(e.end)
   ]))
+  if (!predictions.length) {
+    $('#predictions').hidden=false
+    $('#events').textContent='暂无相关市场'
+  }
   const calendar = (data?.calendar ?? []).filter(e=>e?.title && Date.parse(e.start)>now)
   drawTable($('#releases'),['经济指标','公布时间（北京）'],calendar.map(e=>[escapeText(e.title),time(e.start)]))
 
@@ -178,24 +191,54 @@ function highlight(){
 window.addEventListener('scroll',highlight,{passive:true})
 async function refresh() {
   let failed = false
+  if(snapshot) $('#status').textContent='刷新中'
   try {
     const response = await fetch('snapshot.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
     const next = await response.json()
     if (!response.ok || !next?.rows || !Number.isFinite(Date.parse(next.updated))
         || (snapshot && Date.parse(next.updated)<Date.parse(snapshot.updated))) throw Error()
     snapshot = next
+    try { localStorage.setItem('market-v3',JSON.stringify(next)) } catch {}
   } catch {
     failed = true
+  }
+  $('#loading').hidden=true
+  if(!snapshot) {
+    render({rows:{}})
+    $('#status').textContent='行情加载失败，稍后重试'
+    return
   }
   render(snapshot)
   if (failed && snapshot) {
     const status = document.querySelector('#status')
-    status.textContent = '刷新失败 · 沿用快照'
+    status.textContent = navigator.onLine?'刷新失败 · 沿用快照':'离线 · 已缓存'
     status.classList.add('warning')
   }
 }
+try {
+  const cached=JSON.parse(localStorage.getItem('market-v3'))
+  if(cached?.rows && Number.isFinite(Date.parse(cached.updated))) {
+    snapshot=cached
+    render(snapshot)
+    $('#loading').hidden=true
+  }
+} catch {}
 refresh()
-setInterval(refresh, 5*60*1000)
+setInterval(refresh, 60000)
+window.addEventListener('online',refresh)
+window.addEventListener('offline',()=>{ $('#status').textContent='离线 · 已缓存' })
+
+document.addEventListener('click',event=>{
+  const key=event.target.closest('.asset')?.dataset.id
+  const q=snapshot?.quotes?.[key]
+  if(!q) return
+  const panel=$('#detail')
+  panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
+    '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(snapshot.rows[key].changes[i],key)+'</article>').join('')
+  panel.querySelector('h2').textContent=q.name+' · '+q.price+(isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶')
+  panel.querySelector('p').textContent=q.source+' · 观测日 '+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
+  $('dialog').showModal()
+})
 
 // Only translate complete matching contracts. Preserve unknown terms verbatim.
 function contractTitle(question) {
