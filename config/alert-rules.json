@@ -1,0 +1,30 @@
+{
+  "oil": {
+    "series": [
+      "DCOILWTICO",
+      "DCOILBRENTEU"
+    ],
+    "lookbackDays": 90,
+    "drawdownPercent": 20,
+    "consecutiveTradingDays": 5
+  },
+  "fed": {
+    "singleCutBP": 50,
+    "consecutiveCutBP": 75
+  },
+  "centralBanks": {
+    "banks": [
+      "FED",
+      "ECB",
+      "BOE",
+      "BOJ",
+      "PBOC"
+    ],
+    "windowDays": 60,
+    "minimumCount": 3
+  },
+  "notify": [
+    "triggered",
+    "strengthened"
+  ]
+}

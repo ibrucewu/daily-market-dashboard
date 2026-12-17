@@ -1,0 +1,84 @@
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+PERIODS = json.loads(Path('config/periods.json').read_text())['periods']
+RULES = json.loads(Path('config/alert-rules.json').read_text())
+FX = dict(DEXCHUS='USD/CNY', DEXJPUS='USD/JPY', DEXKOUS='USD/KRW', DEXSZUS='USD/CHF',
+          DEXUSEU='EUR/USD', DEXUSUK='GBP/USD')
+NAMES = dict(DCOILWTICO='WTI 原油', DCOILBRENTEU='布伦特原油', DFF='有效联邦基金利率',
+             DFEDTARL='政策下限', DFEDTARU='政策上限')
+
+
+def quote(key, row):
+    kind = 'fx' if key in FX else 'oil' if key.startswith('DCOIL') else 'rates'
+    name = FX.get(key) or NAMES.get(key) or key[3:].replace('MO','个月') + ('' if key.endswith('MO') else '年')+'美债'
+    prior = row.get('previousClose')
+    diff = row['value']-prior if prior is not None else None
+    return dict(id=key, symbol=FX.get(key,key), name=name, assetType=kind, exchange=None,
+                currency=name[-3:] if kind=='fx' else 'USD', price=row['value'],
+                previousClose=prior, change=diff, changePercent=100*diff/prior if prior and prior>0 else None,
+                returns=dict(zip(PERIODS,row['changes'])), baseDates=row.get('baseDates'),
+                source='EIA / FRED' if kind=='oil' else 'Federal Reserve / FRED',
+                sourceUrl='https://fred.stlouisfed.org/series/'+key, asOf=row['date'],
+                fetchedAt=row['fetched'], timezone='America/New_York' if kind!='oil' else None,
+                marketStatus='daily', dataStatus='stale' if row['status']=='fallback' else 'delayed',
+                delaySeconds=None)
+
+
+def oil_signal(rows):
+    rule = RULES['oil']
+    pair = [rows.get(k) for k in rule['series']]
+    if not all(r and r['status']=='ok' and r.get('history') for r in pair):
+        return 'unverified', []
+    series = [dict(r['history']) for r in pair]
+    dates = sorted(set.union(*(set(s) for s in series)))[-rule['consecutiveTradingDays']:]
+    evidence = []
+    for day in dates:
+        start = (date.fromisoformat(day)-timedelta(days=rule['lookbackDays']-1)).isoformat()
+        values = {}
+        for key, prices in zip(rule['series'],series):
+            if day not in prices or min(prices)>start:
+                return 'unverified', []
+            high = max(v for t,v in prices.items() if start<=t<=day)
+            if high<=0:
+                return 'unverified', []
+            values[key] = dict(price=prices[day], high=high, drawdown=(high-prices[day])*100/high)
+        evidence.append(dict(date=day, values=values))
+    if len(evidence)<rule['consecutiveTradingDays']:
+        return 'unverified', []
+    hit = all(v['drawdown']>=rule['drawdownPercent'] for e in evidence for v in e['values'].values())
+    return ('triggered' if hit else 'monitoring'), evidence
+
+
+def publish(data, previous):
+    def write(path, obj):
+        file = Path('site/api/v1',path,'index.json')
+        file.parent.mkdir(parents=True,exist_ok=True)
+        file.write_text(json.dumps(obj,ensure_ascii=False,allow_nan=False))
+
+    rows = data['rows']
+    status, evidence = oil_signal(rows)
+    history = previous.get('alertHistory', [])
+    if status=='monitoring' and history and history[-1]['status']=='triggered':
+        status='reversed'
+    if evidence and (not history or history[-1]['status']!=status):
+        day = evidence[-1]['date']
+        history.append(dict(id='oil-'+day+'-'+status,date=day,status=status,evidence=evidence))
+    data['alertHistory']=history[-60:]
+    data['alerts']=dict(oil=status,evidence=evidence,fed='unverified',centralBanks='unverified')
+    quotes = {}
+    for key,row in rows.items():
+        if not row:
+            continue
+        quotes[key]=quote(key,row)
+        write('assets/'+key,quotes[key])
+        write('assets/'+key+'/history',row.pop('history',[]))
+    data['quotes']=quotes
+    for key in ('quotes','predictions','alerts','calendar'):
+        write(key,data[key])
+    write('health',dict(updated=data['updated'],count=len(quotes)))
+    write('sources',{k:q['sourceUrl'] for k,q in quotes.items()})
+    write('overview',[quotes[k] for k in ('DGS10','DEXCHUS','DCOILWTICO') if k in quotes])
+    write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil')})
+    write('liquidity',{k:q for k,q in quotes.items() if q['assetType']=='rates'})

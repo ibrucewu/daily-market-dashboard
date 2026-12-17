@@ -1,0 +1,14 @@
+{
+  "status": "proposed_unverified",
+  "providers": {
+    "twelveData": "https://api.twelvedata.com",
+    "binance": "https://api.binance.com",
+    "coinGecko": "https://api.coingecko.com/api/v3",
+    "polymarketGamma": "https://gamma-api.polymarket.com",
+    "polymarketCLOB": "https://clob.polymarket.com",
+    "polymarketData": "https://data-api.polymarket.com",
+    "fred": "https://api.stlouisfed.org/fred",
+    "eia": "https://api.eia.gov/v2",
+    "ecb": "https://data-api.ecb.europa.eu/service/data"
+  }
+}

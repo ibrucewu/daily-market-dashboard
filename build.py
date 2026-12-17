@@ -1,4 +1,6 @@
 import calendar
+from bisect import bisect_right
+import v3
 from concurrent.futures import ThreadPoolExecutor
 from time import sleep
 import csv
@@ -12,9 +14,9 @@ from zoneinfo import ZoneInfo
 from bls import load_calendar
 from polymarket import load_predictions
 
-FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS')
+FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS', 'DEXKOUS')
 RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
-         'DFEDTARL', 'DFEDTARU')
+         'DFEDTARL', 'DFEDTARU', 'DFF')
 IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBRENTEU', *(k for k in RATES if k != 'DGS10'))
 BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
 PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
@@ -36,7 +38,7 @@ def valid_value(key, value):
     if key in RATES:
         low, high = -20, 100
     elif key in FX:
-        low, high = 0, 1000 if key == 'DEXJPUS' else 100
+        low, high = 0, 10000 if key in ('DEXJPUS','DEXKOUS') else 100
     else:
         low, high = -500, 5000
     return type(value) in (float, int) and low < value < high
@@ -59,15 +61,10 @@ def parse(key, raw, now):
     d = days[-1]
     if now.date() - d > 21 * DAY:
         raise ValueError
-    # Restrict holiday lookback to one week.
-    def prior(target):
-        return next((points[target-i*DAY] for i in range(7)
-                     if target-i*DAY in points), None)
-
-    bases = [prior(d-DAY), prior(d-(d.weekday()+1)*DAY),
-             points.get(d-7*DAY), points.get(d-14*DAY),
-             *(points.get(month_back(d, n)) for n in (1, 3, 6, 12)),
-             prior(date(d.year, 1, 1)-DAY)]
+    targets = [d-DAY, d-(d.weekday()+1)*DAY, d-7*DAY, d-14*DAY,
+               *(month_back(d,n) for n in (1,3,6,12)), date(d.year,1,1)-DAY]
+    dates = [days[i-1] if (i := bisect_right(days,t)) else None for t in targets]
+    bases = [points.get(t) for t in dates]
     current = points[d]
 
     def delta(base):
@@ -79,12 +76,14 @@ def parse(key, raw, now):
             return None
         return round((current/base-1)*100, 2)
 
-    return dict(source=BASE+key, date=d.isoformat(), value=current,
+    return dict(history=[[t.isoformat(), points[t]] for t in days if d-t <= 420*DAY],
+                baseDates=[t.isoformat() if t else None for t in dates],
+                previousClose=bases[0], source=BASE+key, date=d.isoformat(), value=current,
                 fetched=now.isoformat(), changes=list(map(delta, bases)))
 
 
 def validate(key, row, now):
-    if set(row) != {'source','date','value','changes','fetched','status'}:
+    if not isinstance(row,dict) or set(row) - {'history','baseDates','previousClose'} != {'source','date','value','changes','fetched','status'}:
         raise ValueError
     fetched = datetime.fromisoformat(row['fetched'])
     if not (date(1950,1,1) <= date.fromisoformat(row['date']) <= fetched.astimezone(BJ).date()
@@ -147,4 +146,5 @@ if __name__ == '__main__':
         previous = {}
         print('No readable previous snapshot')
     data = build_dashboard(previous, download, datetime.now(BJ))
+    v3.publish(data, previous)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
