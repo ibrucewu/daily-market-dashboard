@@ -25,7 +25,6 @@ jobs:
           snapshot = json.load(open('site/snapshot.json'))
           rows = snapshot['rows']
           assert any(event['status']=='ok' for event in snapshot['predictions'])
-          assert all(snapshot['crypto'][key]['status']=='ok' for key in ('BTC','ETH','SOL'))
           for key, row in rows.items():
               print(key, row and row['date'], row and row['status'])
           assert all(row and row['status']=='ok' for row in rows.values())

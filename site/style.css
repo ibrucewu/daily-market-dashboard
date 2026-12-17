@@ -3,9 +3,9 @@
   --soft:#eeede9; --accent:#0065c8; --up:#087649; --down:#c33036; --alert:#925315;
   scroll-padding-top:64px; background:var(--paper); color:var(--ink)
 }
-.dark {
+@media (prefers-color-scheme: dark) { :root {
   color-scheme:dark; --paper:#191919; --ink:#fafafa; --secondary:#b7b7b5;
-  --line:#414141; --soft:#333; --accent:#88c3ff; --up:#45db90; --down:#ff8282; --alert:#ffca89
+  --line:#414141; --soft:#333; --accent:#88c3ff; --up:#45db90; --down:#ff8282; --alert:#ffca89 }
 }
 * { box-sizing:border-box }
 body {
@@ -125,3 +125,10 @@ th span { font-weight:400; font-size:12px }
 .tiles strong { font-size:16px }
 .row-state { display:block; font-size:11px; white-space:nowrap }
 #report .scroll th:first-child:has(.row-state) { min-width:90px }
+[hidden],#curve:empty,.tiles:not(:has(div:not([hidden]))) { display:none!important }
+#chart { padding-bottom:24px }
+#events th:first-child { min-width:145px; width:46%; max-width:45vw }
+#events a { color:var(--ink) }
+#events a:hover { color:var(--accent) }
+#calendar th { max-width:45vw }
+.tiles { grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)) }

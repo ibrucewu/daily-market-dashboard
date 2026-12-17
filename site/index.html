@@ -4,44 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="app.js"></script>
-  <script defer src="markets.js"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="app.js?v=5"></script>
 </head>
 <body id="top">
   <header>
     <h1>全球市场行情日报</h1>
-    <button id="theme" type="button" aria-pressed="false">深色</button>
-    <span id="status" role="status">读取中</span>
+    <span id="status" role="status">载入中</span>
   </header>
-  <nav class="jump" aria-label="日报目录">
-    <a href="#top">总览</a><a href="#chart">周期图</a>
-    <div class="links"></div>
-    <select aria-label="跳转到分区"><option value="">全部分区</option></select>
+  <nav hidden class="jump" aria-label="日报目录">
+    <a href="#top">总览</a><div class="links"></div>
+    <select aria-label="跳转到分区"></select>
   </nav>
-  <main>
-    <section>
+  <main hidden>
+    <section id="overview">
       <h2>市场摘要</h2>
-      <div class="timestamps">北京时间 <span>页面检查 <time id="refresh"></time></span>
-        <span>快照生成 <time id="stamp">—</time></span>
-      </div>
       <p id="summary"></p>
-      <nav id="watch" aria-label="重点指标">
-        <a href="#us"><span>标普500</span><small>美国股市</small><em>外部行情 ↘</em></a>
-        <a href="#us"><span>纳斯达克</span><small>美国股市</small><em>外部行情 ↘</em></a>
-        <a href="#crypto"><span>BTC</span><small>比特币 / 美元</small><em>外部行情 ↘</em></a>
-        <a href="#fx"><span>美元指数</span><small>DXY</small><em>外部行情 ↘</em></a>
-        <a href="#oil"><span>黄金期货</span><small>贵金属</small><em>外部行情 ↘</em></a>
-        <a href="#rates"><span>10年美债</span><small>日度收益率</small><em id="ten">读取中</em></a>
-      </nav>
+      <nav id="watch" aria-label="重点指标"></nav>
     </section>
-    <div class="daily">
-    <section>
-      <h2>日度行情</h2>
-      <div id="cards"></div>
-      <p class="guide">页面每 5 分钟检查更新。日变动按各自前次观测计算，观测日沿用来源当地日期。来源未提供具体报价时间。— 表示缺少数据。</p>
-    </section>
-    <section id="chart">
+    <section id="chart" data-nav="周期图">
       <div class="controls">
         <h2>周期涨跌</h2>
         <div id="choices" role="group" aria-label="选择图表指标"></div>
@@ -49,18 +30,9 @@
       <p id="caption"></p>
       <div id="bars" aria-live="polite"></div>
     </section>
-    </div>
     <div id="report">
-      <section id="us">
-        <h2>美国股市</h2>
-        <div data-quotes="equities"></div>
-      </section>
-      <section id="fx">
-        <h2>美元与外汇</h2>
-        <div data-quotes="dollar"></div>
-        <div id="DEXCHUS"></div>
-      </section>
-      <section id="rates">
+      <section id="fx" data-nav="外汇"><h2>美元与外汇</h2><div id="DEXCHUS"></div></section>
+      <section id="rates" data-nav="美债">
         <h2>美国国债与流动性</h2>
         <div class="tiles">
           <div>期限收益率 · 10 年<strong id="yield">—</strong></div>
@@ -70,57 +42,10 @@
         <div id="curve"></div>
         <div id="DGS10"></div>
       </section>
-      <section id="crypto">
-        <h2>加密货币市场</h2>
-        <div data-quotes="crypto"></div>
-      </section>
-      <section id="oil">
-        <h2>黄金、白银与原油</h2>
-        <div data-quotes="metals"></div>
-        <div id="DCOILWTICO"></div>
-      </section>
-      <section>
-        <h2>中国、日本、韩国股市</h2>
-        <div data-quotes="asia"></div>
-      </section>
-      <section>
-        <h2>预测市场 · Polymarket</h2>
-        <div data-table="events"></div>
-      </section>
-      <section>
-        <h2>全球流动性转向预警</h2>
-        <div class="tiles">
-          <div>① 国际油价实质性回落<strong>待确认</strong></div>
-          <div>② 美联储快速降息<strong>待确认</strong></div>
-          <div>③ 全球主要央行同步宽松<strong>待确认</strong></div>
-        </div>
-      </section>
-      <section>
-        <h2>未来重点事件</h2>
-        <table class="calendar">
-          <thead><tr><th>日期（北京）</th><th>事件</th><th>重要程度</th></tr></thead>
-          <tbody><tr><td>—</td><td>暂无已核实日程</td><td>—</td></tr></tbody>
-        </table>
-      </section>
-      <section>
-        <h2>今日市场综合判断</h2>
-        <dl class="signals">
-          <div><dt>美股短期走势</dt><dd>待更新</dd></div>
-          <div><dt>美股中期趋势</dt><dd>待更新</dd></div>
-          <div><dt>美元</dt><dd>待更新</dd></div>
-          <div><dt>BTC</dt><dd>待更新</dd></div>
-          <div><dt>黄金</dt><dd>待更新</dd></div>
-          <div><dt>原油</dt><dd>待更新</dd></div>
-          <div><dt>全球流动性</dt><dd>待更新</dd></div>
-          <div><dt>市场底部确认</dt><dd>待更新</dd></div>
-        </dl>
-      </section>
+      <section id="oil" data-nav="原油"><h2>原油现货</h2><div id="DCOILWTICO"></div></section>
+      <section id="predictions" data-nav="预测市场"><h2>预测市场 · Polymarket</h2><div id="events"></div></section>
+      <section id="calendar" data-nav="日历"><h2>未来重点事件</h2><div id="releases"></div></section>
     </div>
-    <details>
-      <summary>其他覆盖范围</summary>
-      <p>未接入　台湾、欧洲、半导体</p>
-    </details>
   </main>
-  <footer>数据说明　美元兑人民币为日度参考汇率，美债为恒定期限收益率，WTI 为库欣现货价。各项独立更新，缺失数据不作估算。</footer>
 </body>
 </html>

@@ -9,7 +9,7 @@ from urllib.request import urlopen
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from gate import load_crypto
+from bls import load_calendar
 from polymarket import load_predictions
 
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS')
@@ -130,12 +130,12 @@ def build_dashboard(previous, fetch, now):
     if not isinstance(previous, dict):
         previous = {}
     with ThreadPoolExecutor(max_workers=2) as pool:
-        crypto = pool.submit(load_crypto, fetch, now, previous.get('crypto'))
+        calendar = pool.submit(load_calendar, fetch, now)
         predictions = pool.submit(load_predictions, fetch, now, previous.get('predictions'))
         data = snapshot(previous.get('rows', {}), fetch, now)
-        data['crypto'] = crypto.result()
+        data['calendar'] = calendar.result()
         data['predictions'] = predictions.result()
-    print('Gate spot:', sorted(data['crypto']))
+    print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
     return data
 

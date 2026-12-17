@@ -35,12 +35,12 @@ CSV 仅提供观测日期，保留来源当地日期，不推断具体时分。�
 ## GitHub Pages
 
 1. 审核合并到 main 后，在 Settings → Pages → Build and deployment 将 Source 选为 GitHub Actions，并确保仓库允许 Actions 运行。
-2. Actions → Market daily → Run workflow，选择 main 手动发布。PR 只跑测试和三项联网检查，不发布。
+2. Actions → Market daily → Run workflow，选择 main 手动发布。PR 只跑测试和公开行情联网检查，不发布。
 3. 打开 https://ibrucewu.github.io/daily-market-dashboard/ 核对日期和状态。每小时第 13、43 分钟尝试更新，调度可能延迟。更换站点地址时同步修改 build.py 的 PREVIOUS。
 
 ## 扩展数据源
 
-所有新增 CSV 与首批使用相同的观测日校验、逐项回退和署名规则。点击表格指标名可查看 FRED 序列页、原始发布者和版权标签。
+所有新增 CSV 与首批使用相同的观测日校验、逐项回退和署名规则。各序列对应 https://fred.stlouisfed.org/series/ 后接序列号。
 
 |来源与展示依据|序列|频率与单位|
 |---|---|---|
@@ -51,6 +51,8 @@ CSV 仅提供观测日期，保留来源当地日期，不推断具体时分。�
 
 利差按同日 10 年减 2 年换算为 BP。曲线要求八个期限均为同日、有效且本次抓取成功。政策区间也要求同日且上下限有序。
 
-### 外部行情
+### 预测市场与经济日历
 
-[TradingView 官方 Market Quotes](https://www.tradingview.com/widget-docs/widgets/watchlists/market-quotes/) 通过其托管组件显示，保留原组件和署名，遵循[使用条款](https://www.tradingview.com/policies/)。访问相应分区时浏览器会连接 TradingView。本站不提取、缓存、转发外部报价，不把这些行情用于本地计算。可用性、延迟、展示权限和涨跌基准由组件决定。来源链接不代表已成功取得报价。组件不可用时可从品种链接查看。加密为 Coinbase 美元交易对，贵金属为 COMEX 连续期货。
+[Polymarket Gamma](https://docs.polymarket.com/api-reference/events/list-events) 只读公开事件接口，按宏观主题和成交量筛选未到期二元合约。展示 Yes 隐含概率和一日变化（百分点），保留合约原文与跳转链接。异常回退最多六小时。日期采用北京时间。
+
+[BLS 公共发布日历](https://www.bls.gov/schedule/news_release/bls.ics) 按美国东部时间处理无时区时间，展示未来五项已核实发布。空分区与导航自动隐藏。Gate 适配器仅供测试，未启用公开展示。配色随系统变化。
