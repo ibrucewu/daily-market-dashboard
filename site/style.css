@@ -182,3 +182,4 @@ dialog form { text-align:right }
 #proof small { font-variant-numeric:tabular-nums }
 #detail article,#alerts article { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid var(--line) }
 #alerts b { white-space:nowrap }
+#macro { grid-column:1/-1 }
