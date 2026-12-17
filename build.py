@@ -13,8 +13,10 @@ from zoneinfo import ZoneInfo
 
 from asia import load_asia
 from bls import load_calendar
+from commodities import load_commodities
 from crypto import load_crypto
 from macro import load_macro
+from news import load_news
 from polymarket import load_predictions
 from us import load_us
 
@@ -28,7 +30,10 @@ BJ = ZoneInfo('Asia/Shanghai')
 DAY = timedelta(days=1)
 
 
-BROWSER_UA_HOSTS = ('yahoo.com', 'eastmoney.com', 'binance.vision', 'coingecko.com', 'gateio.ws')
+BROWSER_UA_HOSTS = (
+    'yahoo.com', 'eastmoney.com', 'binance.vision', 'coingecko.com', 'gateio.ws',
+    'federalreserve.gov', 'cnbc.com', 'awtmt.com', 'sina.com.cn',
+)
 
 
 def download(url):
@@ -137,13 +142,15 @@ def build_dashboard(previous, fetch, now):
     """Keep daily series as publication gate. Optional feeds fail independently."""
     if not isinstance(previous, dict):
         previous = {}
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         calendar = pool.submit(load_calendar, fetch, now)
         predictions = pool.submit(load_predictions, fetch, now, previous.get('predictions'))
         asia = pool.submit(load_asia, fetch, now, previous.get('asia'))
         us = pool.submit(load_us, fetch, now, previous.get('us'))
         crypto = pool.submit(load_crypto, fetch, now, previous.get('crypto'))
         macro = pool.submit(load_macro, fetch, now, previous.get('macro'))
+        commodities = pool.submit(load_commodities, fetch, now, previous.get('commodities'))
+        news = pool.submit(load_news, fetch, now, previous.get('news'))
         data = snapshot(previous.get('rows', {}), fetch, now)
         data['calendar'] = calendar.result()
         data['predictions'] = predictions.result()
@@ -151,6 +158,8 @@ def build_dashboard(previous, fetch, now):
         data['us'] = us.result()
         data['crypto'] = crypto.result()
         data['macro'] = macro.result()
+        data['commodities'] = commodities.result()
+        data['news'] = news.result()
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
     print('Asia indices:', sum(1 for row in data['asia'].values() if row))
@@ -158,6 +167,8 @@ def build_dashboard(previous, fetch, now):
     print('Crypto pairs:', sum(1 for row in (data['crypto'].get('rows') or {}).values() if row),
           'global:', bool(data['crypto'].get('global')))
     print('Macro indicators:', sum(1 for row in data['macro'].values() if row))
+    print('Commodities:', sum(1 for row in data['commodities'].values() if row))
+    print('Breaking news:', len(data['news']))
     return data
 
 

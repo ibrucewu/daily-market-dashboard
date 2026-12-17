@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=31">
-  <script defer src="app.js?v=32"></script>
+  <link rel="stylesheet" href="style.css?v=32">
+  <script defer src="app.js?v=33"></script>
 </head>
 <body id="top">
   <header>
@@ -60,7 +60,11 @@
         <div id="curve"></div>
         <div id="DGS10"></div>
       </section>
-      <section id="oil" data-nav="商品"><h2>贵金属与原油</h2><small>黄金现货 XAU/USD · 白银现货 XAG/USD · 黄金期货 · 白银期货 · WTI 期货 · 布伦特期货 · 展示许可待核实</small><div id="DCOILWTICO"></div></section>
+      <section id="oil" data-nav="商品">
+        <h2>贵金属与原油</h2>
+        <small>免 Key 公开行情 · 东方财富（黄金/白银现货）· Yahoo Finance（黄金/白银/原油期货）· EIA / FRED（WTI &amp; 布伦特现货）</small>
+        <div id="DCOILWTICO"></div>
+      </section>
       <section id="asia" data-nav="亚洲"><h2>中日韩股市</h2><small>免 Key 公开行情 · 腾讯财经 / 中证指数 / Yahoo Finance（TOPIX、韩国半导体以代表 ETF 代理）</small><div id="ASIA"></div></section>
       <section id="alerts" data-nav="预警"><h2>全球流动性预警</h2>
         <article><h3>原油持续回撤</h3><b id="signal">待核实</b></article>
@@ -80,6 +84,14 @@
         </div>
       </section>
       <section id="calendar" data-nav="日历"><h2>未来重点事件</h2><div id="releases"></div></section>
+      <section id="news" data-nav="快讯">
+        <div class="controls">
+          <h2>Breaking News · 突发财经快讯</h2>
+          <div id="news-filters" role="group" aria-label="筛选快讯分类"></div>
+        </div>
+        <small>免 Key 公开资讯 · 美联储 FOMC 官方公告 / 华尔街见闻 7×24（新浪备用） / CNBC Economy · 聚焦央行利率、通胀、大宗与突发市场事件</small>
+        <div id="news-list"></div>
+      </section>
     </div>
   </main>
 </body>
