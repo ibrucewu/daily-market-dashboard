@@ -15,7 +15,7 @@ def partial(url):
 class Tests(unittest.TestCase):
     def test_normal(self):
         rows = snapshot({}, fixture, NOW)['rows']
-        self.assertEqual(rows[IDS[0]]['changes'], [2,2,None,None,None,None,None,None,27.5])
+        self.assertEqual(rows[IDS[0]]['changes'], [2,2,27.5,27.5,27.5,None,None,None,27.5])
         self.assertEqual(rows[IDS[1]]['changes'][0], 10)
 
     def test_missing(self):
@@ -35,7 +35,7 @@ class Tests(unittest.TestCase):
 
     def test_expanded_series(self):
         rows = snapshot({}, fixture, NOW)['rows']
-        self.assertEqual(len(rows),17)
+        self.assertEqual(len(rows),19)
         for key in ('DGS2','DGS30','DFEDTARU','DFEDTARL'):
             self.assertEqual(rows[key]['changes'][0],10)
         for key in ('DEXUSEU','DEXUSUK','DEXSZUS','DCOILBRENTEU'):

@@ -1,0 +1,15 @@
+{
+  "periods": [
+    "1D",
+    "WTD",
+    "7D",
+    "14D",
+    "1M",
+    "3M",
+    "6M",
+    "1Y",
+    "YTD"
+  ],
+  "default": "1D",
+  "cryptoTimezone": "UTC"
+}

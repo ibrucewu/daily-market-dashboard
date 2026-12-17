@@ -1,0 +1,26 @@
+{
+  "cryptoSeconds": [
+    1,
+    5
+  ],
+  "usEquitiesSeconds": [
+    15,
+    60
+  ],
+  "fxSeconds": [
+    15,
+    60
+  ],
+  "asiaEquitiesSeconds": [
+    30,
+    60
+  ],
+  "commoditiesSeconds": [
+    30,
+    60
+  ],
+  "predictionSeconds": [
+    15,
+    60
+  ]
+}

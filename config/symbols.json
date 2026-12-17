@@ -1,0 +1,28 @@
+{
+  "provider": "Yahoo Finance reference only",
+  "symbols": {
+    "SP500": "^GSPC",
+    "NASDAQ": "^IXIC",
+    "NASDAQ100": "^NDX",
+    "DOW": "^DJI",
+    "RUSSELL": "^RUT",
+    "SOX": "^SOX",
+    "VIX": "^VIX",
+    "SHANGHAI": "000001.SS",
+    "SHENZHEN": "399001.SZ",
+    "CHINEXT": "399006.SZ",
+    "CSI300": "000300.SS",
+    "STAR50": "000688.SS",
+    "HSI": "^HSI",
+    "NIKKEI": "^N225",
+    "KOSPI": "^KS11",
+    "KOSDAQ": "^KQ11",
+    "DXY": "DX-Y.NYB",
+    "USDCNY": "CNY=X",
+    "USDCNH": "CNH=X",
+    "GOLD_FUTURES": "GC=F",
+    "WTI_FUTURES": "CL=F",
+    "BRENT_FUTURES": "BZ=F",
+    "TOPIX": null
+  }
+}

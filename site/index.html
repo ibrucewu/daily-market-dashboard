@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=5">
-  <script defer src="app.js?v=6"></script>
+  <link rel="stylesheet" href="style.css?v=30">
+  <script defer src="app.js?v=30"></script>
 </head>
 <body id="top">
   <header>
@@ -16,6 +16,8 @@
     <a href="#top">总览</a><div class="links"></div>
     <select aria-label="跳转到分区"></select>
   </nav>
+  <div id="loading" aria-label="加载行情"><i></i><i></i><i></i></div>
+  <dialog><form method="dialog"><button>关闭</button></form><div id="detail"></div></dialog>
   <main hidden>
     <section id="overview">
       <h2>市场摘要</h2>
@@ -31,7 +33,10 @@
       <div id="bars" aria-live="polite"></div>
     </section>
     <div id="report">
-      <section id="fx" data-nav="外汇"><h2>美元与外汇</h2><div id="DEXCHUS"></div></section>
+      <section id="us" data-nav="美股"><h2>美国股市</h2><p>标普500 · 纳斯达克综合 · 纳斯达克100 · 道琼斯 · 罗素2000 · 费城半导体 · VIX · SPY · QQQ · SMH</p><small>展示许可待核实</small></section>
+      <section id="crypto" data-nav="加密"><h2>加密货币</h2><p>BTC · ETH · SOL · BNB · DOGE · XRP</p><small>USDT 现货交易对、总市值、成交额和 BTC / ETH 市占率 · 展示许可待核实</small></section>
+      <section id="fx" data-nav="外汇"><h2>美元与外汇</h2><small>美元指数 DXY、离岸人民币 USD/CNH · 展示许可待核实</small><div id="DEXCHUS"></div></section>
+      <section id="predictions" data-nav="预测市场"><h2>预测市场 · Polymarket</h2><div id="events"></div></section>
       <section id="rates" data-nav="美债">
         <h2>美国国债与流动性</h2>
         <div class="tiles">
@@ -42,8 +47,22 @@
         <div id="curve"></div>
         <div id="DGS10"></div>
       </section>
-      <section id="oil" data-nav="原油"><h2>原油现货</h2><div id="DCOILWTICO"></div></section>
-      <section id="predictions" data-nav="预测市场"><h2>预测市场 · Polymarket</h2><div id="events"></div></section>
+      <section id="oil" data-nav="商品"><h2>贵金属与原油</h2><small>黄金现货 XAU/USD · 白银现货 XAG/USD · 黄金期货 · 白银期货 · WTI 期货 · 布伦特期货 · 展示许可待核实</small><div id="DCOILWTICO"></div></section>
+      <section id="asia" data-nav="亚洲"><h2>中日韩股市</h2><p>上证指数 · 深证成指 · 创业板指 · 沪深300 · 科创50 · 恒生指数 · 日经225 · TOPIX · KOSPI · KOSDAQ · 中国半导体指数 · 韩国半导体指数</p><small>展示许可待核实</small></section>
+      <section id="alerts" data-nav="预警"><h2>全球流动性预警</h2>
+        <article><h3>原油持续回撤</h3><b id="signal">待核实</b></article>
+        <p>WTI 和布伦特现货连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。</p><div id="proof"></div>
+        <article><h3>美联储快速降息</h3><b>待核实</b></article>
+        <p>单次实际降息至少 50 BP，或连续会议累计至少 75 BP。缺少逐次会议决议记录。<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">查看美联储公告 ↗</a></p>
+        <article><h3>主要央行同步宽松</h3><b>待核实</b></article>
+        <p>60 天内至少三家实质宽松。尚缺美、欧、英、日、中五家央行完整政策事件证据，常规短期操作不计入。</p>
+        <small>信号不代表市场必然见底。</small>
+      </section>
+      <section id="macro" data-nav="宏观"><h2>宏观经济</h2>
+        <p>中国 · CPI、核心 CPI、PPI、GDP、PMI、M1、M2、社融增量与存量、企业与居民贷款</p>
+        <p>美国 · CPI、核心 CPI、PCE、核心 PCE、GDP、非农就业、失业率</p>
+        <small>指标数据尚未接入</small>
+      </section>
       <section id="calendar" data-nav="日历"><h2>未来重点事件</h2><div id="releases"></div></section>
     </div>
   </main>
