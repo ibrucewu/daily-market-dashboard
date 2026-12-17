@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=30">
-  <script defer src="app.js?v=31"></script>
+  <link rel="stylesheet" href="style.css?v=31">
+  <script defer src="app.js?v=32"></script>
 </head>
 <body id="top">
   <header>
@@ -33,8 +33,21 @@
       <div id="bars" aria-live="polite"></div>
     </section>
     <div id="report">
-      <section id="us" data-nav="美股"><h2>美国股市</h2><p>标普500 · 纳斯达克综合 · 纳斯达克100 · 道琼斯 · 罗素2000 · 费城半导体 · VIX · SPY · QQQ · SMH</p><small>展示许可待核实</small></section>
-      <section id="crypto" data-nav="加密"><h2>加密货币</h2><p>BTC · ETH · SOL · BNB · DOGE · XRP</p><small>USDT 现货交易对、总市值、成交额和 BTC / ETH 市占率 · 展示许可待核实</small></section>
+      <section id="us" data-nav="美股">
+        <h2>美国股市</h2>
+        <small>免 Key 公开行情 · Yahoo Finance（美东日度收盘）</small>
+        <div id="US"></div>
+      </section>
+      <section id="crypto" data-nav="加密">
+        <h2>加密货币</h2>
+        <small>免 Key 公开行情 · Binance Public / Gate.io（USDT 现货）· CoinGecko（全市场概览）</small>
+        <div class="tiles" id="crypto-global">
+          <div>加密总市值（USD）<strong id="cg-mcap">—</strong></div>
+          <div>24h 总成交额（USD）<strong id="cg-vol">—</strong></div>
+          <div>BTC / ETH 市占率<strong id="cg-dom">—</strong></div>
+        </div>
+        <div id="CRYPTO"></div>
+      </section>
       <section id="fx" data-nav="外汇"><h2>美元与外汇</h2><small>美元指数 DXY、离岸人民币 USD/CNH · 展示许可待核实</small><div id="DEXCHUS"></div></section>
       <section id="predictions" data-nav="预测市场"><h2>预测市场 · Polymarket</h2><div id="events"></div></section>
       <section id="rates" data-nav="美债">
@@ -58,10 +71,13 @@
         <p>60 天内至少三家实质宽松。尚缺美、欧、英、日、中五家央行完整政策事件证据，常规短期操作不计入。</p>
         <small>信号不代表市场必然见底。</small>
       </section>
-      <section id="macro" data-nav="宏观"><h2>宏观经济</h2>
-        <p>中国 · CPI、核心 CPI、PPI、GDP、PMI、M1、M2、社融增量与存量、企业与居民贷款</p>
-        <p>美国 · CPI、核心 CPI、PCE、核心 PCE、GDP、非农就业、失业率</p>
-        <small>指标数据尚未接入</small>
+      <section id="macro" data-nav="宏观">
+        <h2>宏观经济</h2>
+        <small>免 Key 公开数据 · 中国（东方财富数据中心 / 国家统计局・央行）· 美国（FRED / BLS・BEA）；中国核心 CPI、社融及企业/居民分项贷款暂缺稳定免 Key 公开接口</small>
+        <div class="macro-grid">
+          <div class="macro-col"><h3>中国宏观</h3><div id="MACRO_CN"></div></div>
+          <div class="macro-col"><h3>美国宏观</h3><div id="MACRO_US"></div></div>
+        </div>
       </section>
       <section id="calendar" data-nav="日历"><h2>未来重点事件</h2><div id="releases"></div></section>
     </div>

@@ -3,6 +3,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from asia import META as ASIA_META
+from crypto import META as CRYPTO_META
+from us import META as US_META
 
 PERIODS = json.loads(Path('config/periods.json').read_text())['periods']
 RULES = json.loads(Path('config/alert-rules.json').read_text())
@@ -39,6 +41,34 @@ def asia_quote(key, row):
                 source=source_name, sourceUrl=page_url, asOf=row['date'],
                 fetchedAt=row['fetched'], timezone=tz_name,
                 marketStatus='daily', dataStatus='stale' if row['status'] == 'fallback' else 'delayed',
+                delaySeconds=None)
+
+
+def us_quote(key, row):
+    _, name, symbol, currency, unit, exchange, source_name, page_url = US_META[key]
+    prior = row.get('previousClose')
+    diff = row['value'] - prior if prior is not None else None
+    return dict(id=key, symbol=symbol, name=name, assetType='us', exchange=exchange,
+                currency=currency, unit=unit, price=row['value'],
+                previousClose=prior, change=diff, changePercent=100 * diff / prior if prior and prior > 0 else None,
+                returns=dict(zip(PERIODS, row['changes'])), baseDates=row.get('baseDates'),
+                source=source_name, sourceUrl=page_url, asOf=row['date'],
+                fetchedAt=row['fetched'], timezone='America/New_York',
+                marketStatus='daily', dataStatus='stale' if row['status'] == 'fallback' else 'delayed',
+                delaySeconds=None)
+
+
+def crypto_quote(key, row):
+    _, name, _, symbol, page_url = CRYPTO_META[key]
+    prior = row.get('previousClose')
+    diff = row['value'] - prior if prior is not None else None
+    return dict(id=key, symbol=symbol, name=name, assetType='crypto', exchange=row.get('sourceName') or 'Binance Public',
+                currency='USDT', unit='USDT', price=row['value'],
+                previousClose=prior, change=diff, changePercent=100 * diff / prior if prior and prior > 0 else None,
+                returns=dict(zip(PERIODS, row['changes'])), baseDates=row.get('baseDates'),
+                source=row.get('sourceName') or 'Binance Public', sourceUrl=page_url, asOf=row['date'],
+                fetchedAt=row['fetched'], timezone='UTC',
+                marketStatus='24/7', dataStatus='stale' if row['status'] == 'fallback' else 'delayed',
                 delaySeconds=None)
 
 
@@ -97,12 +127,32 @@ def publish(data, previous):
         quotes[key] = asia_quote(key, row)
         write('assets/' + key, quotes[key])
         write('assets/' + key + '/history', row.pop('history', []))
+    us_rows = data.get('us') or {}
+    for key, row in us_rows.items():
+        if not row or key not in US_META:
+            continue
+        quotes[key] = us_quote(key, row)
+        write('assets/' + key, quotes[key])
+        write('assets/' + key + '/history', row.pop('history', []))
+    crypto_data = data.get('crypto') or {}
+    crypto_rows = crypto_data.get('rows') if isinstance(crypto_data, dict) else {}
+    crypto_rows = crypto_rows or {}
+    for key, row in crypto_rows.items():
+        if not row or key not in CRYPTO_META:
+            continue
+        quotes[key] = crypto_quote(key, row)
+        write('assets/' + key, quotes[key])
+        write('assets/' + key + '/history', row.pop('history', []))
     data['quotes']=quotes
     for key in ('quotes','predictions','alerts','calendar'):
         write(key,data[key])
     write('asia', {k: quotes[k] for k in asia_rows if k in quotes})
+    write('us', {k: quotes[k] for k in us_rows if k in quotes})
+    write('crypto', dict(rows={k: quotes[k] for k in crypto_rows if k in quotes},
+                         **{'global': crypto_data.get('global') if isinstance(crypto_data, dict) else None}))
+    write('macro', data.get('macro') or {})
     write('health',dict(updated=data['updated'],count=len(quotes)))
     write('sources',{k:q['sourceUrl'] for k,q in quotes.items()})
     write('overview',[quotes[k] for k in ('DGS10','DEXCHUS','DCOILWTICO') if k in quotes])
-    write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil','asia')})
+    write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil','asia','us','crypto')})
     write('liquidity',{k:q for k,q in quotes.items() if q['assetType']=='rates'})
