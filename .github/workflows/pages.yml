@@ -22,11 +22,19 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          rows = json.load(open('site/snapshot.json'))['rows']
+          snapshot = json.load(open('site/snapshot.json'))
+          rows = snapshot['rows']
+          assert any(event['status']=='ok' for event in snapshot['predictions'])
           for key, row in rows.items():
               print(key, row and row['date'], row and row['status'])
           assert all(row and row['status']=='ok' for row in rows.values())
           PY
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-snapshot
+          path: site/snapshot.json
+          retention-days: 1
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:

@@ -9,6 +9,9 @@ from urllib.request import urlopen
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from bls import load_calendar
+from polymarket import load_predictions
+
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS')
 RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
          'DFEDTARL', 'DFEDTARU')
@@ -122,11 +125,26 @@ def snapshot(previous, fetch, now):
     return dict(updated=now.isoformat(), rows=rows)
 
 
+def build_dashboard(previous, fetch, now):
+    """Keep daily series as publication gate. Optional feeds fail independently."""
+    if not isinstance(previous, dict):
+        previous = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        calendar = pool.submit(load_calendar, fetch, now)
+        predictions = pool.submit(load_predictions, fetch, now, previous.get('predictions'))
+        data = snapshot(previous.get('rows', {}), fetch, now)
+        data['calendar'] = calendar.result()
+        data['predictions'] = predictions.result()
+    print('Calendar:', len(data['calendar']))
+    print('Polymarket active contracts:', len(data['predictions']))
+    return data
+
+
 if __name__ == '__main__':
     try:
-        previous = json.loads(download(PREVIOUS))['rows']
-    except Exception:
+        previous = json.loads(download(PREVIOUS))
+    except (OSError, ValueError):
         previous = {}
         print('No readable previous snapshot')
-    data = snapshot(previous, download, datetime.now(BJ))
+    data = build_dashboard(previous, download, datetime.now(BJ))
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
