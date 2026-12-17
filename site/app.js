@@ -105,8 +105,8 @@ function render(data) {
   const predictions = (data?.predictions ?? []).filter(e=>e && Date.parse(e.end)>now &&
     now-Date.parse(e.fetched)<21600000 && Number.isFinite(e.probability) &&
     e.probability>=0 && e.probability<=1 && /^[a-zA-Z0-9_-]+$/.test(e.slug) && e.question)
-  drawTable($('#events'),['合约事件','是的概率','24 小时变化','截止（北京）'],predictions.map(e=>[
-    '<a href="https://polymarket.com/event/'+e.slug+'">'+escapeText(e.question)+'</a>'+(e.status==='fallback'?' · 上期':''),
+  drawTable($('#events'),['合约事件','事件发生概率','24 小时变化','截止（北京）'],predictions.map(e=>[
+    '<a href="https://polymarket.com/event/'+e.slug+'">'+escapeText(contractTitle(e.question))+'</a>'+(e.status==='fallback'?' · 上期':''),
     (100*e.probability).toFixed(1)+'%', Number.isFinite(e.change)?change(e.change*100,'probability'):'—',time(e.end)
   ]))
   const calendar = (data?.calendar ?? []).filter(e=>e?.title && Date.parse(e.start)>now)
@@ -196,3 +196,29 @@ async function refresh() {
 }
 refresh()
 setInterval(refresh, 5*60*1000)
+
+// Only translate complete matching contracts. Preserve unknown terms verbatim.
+function contractTitle(question) {
+  const months = 'january february march april may june july august september october november december'.split(' ')
+  const month = word => months.findIndex(m=>m===word || m.slice(0,3)===word)+1
+  const text = question.trim().toLowerCase().replace(/\s+/g,' ')
+  const meeting = text.match(/^will (?:there be no change in fed interest rates|the fed (increase|decrease) interest rates by (\d+)(\+?) bps) after the ([a-z]+) (\d{4}) meeting\?$/)
+  if (meeting && month(meeting[4])) {
+    const [,direction,size,plus,name,year] = meeting
+    const action = direction
+      ? (direction==='increase'?'加息':'降息')+(plus?'至少':'')+size+'个基点'
+      : '维持利率不变'
+    return `美联储会在${year}年${month(name)}月的议息会议上${action}吗？`
+  }
+  const path = text.match(/^will the fed ([a-z]+-[a-z]+-[a-z]+) in the next three decisions \(([a-z]+-[a-z]+-[a-z]+)\)\?$/)
+  if (path) {
+    const verbs = new Map([['pause','维持利率不变'],['hike','加息'],['cut','降息']])
+    const actions = path[1].split('-').map(x=>verbs.get(x))
+    const dates = path[2].split('-').map(month)
+    if (actions.every(Boolean) && dates.every(Boolean)) {
+      const steps = dates.map((m,i)=>m+'月'+actions[i])
+      return '美联储会在'+steps.join('、')+'吗？'
+    }
+  }
+  return question
+}
