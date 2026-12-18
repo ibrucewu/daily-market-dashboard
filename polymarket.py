@@ -120,4 +120,7 @@ def load_predictions(download, now, previous):
     for group, _, row in sorted(found.values(), key=lambda item: -item[1]):
         (rest if group in seen else first).append(row)
         seen.add(group)
-    return (first + rest)[:LIMIT]
+    # Keep up to six Fed decisions represented alongside the new macro topics.
+    fed = [row for row in rest if topic(row['question']) == 0][:5]
+    others = [row for row in rest if row not in fed]
+    return (first + fed + others)[:LIMIT]

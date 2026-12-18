@@ -499,6 +499,20 @@ function plot(host,lines,unit,mode='line'){
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
+  let hovered=null
+  const suffix=unit.includes('%')?'%':unit.replace(/^价格走势（(.+)）$/,'$1')
+  const showTip=d=>{
+    const cells=lines.map((line,i)=>{
+      const v=line.points.find(point=>point[0]===d)?.[1]
+      const digits=line.key && !unit.startsWith('区间') && Number.isFinite(v)
+        ? formatPrice(v,line.key).split('.')[1]?.length??2 : 2
+      const value=Number.isFinite(v)?number(v,digits)+(suffix==='%'?'':' ')+suffix:'—'
+      const name=lines.length>1?`<span style="--swatch:var(--c${i})">${esc(line.name)}</span>`:''
+      return `<div>${name}<strong>${esc(value)}</strong></div>`
+    })
+    tip.innerHTML=`<time>${esc(d)}</time>${cells.join('')}`
+    tip.hidden=false
+  }
   function draw(hover=-1){
     const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio
     if(!w)return
@@ -567,12 +581,18 @@ function plot(host,lines,unit,mode='line'){
     })
     c.onpointerdown=c.onpointermove=e=>{
       const d=dates[Math.max(0,Math.min(dates.length-1,Math.round((e.offsetX-left)/step-(bar ? .5 : 0))))]
-      draw(xIndex.get(d))
-      tip.hidden=false
-      tip.textContent=d+'\n'+lines.map(l=>l.name+' '+number(l.points.find(p=>p[0]===d)?.[1],l.key?.startsWith('DEX')?4:2)+' '+unit).join('\n')
-      tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,e.offsetX+10))+'px'
+      if(hovered!==d){
+        hovered=d
+        draw(xIndex.get(d))
+        showTip(d)
+        chartTick()
+      }
+      const px=x(xIndex.get(d))
+      const offset=px+tip.offsetWidth+14>w?px-tip.offsetWidth-14:px+14
+      tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,offset))+'px'
+      tip.style.top=c.offsetTop+Math.max(0,e.offsetY<h/2?h-tip.offsetHeight-10:10)+'px'
     }
-    c.onpointerleave=c.onpointercancel=()=>{tip.hidden=true;draw()}
+    c.onpointerleave=c.onpointercancel=()=>{hovered=null;tip.hidden=true;draw()}
   }
   host.redraw=draw;draw()
 }
@@ -717,7 +737,6 @@ async function market(p,rev){
   }
   if(id==='crypto'){
     const g=snapshot.crypto?.global
-    p.coverage.textContent+=' · 无滚动 24h 基准'
     if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
   }
   quoteTable(p,items,rows,common)
@@ -739,13 +758,6 @@ function other(p){
     items.forEach(n=>bins[new Date(Date.parse(n.published)+8*3600000).getUTCHours()]++)
     body.innerHTML=items.length?'<div class="hist">'+bins.map((v,i)=>`<i title="${i} 时 · ${v} 条" style="height:${v/Math.max(...bins)*100}%"></i>`).join('')+'</div><div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'重磅 · ':''}${esc(n.source)} · ${esc(n.category)} · ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
   }
-  if(id==='news'&&all('article',body).length>3){
-    const more=document.createElement('button')
-    more.className='expand'
-    const sync=()=>more.textContent=p.el.classList.contains('more')?'收起 ↑':'全部快讯 ↓'
-    more.onclick=()=>{p.el.classList.toggle('more');sync()}
-    sync();body.append(more)
-  }
   if(id==='calendar'){
     body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
   }
@@ -756,7 +768,7 @@ function other(p){
     table(p,['合约事件','发生概率','截止时间','24 小时变化'],items.map(e=>{
       const close=new Date(Date.parse(e.end)+8*3600000).toISOString().slice(0,16).replace('T',' ')
       const pct=number(e.probability*100,1)+'%'
-      return [e.slug,`<a href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,
+      return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,
         `<span class="chance"><meter min="0" max="1" value="${e.probability}"></meter>${pct}</span>`,
         `<time datetime="${new Date(e.end).toISOString()}">${close}</time>`,
         change(Number.isFinite(e.change)?e.change*100:null,'probability')]
@@ -1054,9 +1066,11 @@ syncSnap()
 snapSwitch.onchange=()=>{syncSnap();save('atlas-snap',snapSwitch.checked)}
 toneSwitch.onchange=()=>save('atlas-tone',toneSwitch.checked)
 let clickAudio
-document.addEventListener('click',e=>{
-  if(!e.isTrusted||!toneSwitch.checked||!window.AudioContext||
-    !e.target.closest('button:not(:disabled),nav a,summary,#clickTone'))return
+const haptic=$('#haptic')
+haptic.checked=read('atlas-haptic',true)
+haptic.onchange=()=>save('atlas-haptic',haptic.checked)
+function playTone(soft=false){
+  if(!toneSwitch.checked||!window.AudioContext)return
   try{
     clickAudio??=new AudioContext()
     const audio=clickAudio, t=audio.currentTime
@@ -1065,12 +1079,29 @@ document.addEventListener('click',e=>{
     osc.frequency.setValueAtTime(760,t)
     osc.frequency.exponentialRampToValueAtTime(420,t+.04)
     gain.gain.setValueAtTime(0,t)
-    gain.gain.linearRampToValueAtTime(.038,t+.004)
+    gain.gain.linearRampToValueAtTime(soft ? .012 : .038,t+.004)
     gain.gain.exponentialRampToValueAtTime(.0001,t+.055)
     osc.connect(gain).connect(audio.destination)
     osc.start(t);osc.stop(t+.06)
   }catch{/* Sound is optional. */}
+}
+document.addEventListener('click',e=>{
+  if(e.isTrusted && e.target.closest('button:not(:disabled),nav a,summary,#clickTone'))playTone()
 },true)
+let lastTick=-Infinity
+function chartTick(){
+  const now=performance.now()
+  if(now-lastTick<90||!navigator.userActivation?.hasBeenActive)return
+  lastTick=now
+  playTone(true)
+  if(haptic.checked && navigator.vibrate){
+    try{navigator.vibrate(7)}catch{/* Unsupported on some devices. */}
+  }
+}
+document.addEventListener('pointerover',e=>{
+  const mark=e.target.closest('#curve g,.bar,.hist i,.gauge,.spark,.comp-row')
+  if(mark&&!mark.contains(e.relatedTarget))chartTick()
+})
 let curveWidth=0
 new ResizeObserver(([entry])=>{
   const width=entry.target.clientWidth

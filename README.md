@@ -53,7 +53,7 @@ CSV 仅提供观测日期，保留来源当地日期，不推断具体时分。�
 
 ### 预测市场与经济日历
 
-[Polymarket Gamma](https://docs.polymarket.com/api-reference/events/list-events) 只读公开事件接口，按宏观主题和成交量筛选未到期二元合约。展示 Yes 隐含概率和一日变化（百分点），保留合约原文与跳转链接。异常回退最多六小时。日期采用北京时间。
+[Polymarket Gamma](https://docs.polymarket.com/api-reference/events/list-events) 只读公开事件接口，按宏观主题和成交量筛选最多 16 个未到期二元合约，覆盖美联储、通胀、就业、GDP 与美债收益率。展示 Yes 隐含概率和一日变化（百分点），保留合约原文与跳转链接。异常回退最多六小时。日期采用北京时间。
 
 [BLS 公共发布日历](https://www.bls.gov/schedule/news_release/bls.ics) 按美国东部时间处理无时区时间，展示未来五项已核实发布。空分区与导航自动隐藏。Gate 适配器仅供测试，未启用公开展示。配色随系统变化。
 
