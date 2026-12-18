@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')
         for mode in ['light','dark']:
-            page.emulate_media(color_scheme=mode)
+            page.evaluate('theme',mode)
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(200)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -52,6 +52,55 @@ with sync_playwright() as pw:
             page.go_back()
             page.wait_for_function('!location.hash')
             page.evaluate('scrollTo(0,0)')
+        L = page.locator
+        page.set_default_timeout(6000)
+        if width == 1440 and len(keys)>=5:
+            box = L('#stocks tbody tr').nth(2).bounding_box()
+            assert box['y']+box['height']<=height,box
+        if 'DOW' not in keys:
+            print('No DOW quote for this build')
+            page.close()
+            continue
+        page.goto(url+'#stocks/DOW',wait_until='networkidle')
+        page.reload(wait_until='networkidle')
+        page.wait_for_selector('#stocks.solo .headline')
+        for mode in ['light','dark']:
+            page.evaluate('theme',mode)
+            page.wait_for_timeout(150)
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            y=L('#stocks').bounding_box()['y']-L('header').bounding_box()['height']
+            assert 10<=y<=18,y
+            if L('#stocks canvas').count():
+                chart=L('#stocks canvas').bounding_box()
+                assert chart['y']+chart['height']<=height,chart
+                assert '价格走势（点）' in L('#stocks .legend').inner_text()
+            page.screenshot(path=out/f'{width}-{mode}-DOW.png')
+        if width in (1440,390) and {'DOW','SP500','NASDAQ'}<=set(keys):
+            L('#stocks [data-compare]').click()
+            for k in ['SP500','NASDAQ']:
+                L('#query').fill(k)
+                L('#matches button').first.click()
+            page.keyboard.press('Escape')
+            page.wait_for_selector('#stocks input[data-key="NASDAQ"]:checked')
+            if L('#stocks canvas').count():
+                assert '区间累计涨跌' in L('#stocks .legend').inner_text()
+                for k in ['SP500','NASDAQ','DOW']:
+                    assert L('#stocks tr[data-key='+k+'] td').nth(3).inner_text() in L('#stocks .legend').inner_text()
+            page.screenshot(path=out/f'{width}-compare.png')
+            L('#stocks .ai').click()
+            page.wait_for_timeout(200)
+            assert L('#stocks aside').is_visible()
+            page.screenshot(path=out/f'{width}-AI.png')
+            L('#stocks .ai').click()
+            for k in ['SP500','NASDAQ']:
+                L('#stocks input[data-key="'+k+'"]').click()
+            page.wait_for_selector('#stocks.solo .headline')
+            for v in ['90','30','7']:
+                L('#stocks .range').select_option(v)
+            assert L('#stocks .range').input_value()=='7'
+            assert L('#stocks input:checked').count()==1
+            L('#stocks input[data-key=DOW]').click()
+            L('#stocks [data-restore]').click()
         assert not errors, errors
         page.close()
 server.shutdown()
