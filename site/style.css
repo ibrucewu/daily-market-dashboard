@@ -57,7 +57,6 @@ h1 i{color:var(--accent);font-style:normal}
 #map.dragging{cursor:grabbing}
 .planet{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #globe{display:block;width:100%;height:100%}
-.orbit{position:absolute;width:60%;left:20%;height:34%;top:37%;border-radius:50%;border:1px solid var(--accent);transform:rotate(-10deg);pointer-events:none;opacity:.75}
 #pins details{position:absolute;left:var(--x);top:91%;transform:translateY(-50%);z-index:2}
 .dot{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;border:1.5px solid var(--bg);background:var(--ink);z-index:3;padding:0;transition:opacity .15s ease;overflow:visible}
 .dot:hover,.dot:focus-visible{z-index:6}
@@ -206,7 +205,6 @@ h1 em{display:inline}
 .sub{margin:0;font-size:0}
 #status{grid-column:1/-1;font-size:12px}
 #map{height:200px}
-.orbit{width:96%;left:2%;top:48%}
 #pins details{top:85%;background:var(--bg);padding:0 6px}
 .pac{right:0;left:auto}
 #cards{height:auto;min-height:100px;padding:8px 0}

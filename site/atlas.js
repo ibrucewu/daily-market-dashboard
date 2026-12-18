@@ -147,25 +147,26 @@ function loadWorldDots(){
   globeState.landReady=true
   const img=new Image()
   img.onload=()=>{
-    const W=240,H=120
+    const W=360,H=180
     const off=document.createElement('canvas')
     off.width=W;off.height=H
     const octx=off.getContext('2d',{willReadFrequently:true})
     octx.drawImage(img,0,0,W,H)
     const pixels=octx.getImageData(0,0,W,H).data
     const dots=[]
-    // Sample land mask on spherical equal-spacing grid (world.svg spans ~78N to ~58S)
-    for(let lat=-56;lat<=76;lat+=3.8){
-      const latRad=lat*DEG
-      const cosLat=Math.cos(latRad),sinLat=Math.sin(latRad)
-      const stepLon=Math.max(3.8,3.8/Math.max(0.25,cosLat))
+    // Cobe-inspired Fibonacci golden-spiral spherical distribution for ultra-uniform 3D dots
+    const SAMPLES=5200
+    const golden=Math.PI*(3-Math.sqrt(5))
+    for(let i=0;i<SAMPLES;i++){
+      const sinLat=1-2*(i+0.5)/SAMPLES
+      const lat=Math.asin(sinLat)/DEG
+      if(lat<-58||lat>78)continue
       const py=Math.round(((78-lat)/136)*(H-1))
       if(py<0||py>=H)continue
-      for(let lon=-180;lon<180;lon+=stepLon){
-        const px=Math.round(((lon+180)/360)*(W-1))
-        if(pixels[(py*W+px)*4+3]>40){
-          dots.push([cosLat,sinLat,lon*DEG])
-        }
+      const lonRad=(((i*golden+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI
+      const px=Math.round(((lonRad/DEG+180)/360)*(W-1))
+      if(pixels[(py*W+px)*4+3]>35){
+        dots.push([Math.sqrt(Math.max(0,1-sinLat*sinLat)),sinLat,lonRad])
       }
     }
     globeState.landDots=dots
@@ -220,84 +221,109 @@ function drawGlobe(){
   ctx.setTransform(dpr,0,0,dpr,0,0)
   ctx.clearRect(0,0,w,h)
 
-  const cx=w*0.5,cy=h*0.5
-  const R=Math.max(60,Math.min(w*0.34,h*0.445))
-  const style=getComputedStyle(document.documentElement)
-  const landColor=style.getPropertyValue('--land').trim()||'#745637'
-  const lineColor=style.getPropertyValue('--line').trim()||'#d2c9ba'
+  const cx=w*0.5,cy=h*0.48
+  const R=Math.max(60,Math.min(w*0.33,h*0.435))
+  const root=document.documentElement
+  const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
+  const style=getComputedStyle(root)
+  const landColor=style.getPropertyValue('--land').trim()||(dark?'#ee9044':'#745637')
   const rotLon=globeState.lon
   const cosT=Math.cos(globeState.tilt),sinT=Math.sin(globeState.tilt)
 
-  // 1. 3D sphere radial shading
+  // Light vector (upper-left-front) for true 3D Lambertian spherical shading (Cobe-style)
+  const lx=-0.42,ly=0.52,lz=0.74
+
+  // 0. Soft floating ground contact shadow below globe
+  ctx.save()
+  const shGrad=ctx.createRadialGradient(cx,cy+R*1.06,R*0.08,cx,cy+R*1.06,R*0.76)
+  shGrad.addColorStop(0,dark?'rgba(0,0,0,0.48)':'rgba(48,34,18,0.14)')
+  shGrad.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=shGrad
+  ctx.beginPath()
+  ctx.ellipse(cx,cy+R*1.06,R*0.74,R*0.14,0,0,Math.PI*2)
+  ctx.fill()
+  ctx.restore()
+
+  // 1. Atmospheric outer Fresnel glow (Cobe halo)
+  ctx.save()
+  const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.16)
+  halo.addColorStop(0,dark?'rgba(255,148,72,0.18)':'rgba(196,164,124,0.22)')
+  halo.addColorStop(0.55,dark?'rgba(255,148,72,0.06)':'rgba(196,164,124,0.07)')
+  halo.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=halo
+  ctx.beginPath()
+  ctx.arc(cx,cy,R*1.16,0,Math.PI*2)
+  ctx.fill()
+  ctx.restore()
+
+  // 2. 3D lit solid sphere base (bright lit upper-left -> deep shaded lower-right limb)
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx,cy,R,0,Math.PI*2)
   ctx.clip()
-  const grad=ctx.createRadialGradient(cx-R*0.32,cy-R*0.34,R*0.08,cx,cy,R)
-  grad.addColorStop(0,'rgba(255,255,255,0.08)')
-  grad.addColorStop(0.55,'rgba(116,86,55,0.06)')
-  grad.addColorStop(1,'rgba(116,86,55,0.22)')
-  ctx.fillStyle=grad
+  const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
+  if(dark){
+    baseGrad.addColorStop(0,'#3b322a')
+    baseGrad.addColorStop(0.42,'#241e19')
+    baseGrad.addColorStop(0.78,'#15120f')
+    baseGrad.addColorStop(1,'#0b0907')
+  }else{
+    baseGrad.addColorStop(0,'#ffffff')
+    baseGrad.addColorStop(0.42,'#f7f1e6')
+    baseGrad.addColorStop(0.78,'#e5d9c7')
+    baseGrad.addColorStop(1,'#cbbba3')
+  }
+  ctx.fillStyle=baseGrad
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
 
-  // 2. Subtle curved 3D graticule (meridians & parallels rotating in 3D)
-  ctx.strokeStyle=lineColor
-  ctx.lineWidth=0.65
-  ctx.globalAlpha=0.22
-  for(let lonDeg=-180;lonDeg<180;lonDeg+=30){
-    const lonRad=lonDeg*DEG
-    ctx.beginPath()
-    let drawing=false
-    for(let latDeg=-84;latDeg<=84;latDeg+=6){
-      const lr=latDeg*DEG
-      const [sx,sy,z]=project3D(Math.cos(lr),Math.sin(lr),lonRad,rotLon,cosT,sinT,cx,cy,R)
-      if(z>0){
-        if(!drawing){ctx.moveTo(sx,sy);drawing=true}else ctx.lineTo(sx,sy)
-      }else drawing=false
-    }
-    ctx.stroke()
-  }
-  for(const latDeg of [-60,-30,0,30,60]){
-    const lr=latDeg*DEG,cL=Math.cos(lr),sL=Math.sin(lr)
-    ctx.beginPath()
-    let drawing=false
-    for(let step=0;step<=72;step++){
-      const lonRad=(step*5-180)*DEG
-      const [sx,sy,z]=project3D(cL,sL,lonRad,rotLon,cosT,sinT,cx,cy,R)
-      if(z>0){
-        if(!drawing){ctx.moveTo(sx,sy);drawing=true}else ctx.lineTo(sx,sy)
-      }else drawing=false
-    }
-    ctx.stroke()
-  }
-
-  // 3. 3D spherical land dot matrix (soft editorial dot-globe feel)
+  // 3. Cobe-style 3D tangent-foreshortened Fibonacci land dot matrix
   ctx.fillStyle=landColor
-  const baseDot=Math.max(1.15,R/70)
+  const baseDot=Math.max(1.05,R/78)
   for(const [cosLat,sinLat,lonRad] of globeState.landDots){
     const [sx,sy,z]=project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R)
-    if(z>0){
-      const r=baseDot*(0.45+0.62*z)
-      ctx.globalAlpha=0.14+0.46*Math.pow(z,0.75)
+    if(z>0.02){
+      const nx=(sx-cx)/R,ny=(cy-sy)/R
+      const ndotl=Math.max(0,nx*lx+ny*ly+z*lz)
+      // Foreshorten each dot into a tangent ellipse matching the sphere curvature
+      const rx=baseDot*(0.75+0.35*z)
+      const ry=rx*Math.max(0.24,z)
+      const angle=Math.atan2(sy-cy,sx-cx)+Math.PI/2
+      ctx.globalAlpha=Math.min(0.95,(dark?0.24:0.2)+(dark?0.74:0.62)*Math.pow(z,0.55)*(0.45+0.65*ndotl))
       ctx.beginPath()
-      ctx.arc(sx,sy,r,0,Math.PI*2)
+      ctx.ellipse(sx,sy,rx,ry,angle,0,Math.PI*2)
       ctx.fill()
-    }else if(z>-0.45){
-      ctx.globalAlpha=0.045
+    }else if(z>-0.35){
+      ctx.globalAlpha=dark?0.05:0.04
       ctx.beginPath()
-      ctx.arc(sx,sy,baseDot*0.52,0,Math.PI*2)
+      ctx.arc(sx,sy,baseDot*0.45,0,Math.PI*2)
       ctx.fill()
     }
   }
+
+  // 4. Inner Fresnel rim light & specular highlight for strong 3D glass/matte depth
+  ctx.globalAlpha=1
+  const rim=ctx.createRadialGradient(cx,cy,R*0.66,cx,cy,R)
+  rim.addColorStop(0,'rgba(0,0,0,0)')
+  rim.addColorStop(0.8,dark?'rgba(255,152,78,0.06)':'rgba(116,86,55,0.05)')
+  rim.addColorStop(0.95,dark?'rgba(255,168,104,0.28)':'rgba(255,255,255,0.65)')
+  rim.addColorStop(1,dark?'rgba(255,190,135,0.42)':'rgba(140,112,82,0.34)')
+  ctx.fillStyle=rim
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+
+  // Subtle top-left specular crescent
+  const spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.44,R*0.02,cx-R*0.36,cy-R*0.38,R*0.58)
+  spec.addColorStop(0,dark?'rgba(255,232,205,0.16)':'rgba(255,255,255,0.58)')
+  spec.addColorStop(1,'rgba(255,255,255,0)')
+  ctx.fillStyle=spec
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
   ctx.restore()
 
-  // 4. Subtle sphere rim outline
+  // Crisp subtle sphere edge ring
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx,cy,R,0,Math.PI*2)
-  ctx.strokeStyle=landColor
-  ctx.globalAlpha=0.2
-  ctx.lineWidth=0.9
+  ctx.strokeStyle=dark?'rgba(255,175,112,0.28)':'rgba(116,86,55,0.22)'
+  ctx.lineWidth=1
   ctx.stroke()
   ctx.restore()
 
