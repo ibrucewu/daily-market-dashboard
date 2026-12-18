@@ -82,7 +82,7 @@ h1 i{color:var(--accent);font-style:normal}
 .head{justify-content:space-between;flex-wrap:wrap;gap:6px}
 .tools,.dates,.legend{flex-wrap:wrap;gap:8px;font-size:14px}
 select,.tools button,.dates input,dialog form button,.again,.retry,#editing button,[data-restore],.pin-module{padding:6px 9px;border:1px solid var(--line);border-radius:4px;background:var(--bg);max-width:100%}
-.tools .range{background:var(--active);color:var(--inverse);border-color:var(--active)}
+.tools .range{background-color:var(--active);color:var(--inverse);border-color:var(--active)}
 .tools button.ai{border-color:transparent}
 .dates{margin:8px 0}
 .coverage{margin:8px 0}
@@ -333,4 +333,84 @@ button:disabled{cursor:not-allowed;opacity:.55}
   .sentiment-asset{width:100%}
   .sentiment-foot{justify-content:center}
   .briefing-grid{gap:10px}
+}
+
+/* Native keyboard and touch behavior, branded picker where supported. */
+#news select,select{
+  appearance:none;padding:6px 32px 6px 10px;border-radius:9px;min-height:36px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23968168' stroke-width='1.8'/%3E%3C/svg%3E");
+  background-size:15px;background-repeat:no-repeat;background-position:right 11px center
+}
+select option{background:var(--paper);color:var(--ink)}
+@supports (appearance:base-select){
+  #news select,select,select::picker(select){appearance:base-select;background-image:none;padding-right:11px}
+  select::picker-icon{content:"";width:13px;height:13px;align-self:center;background:currentColor;mask:url(chevron-right.svg) center/contain no-repeat;rotate:90deg}
+  select:open::picker-icon{rotate:-90deg}
+  select::picker(select){background:var(--paper);color:var(--ink);padding:5px;border:1px solid var(--line);border-radius:12px;margin-block:5px;box-shadow:0 10px 32px #0002;max-height: min(50dvh,380px)}
+  select option{border-radius:7px;padding:9px 12px;min-height:38px}
+  select option:checked{font-weight:650;background:var(--action-tint)}
+  select option:is(:hover,:focus-visible){background:var(--active);color:var(--inverse)}
+  select option::checkmark{order:1;margin-left:auto}
+}
+#themes{border-radius:14px;width:190px}
+#themes label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+#themes button{border-radius:8px}
+#themes button:last-of-type{margin-bottom:10px}
+dialog form .dismiss{width:40px;height:40px;padding:0;border-radius:50%}
+.dismiss:before{content:"";width:21px;height:21px;background:currentColor;mask:url(close.svg) center/contain no-repeat}
+.sentiment-grid{align-items:start}
+.sentiment-asset:after{rotate:90deg}
+.sentiment-asset[aria-expanded=true]:after{rotate:-90deg}
+.components{border-top:1px solid var(--line);padding-top:14px}
+.components h2{font:650 16px system-ui}
+.components p{font-size:13px;color:var(--muted);margin-block:8px}
+.components article.comp-row{display:block;padding:12px 0}
+.components .comp-bar{background:var(--line)}
+.components .comp-head span{overflow-wrap:anywhere}
+
+main>section:not(#stocks){grid-column:1/-1}
+main:not(.editing)>section:not(#overview,#stocks,#news,#calendar){
+  padding-block:clamp(20px,4vh,44px);min-height:calc(100svh - var(--offset) - 24px)
+}
+@media(prefers-reduced-motion:no-preference){
+  html.snap-pages:not(:has(main.editing,dialog[open],select:open)){scroll-snap-type:y proximity}
+  main>section:not(#overview,#stocks,#news,#calendar){scroll-snap-align:start}
+  #curve circle,.bar i,.spark,.gauge circle{transition:all .15s ease}
+}
+#curve svg{width:100%;max-width:none}
+#curve g:hover circle{r:7px;stroke:var(--ink);stroke-width:2}
+#curve g:hover text{font-weight:750;fill:var(--accent)}
+#curve g:hover rect{fill:var(--action-tint)}
+.tiles{margin-block:16px;justify-content:space-between}
+.tiles>div{flex:1 1 180px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+main>section:not(#stocks) canvas{height:clamp(240px,36vh,420px)}
+canvas{cursor:crosshair}
+output{border-radius:9px;max-width:100%;font-size:13px}
+.bar{min-height:36px}
+.bar:hover,.comp-row:hover,.sentiment-hist div:hover{background:var(--action-tint)}
+.bar:hover i{transform:scaleY(1.35)}
+.gauge:hover circle{r:11px}
+.hist i:hover{background:var(--accent)}
+.spark:hover{background:var(--action-tint);transform:scale(1.07)}
+#predictions td{height:66px}
+#predictions td:first-child{width:42%;font-weight:550}
+#predictions .chance{display:inline-flex;align-items:center;gap:12px;font-weight:650}
+#predictions meter{width:clamp(70px,9vw,160px)}
+#predictions tr:hover meter{filter:saturate(1.7)}
+#predictions time{color:var(--muted)}
+@media(max-width:760px){
+  #news select,select{min-height:44px}
+  #predictions meter{display:none}
+  #predictions td:first-child{max-width:46vw;min-width:130px}
+  #predictions td{padding-block:10px}
+  #curve text{font-size:clamp(11px,3vw,14px)}
+  .tiles>div{flex-basis:130px;padding:9px}
+  dialog form .dismiss{width:44px;height:44px}
+}
+[data-remove]:after,[data-unlink]:after{content:"";display:inline-block;vertical-align:middle;width:18px;height:18px;mask:url(close.svg) center/contain no-repeat;background:currentColor}
+@media(max-width:760px){.tools .range,#news select{max-width:100%}}
+@media(max-width:540px){
+  .tiles>div{display:flex;flex:1 1 100%;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;font-size:13px}
+  .tiles strong{font-size:15px}
+  .tiles{gap:6px}
 }
