@@ -7,9 +7,11 @@ from datetime import datetime, timedelta
 GAMMA = 'https://gamma-api.polymarket.com'
 ENDPOINTS = (
     GAMMA + '/events?active=true&closed=false&tag_slug=economy&limit=100&order=volume24hr&ascending=false',
+    *(GAMMA + '/public-search?q=' + term + '&events_status=active&limit_per_type=12'
+      for term in ('inflation', 'unemployment', 'GDP', 'Treasury%20yield')),
     GAMMA + '/public-search?q=Fed%20decision&events_status=active&limit_per_type=20',
 )
-LIMIT = 6
+LIMIT = 16
 TOPICS = (
     r'\b(fed|federal reserve|FOMC)\b.*(rate|bps|cut|hike|decision|change)',
     r'\b(CPI|PCE|inflation)\b',
@@ -109,8 +111,6 @@ def load_predictions(download, now, previous):
                 old = found.get(row['slug'])
                 if not old or volume > old[1]:
                     found[row['slug']] = (group, volume, row)
-            if len(found) >= LIMIT:
-                break
         except Exception as error:
             print('Polymarket', url.split('?')[0], type(error).__name__, getattr(error, 'code', ''))
     if not responded:
