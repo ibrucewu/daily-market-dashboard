@@ -466,7 +466,7 @@ async function summary(p,retry=false){
     if(!controller.signal.aborted&&p.revision===rev)p.aside.innerHTML='分析失败 <button class="again">重试</button>'
   }
 }
-all('main section:not(#overview):not(#briefing)').forEach(initPanel)
+all('main section:not(#overview):not(#briefing):not(#sentiment)').forEach(initPanel)
 const news=panels.news
 news.topic=document.createElement('select')
 news.topic.setAttribute('aria-label','快讯主题')
@@ -523,6 +523,43 @@ function render(data){
     $('#briefing-meta').textContent = `由 ${who} 生成 · 更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
   }
   $('#readBrief').hidden=!bValid
+  const sentHost = $('#SENTIMENT')
+  const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn]]
+    .filter(([, item]) => item && Number.isFinite(item.score) && item.ratingLabel)
+  if (!sentCards.length) {
+    sentHost.innerHTML = '<p class="sentiment-empty">暂无可核实恐贪数据</p>'
+  } else {
+    sentHost.innerHTML = sentCards.map(([key, item]) => {
+      const comps = [
+        ['前收盘', item.previousClose],
+        ['1 周前', item.previous1Week],
+        ['1 月前', item.previous1Month],
+        ['1 年前', item.previous1Year],
+      ].map(([lbl, val]) => {
+        const txt = Number.isFinite(val) ? val.toFixed(1) : '—'
+        const diff = Number.isFinite(val) ? item.score - val : null
+        const delta = diff !== null ? `<small class="${diff>0?'up':diff<0?'down':''}">${diff>0?'+':''}${diff.toFixed(1)}</small>` : ''
+        return `<div><span>${lbl}</span><b>${txt}</b>${delta}</div>`
+      }).join('')
+      const stamp = item.quoteTime || item.date || ''
+      const stale = item.status === 'fallback' ? ' · 上期' : ''
+      const detailBtn = Array.isArray(item.components) && item.components.length
+        ? `<button class="asset sentiment-asset" data-sentiment-key="${key}">查看分项构成 (${item.components.length})</button>`
+        : ''
+      return `<div class="sentiment-card">
+        <div class="sentiment-head">
+          <h3>${esc(item.name)}</h3>
+          <span class="sentiment-badge" style="color:${sentimentColor(item.score)}">${esc(item.ratingLabel)}</span>
+        </div>
+        ${sentimentGauge(item.score, item.ratingLabel)}
+        <div class="sentiment-hist">${comps}</div>
+        <div class="sentiment-foot">
+          <small>${esc(item.source || '')} · ${esc(stamp)}${stale}</small>
+          ${detailBtn}
+        </div>
+      </div>`
+    }).join('')
+  }
   renderMap()
   const prior=news.topic.value
   news.topic.replaceChildren(new Option('全部主题',''),...[...new Set([...newsData,...(snapshot.news||[])].map(n=>n.category).filter(Boolean))].map(s=>new Option(s,s)))

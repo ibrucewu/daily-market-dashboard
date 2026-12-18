@@ -4,13 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS · Market Pulse</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
-<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=210">
-<script defer src="app.js?v=210"></script><script defer src="reader.js?v=210"></script><script defer src="atlas.js?v=210"></script>
+<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=211">
+<script defer src="app.js?v=211"></script><script defer src="reader.js?v=211"></script><script defer src="atlas.js?v=211"></script>
 </head>
 <body>
 <header><div class="top">
 <a class="brand" href="#overview"><img src="atlas.svg" alt="">ATLAS</a>
-<nav><a href="#overview">总览</a><a href="#stocks">全球市场</a><a href="#macro">宏观数据</a><a href="#news">快讯</a><a href="#calendar">日历</a><a href="#alerts">风险监控</a></nav>
+<nav><a href="#overview">总览</a><a href="#stocks">全球市场</a><a href="#macro">宏观数据</a><a href="#news">快讯</a><a href="#calendar">日历</a><a href="#sentiment">恐贪指标</a><a href="#alerts">风险监控</a></nav>
 <div class="actions"><button id="mobileNav" aria-label="导航">☰</button><button id="search" aria-label="搜索"><svg width="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg></button><button id="edit">编辑布局</button>
 <button id="settings" aria-label="外观设置" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 2 1 3-.3 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5 3 .3 2-1Z"/></svg></button>
 <div id="themes" hidden>外观<button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div></div>
@@ -26,6 +26,7 @@
 <section id="stocks"><h2>全球市场</h2></section>
 <section id="news"><h2>市场快讯</h2><button id="incoming" hidden></button></section>
 <section id="calendar"><h2>财经日历</h2></section>
+<section id="sentiment"><div class="head"><h2>市场恐贪指标</h2><small>美股 CNN 官方 7 因子指数 · A 股公开行情 5 因子透明合成模型（0 极度恐惧 — 100 极度贪婪）</small></div><div id="SENTIMENT" class="sentiment-grid"></div></section>
 <section id="chart"><h2>周期涨跌</h2></section>
 <section id="crypto"><h2>加密货币</h2></section>
 <section id="oil"><h2>贵金属与原油</h2></section>
