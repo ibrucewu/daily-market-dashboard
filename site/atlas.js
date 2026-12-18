@@ -110,14 +110,66 @@ const pins=[
  ['NASDAQ','纳斯达克',1,14,35,49],['SP500','标普500',1,39,32,50],['DOW','道琼斯',1,64,35,48],
  ['SHANGHAI','上证指数',79,14,65,48],['HSI','恒生指数',79,64,64,53],['NIKKEI','日经225',79,39,70,44]
 ]
+const globeState={phase:0,paused:false,raf:0,last:0,items:[]}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function syncGlobe(phase){
+  const mapEl=$('#map')
+  if(!mapEl)return
+  mapEl.style.setProperty('--globe-x',(50-phase*725).toFixed(3)+'%')
+  const period=62.64 // 54% globe width * 1.16 mask width
+  const radius=26.2
+  for(const item of globeState.items){
+    const raw=((item.px0-50+phase*period)%period+1.5*period)%period-0.5*period
+    const dist=Math.abs(raw)
+    const vis=dist>=radius?0:dist<=radius-3.5?1:(radius-dist)/3.5
+    const px=50+raw
+    const scale=(0.65+0.35*vis).toFixed(3)
+    item.dot.style.left=px.toFixed(2)+'%'
+    item.dot.style.opacity=vis.toFixed(3)
+    item.dot.style.transform=`translateY(-50%) scale(${scale})`
+    item.dot.style.pointerEvents=vis>0.15?'auto':'none'
+    // Fade leader line smoothly when marker wraps to the opposite hemisphere edge
+    const sideVis=item.leftSide?(px<=66?1:Math.max(0,(73-px)/7)):(px>=34?1:Math.max(0,(px-27)/7))
+    const lineVis=vis*sideVis
+    item.leader.style.opacity=lineVis.toFixed(3)
+    if(lineVis>0.01){
+      item.path.setAttribute('d',`M${item.leftSide?21:78} ${item.y} H${item.leftSide?27:74} L${px.toFixed(2)} ${item.py}`)
+    }
+  }
+}
+function tickGlobe(ts){
+  globeState.raf=requestAnimationFrame(tickGlobe)
+  if(globeState.paused||document.hidden||reduceMotion.matches){globeState.last=ts;return}
+  if(!globeState.last){globeState.last=ts;return}
+  const dt=Math.min(100,ts-globeState.last)
+  globeState.last=ts
+  globeState.phase=(globeState.phase+dt/45000)%1
+  syncGlobe(globeState.phase)
+}
+{
+  const mapEl=$('#map')
+  if(mapEl){
+    mapEl.addEventListener('mouseenter',()=>{globeState.paused=true})
+    mapEl.addEventListener('mouseleave',()=>{globeState.paused=false})
+    mapEl.addEventListener('focusin',()=>{globeState.paused=true})
+    mapEl.addEventListener('focusout',()=>{globeState.paused=false})
+  }
+}
 function renderMap(){
   const quotes=snapshot.quotes
   const live=pins.filter(([id])=>Number.isFinite(quotes[id]?.price))
   $('#pins').innerHTML=live.map(([id,name,x,y,px,py])=>{
     const q=quotes[id],v=q.returns['1D']
-    return `<svg class="leader" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${x<50?21:78} ${y} H${x<50?27:74} L${px} ${py}"/></svg><button class="pin ${v>0?'rise':v<0?'fall':''}" style="--x:${x}%;--y:${y}%" data-go="${id}"><span>${name}</span><strong>${number(q.price)}</strong>${change(v,id)}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</button>
+    return `<svg class="leader" data-for="${id}" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${x<50?21:78} ${y} H${x<50?27:74} L${px} ${py}"/></svg><button class="pin ${v>0?'rise':v<0?'fall':''}" style="--x:${x}%;--y:${y}%" data-go="${id}"><span>${name}</span><strong>${number(q.price)}</strong>${change(v,id)}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</button>
       <button tabindex="-1" aria-label="${name}" data-go="${id}" class="dot ${v>0?'rise':v<0?'fall':''}" style="left:${px}%;top:${py}%"></button>`
   }).join('')
+  globeState.items=live.map(([id,,x,y,px,py])=>{
+    const leader=$(`#pins .leader[data-for="${id}"]`)
+    const dot=$(`#pins .dot[data-go="${id}"]`)
+    return leader&&dot?{id,leftSide:x<50,y,px0:px,py,leader,path:leader.querySelector('path'),dot}:null
+  }).filter(Boolean)
+  syncGlobe(globeState.phase)
+  if(!globeState.raf&&!reduceMotion.matches)globeState.raf=requestAnimationFrame(tickGlobe)
   for(const [key,title,ids] of [['amer','美洲',usItems],['pac','亚太',asiaItems]]){
     const others=ids.filter(([k])=>quotes[k]&&!(matchMedia('(max-width:767px)').matches?['NASDAQ','NIKKEI']:pins.map(a=>a[0])).includes(k))
     if(others.length)$('#pins').insertAdjacentHTML('beforeend',`<details class="${key}"><summary>${title} +${others.length}</summary><div>${others.map(([k,n])=>`<button data-go="${k}">${n} ${number(quotes[k].price)} ${change(quotes[k].returns['1D'],k)}</button>`).join('')}</div></details>`)
