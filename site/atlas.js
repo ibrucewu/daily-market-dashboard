@@ -106,15 +106,19 @@ all('main section').forEach(handles)
 arrange(read(layoutKey(),defaults))
 
 matchMedia('(max-width:767px)').onchange=()=>{if(snapshot)renderMap()}
-// (id, name, normalizedOffsetFromGlobeCenter, yPct, timezone, sessions[[startMin, endMin]])
+// (id, name, latDeg, lonDeg, timezone, sessions[[startMin, endMin]], labelPos)
 const pins=[
- ['SP500','标普500',-0.352,47,'America/New_York',[[570,960]]],
- ['NASDAQ','纳斯达克',-0.259,40,'America/New_York',[[570,960]]],
- ['DOW','道琼斯',-0.259,54,'America/New_York',[[570,960]]],
- ['SHANGHAI','上证指数',0.278,46,'Asia/Shanghai',[[570,690],[780,900]]],
- ['HSI','恒生指数',0.241,59,'Asia/Hong_Kong',[[570,720],[780,960]]],
- ['NIKKEI','日经225',0.389,41,'Asia/Tokyo',[[540,690],[750,930]]],
+ ['SP500','标普500',40.0,-91.0,'America/New_York',[[570,960]],'left'],
+ ['NASDAQ','纳斯达克',43.5,-72.0,'America/New_York',[[570,960]],'top'],
+ ['DOW','道琼斯',32.5,-75.5,'America/New_York',[[570,960]],'bottom'],
+ ['SHANGHAI','上证指数',31.0,120.5,'Asia/Shanghai',[[570,690],[780,900]],'left'],
+ ['HSI','恒生指数',18.0,113.0,'Asia/Hong_Kong',[[570,720],[780,960]],'left'],
+ ['KOSPI','韩国',40.0,128.5,'Asia/Seoul',[[540,930]],'top'],
+ ['NIKKEI','日经225',33.5,141.5,'Asia/Tokyo',[[540,690],[750,930]],'bottom'],
 ]
+const DEG=Math.PI/180
+const INITIAL_LON=128*DEG
+const INITIAL_TILT=16*DEG
 function isMarketOpen(pin,quote){
   if(quote?.marketStatus==='open')return true
   if(quote?.marketStatus==='closed')return false
@@ -132,10 +136,54 @@ function isMarketOpen(pin,quote){
     return false
   }
 }
-const globeState={phase:0,paused:false,dragging:false,justDragged:false,activeId:null,raf:0,last:0,items:[]}
+const globeState={
+  phase:0,lon:INITIAL_LON,tilt:INITIAL_TILT,velLon:0,
+  paused:false,dragging:false,justDragged:false,activeId:null,
+  raf:0,last:0,items:[],landDots:[],landReady:false
+}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
-function globeWidthPct(){
-  return matchMedia('(max-width:767px)').matches?80:54
+function globeRadius(w,h){
+  return Math.max(68,Math.min(w*0.38,h*0.455))
+}
+function loadWorldDots(){
+  if(globeState.landReady)return
+  globeState.landReady=true
+  const img=new Image()
+  img.onload=()=>{
+    const W=360,H=180
+    const off=document.createElement('canvas')
+    off.width=W;off.height=H
+    const octx=off.getContext('2d',{willReadFrequently:true})
+    octx.drawImage(img,0,0,W,H)
+    const pixels=octx.getImageData(0,0,W,H).data
+    const dots=[]
+    // Cobe-inspired Fibonacci golden-spiral spherical distribution for ultra-uniform 3D dots
+    const SAMPLES=5200
+    const golden=Math.PI*(3-Math.sqrt(5))
+    for(let i=0;i<SAMPLES;i++){
+      const sinLat=1-2*(i+0.5)/SAMPLES
+      const lat=Math.asin(sinLat)/DEG
+      if(lat<-58||lat>78)continue
+      const py=Math.round(((78-lat)/136)*(H-1))
+      if(py<0||py>=H)continue
+      const lonRad=(((i*golden+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI
+      const px=Math.round(((lonRad/DEG+180)/360)*(W-1))
+      if(pixels[(py*W+px)*4+3]>35){
+        dots.push([Math.sqrt(Math.max(0,1-sinLat*sinLat)),sinLat,lonRad])
+      }
+    }
+    globeState.landDots=dots
+    drawGlobe()
+  }
+  img.src='world.svg'
+}
+function project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R){
+  const dLon=lonRad-rotLon
+  const x0=cosLat*Math.sin(dLon)
+  const z0=cosLat*Math.cos(dLon)
+  const y=sinLat*cosT-z0*sinT
+  const z=sinLat*sinT+z0*cosT
+  return [cx+R*x0,cy-R*y,z]
 }
 function hideMapTip(){
   globeState.activeId=null
@@ -154,73 +202,208 @@ function showMapTip(item){
     <div class="tip-price"><span>${number(q.price)}</span>${change(v,item.id)}</div>
     <div class="tip-meta">${esc(stamp)}${stale} · 点击查看走势</div>`
   const rect=mapEl.getBoundingClientRect()
-  const tipPxX=(item.px/100)*rect.width
-  const tipPxY=(item.py/100)*rect.height
-  const clampedX=Math.max(92,Math.min(Math.max(92,rect.width-92),tipPxX))
+  const clampedX=Math.max(92,Math.min(Math.max(92,rect.width-92),item.sx))
   tip.style.left=clampedX.toFixed(1)+'px'
-  tip.style.top=tipPxY.toFixed(1)+'px'
-  tip.classList.toggle('below',tipPxY<86)
-  tip.style.setProperty('--arrow',`calc(50% + ${(tipPxX-clampedX).toFixed(1)}px)`)
+  tip.style.top=item.sy.toFixed(1)+'px'
+  tip.classList.toggle('below',item.sy<86)
+  tip.style.setProperty('--arrow',`calc(50% + ${(item.sx-clampedX).toFixed(1)}px)`)
   tip.hidden=false
   globeState.activeId=item.id
 }
-function syncGlobe(phase){
-  const mapEl=$('#map')
-  if(!mapEl)return
-  const norm=((phase%1)+1)%1
-  globeState.phase=norm
-  mapEl.style.setProperty('--globe-x',(50-norm*725).toFixed(3)+'%')
-  const ballW=globeWidthPct()
-  const period=ballW*1.16
-  const radius=ballW/2-1.2
+function drawGlobe(){
+  const mapEl=$('#map'),canvas=$('#globe')
+  if(!mapEl||!canvas)return
+  const w=mapEl.clientWidth,h=mapEl.clientHeight
+  if(!w||!h)return
+  const dpr=Math.min(2,window.devicePixelRatio||1)
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr)
+    canvas.height=Math.round(h*dpr)
+  }
+  const ctx=canvas.getContext('2d')
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.clearRect(0,0,w,h)
+
+  const cx=w*0.5,cy=h*0.48
+  const R=globeRadius(w,h)
+  const root=document.documentElement
+  const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
+  const style=getComputedStyle(root)
+  const landColor=style.getPropertyValue('--land').trim()||(dark?'#ee9044':'#745637')
+  const rotLon=globeState.lon
+  const cosT=Math.cos(globeState.tilt),sinT=Math.sin(globeState.tilt)
+
+  // Light vector (upper-left-front) for true 3D Lambertian spherical shading (Cobe-style)
+  const lx=-0.42,ly=0.52,lz=0.74
+
+  // 0. Soft floating ground contact shadow below globe
+  ctx.save()
+  const shGrad=ctx.createRadialGradient(cx,cy+R*1.06,R*0.08,cx,cy+R*1.06,R*0.76)
+  shGrad.addColorStop(0,dark?'rgba(0,0,0,0.48)':'rgba(48,34,18,0.14)')
+  shGrad.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=shGrad
+  ctx.beginPath()
+  ctx.ellipse(cx,cy+R*1.06,R*0.74,R*0.14,0,0,Math.PI*2)
+  ctx.fill()
+  ctx.restore()
+
+  // 1. Atmospheric outer Fresnel glow (Cobe halo)
+  ctx.save()
+  const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.16)
+  halo.addColorStop(0,dark?'rgba(255,148,72,0.18)':'rgba(196,164,124,0.22)')
+  halo.addColorStop(0.55,dark?'rgba(255,148,72,0.06)':'rgba(196,164,124,0.07)')
+  halo.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=halo
+  ctx.beginPath()
+  ctx.arc(cx,cy,R*1.16,0,Math.PI*2)
+  ctx.fill()
+  ctx.restore()
+
+  // 2. 3D lit solid sphere base (bright lit upper-left -> deep shaded lower-right limb)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx,cy,R,0,Math.PI*2)
+  ctx.clip()
+  const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
+  if(dark){
+    baseGrad.addColorStop(0,'#3b322a')
+    baseGrad.addColorStop(0.42,'#241e19')
+    baseGrad.addColorStop(0.78,'#15120f')
+    baseGrad.addColorStop(1,'#0b0907')
+  }else{
+    baseGrad.addColorStop(0,'#ffffff')
+    baseGrad.addColorStop(0.42,'#f7f1e6')
+    baseGrad.addColorStop(0.78,'#e5d9c7')
+    baseGrad.addColorStop(1,'#cbbba3')
+  }
+  ctx.fillStyle=baseGrad
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+
+  // 3. Cobe-style 3D tangent-foreshortened Fibonacci land dot matrix
+  ctx.fillStyle=landColor
+  const baseDot=Math.max(1.05,R/78)
+  for(const [cosLat,sinLat,lonRad] of globeState.landDots){
+    const [sx,sy,z]=project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R)
+    if(z>0.02){
+      const nx=(sx-cx)/R,ny=(cy-sy)/R
+      const ndotl=Math.max(0,nx*lx+ny*ly+z*lz)
+      // Foreshorten each dot into a tangent ellipse matching the sphere curvature
+      const rx=baseDot*(0.75+0.35*z)
+      const ry=rx*Math.max(0.24,z)
+      const angle=Math.atan2(sy-cy,sx-cx)+Math.PI/2
+      ctx.globalAlpha=Math.min(0.95,(dark?0.24:0.2)+(dark?0.74:0.62)*Math.pow(z,0.55)*(0.45+0.65*ndotl))
+      ctx.beginPath()
+      ctx.ellipse(sx,sy,rx,ry,angle,0,Math.PI*2)
+      ctx.fill()
+    }else if(z>-0.35){
+      ctx.globalAlpha=dark?0.05:0.04
+      ctx.beginPath()
+      ctx.arc(sx,sy,baseDot*0.45,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
+
+  // 4. Inner Fresnel rim light & specular highlight for strong 3D glass/matte depth
+  ctx.globalAlpha=1
+  const rim=ctx.createRadialGradient(cx,cy,R*0.66,cx,cy,R)
+  rim.addColorStop(0,'rgba(0,0,0,0)')
+  rim.addColorStop(0.8,dark?'rgba(255,152,78,0.06)':'rgba(116,86,55,0.05)')
+  rim.addColorStop(0.95,dark?'rgba(255,168,104,0.28)':'rgba(255,255,255,0.65)')
+  rim.addColorStop(1,dark?'rgba(255,190,135,0.42)':'rgba(140,112,82,0.34)')
+  ctx.fillStyle=rim
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+
+  // Subtle top-left specular crescent
+  const spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.44,R*0.02,cx-R*0.36,cy-R*0.38,R*0.58)
+  spec.addColorStop(0,dark?'rgba(255,232,205,0.16)':'rgba(255,255,255,0.58)')
+  spec.addColorStop(1,'rgba(255,255,255,0)')
+  ctx.fillStyle=spec
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+  ctx.restore()
+
+  // Crisp subtle sphere edge ring
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx,cy,R,0,Math.PI*2)
+  ctx.strokeStyle=dark?'rgba(255,175,112,0.28)':'rgba(116,86,55,0.22)'
+  ctx.lineWidth=1
+  ctx.stroke()
+  ctx.restore()
+
+  // 5. Project 6 live market pins onto exact 3D spherical surface coordinates
   for(const item of globeState.items){
-    const baseOffset=item.ratio*ballW
-    const raw=((baseOffset+norm*period)%period+1.5*period)%period-0.5*period
-    const dist=Math.abs(raw)
-    const vis=dist>=radius?0:dist<=radius-3.5?1:(radius-dist)/3.5
-    const px=50+raw
-    item.px=px
-    item.vis=vis
-    const scale=(0.65+0.35*vis).toFixed(3)
-    item.dot.style.left=px.toFixed(2)+'%'
+    const [sx,sy,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
+    const vis=z<=0.02?0:z>=0.24?1:(z-0.02)/0.22
+    item.sx=sx;item.sy=sy;item.z=z;item.vis=vis
+    const scale=(0.68+0.32*vis).toFixed(3)
+    item.dot.style.left=sx.toFixed(2)+'px'
+    item.dot.style.top=sy.toFixed(2)+'px'
     item.dot.style.opacity=vis.toFixed(3)
     item.dot.style.transform=`translate(-50%,-50%) scale(${scale})`
-    item.dot.style.pointerEvents=vis>0.18?'auto':'none'
+    item.dot.style.pointerEvents=vis>0.2?'auto':'none'
     if(globeState.activeId===item.id){
-      if(vis<=0.18)hideMapTip()
+      if(vis<=0.2)hideMapTip()
       else showMapTip(item)
     }
   }
 }
+function syncGlobe(phase){
+  const norm=((phase%1)+1)%1
+  globeState.phase=norm
+  // Negative delta rotates surface west-to-east (continents flow left -> right)
+  globeState.lon=INITIAL_LON-norm*Math.PI*2
+  drawGlobe()
+}
 function tickGlobe(ts){
   globeState.raf=requestAnimationFrame(tickGlobe)
-  if(globeState.paused||globeState.dragging||document.hidden||reduceMotion.matches){globeState.last=ts;return}
+  if(document.hidden||reduceMotion.matches){globeState.last=ts;return}
   if(!globeState.last){globeState.last=ts;return}
   const dt=Math.min(100,ts-globeState.last)
   globeState.last=ts
-  syncGlobe(globeState.phase+dt/60000)
+  if(globeState.dragging)return
+  if(Math.abs(globeState.velLon)>0.00004){
+    globeState.lon+=globeState.velLon*dt
+    globeState.velLon*=Math.pow(0.92,dt/16)
+    globeState.phase=(((INITIAL_LON-globeState.lon)/(Math.PI*2))%1+1)%1
+    drawGlobe()
+    return
+  }
+  globeState.velLon=0
+  if(globeState.paused)return
+  syncGlobe(globeState.phase+dt/48000)
 }
 {
   const mapEl=$('#map')
   if(mapEl){
-    let down=false,startX=0,startPhase=0,pointerId=null
+    let down=false,lastX=0,lastY=0,startX=0,startY=0,lastTs=0,pointerId=null
     mapEl.addEventListener('pointerdown',e=>{
       if(e.button!==0||e.target.closest('details'))return
       down=true;globeState.dragging=false;globeState.justDragged=false
-      startX=e.clientX;startPhase=globeState.phase;pointerId=e.pointerId
+      globeState.velLon=0
+      startX=lastX=e.clientX;startY=lastY=e.clientY;lastTs=performance.now()
+      pointerId=e.pointerId
     })
     mapEl.addEventListener('pointermove',e=>{
       if(!down)return
-      const dx=e.clientX-startX
-      if(!globeState.dragging&&Math.abs(dx)>4){
+      const dxTotal=e.clientX-startX,dyTotal=e.clientY-startY
+      if(!globeState.dragging&&Math.hypot(dxTotal,dyTotal)>4){
         globeState.dragging=true
         mapEl.classList.add('dragging')
         hideMapTip()
         try{mapEl.setPointerCapture(pointerId)}catch{}
       }
       if(!globeState.dragging)return
-      const periodPx=Math.max(120,mapEl.clientWidth*(globeWidthPct()*1.16/100))
-      syncGlobe(startPhase+dx/periodPx)
+      const nowTs=performance.now()
+      const dx=e.clientX-lastX,dy=e.clientY-lastY
+      const dt=Math.max(8,nowTs-lastTs)
+      lastX=e.clientX;lastY=e.clientY;lastTs=nowTs
+      const R=globeRadius(mapEl.clientWidth,mapEl.clientHeight)
+      const dLon=-dx/R
+      globeState.lon+=dLon
+      globeState.velLon=Math.max(-0.004,Math.min(0.004,dLon/dt))
+      globeState.tilt=Math.max(-25*DEG,Math.min(45*DEG,globeState.tilt+dy/(R*1.4)))
+      globeState.phase=(((INITIAL_LON-globeState.lon)/(Math.PI*2))%1+1)%1
+      drawGlobe()
     })
     const finishDrag=()=>{
       if(!down)return
@@ -239,30 +422,35 @@ function tickGlobe(ts){
       if(globeState.justDragged){e.preventDefault();e.stopPropagation();globeState.justDragged=false}
     },true)
     mapEl.addEventListener('mouseleave',()=>{globeState.paused=false;hideMapTip()})
+    new ResizeObserver(()=>drawGlobe()).observe(mapEl)
   }
 }
 function renderMap(){
+  loadWorldDots()
   const quotes=snapshot.quotes
   const live=pins.filter(([id])=>Number.isFinite(quotes[id]?.price))
   $('#pins').innerHTML=live.map(pin=>{
-    const [id,name,,py]=pin
+    const [id,name,,,,,pos]=pin
     const q=quotes[id]
     const open=isMarketOpen(pin,q)
-    return `<button class="dot ${open?'open':'closed'}" style="top:${py}%" data-go="${id}" aria-label="${esc(name)}（${open?'开市中':'已闭市'}） ${number(q.price)}"></button>`
+    const v=q.returns?.['1D']
+    const pct=Number.isFinite(v)?`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v.toFixed(2)}%</b>`:'<b>—</b>'
+    return `<button class="dot ${open?'open':'closed'}" data-go="${id}" data-pos="${pos||'top'}" aria-label="${esc(name)}（${open?'开市中':'已闭市'}） ${number(q.price)}"><span class="dot-tag"><em>${esc(name)}</em>${pct}</span></button>`
   }).join('')
   globeState.items=live.map(pin=>{
-    const [id,name,ratio,py]=pin
+    const [id,name,lat,lon]=pin
     const dot=$(`#pins .dot[data-go="${id}"]`)
     if(!dot)return null
     const open=isMarketOpen(pin,quotes[id])
-    const item={id,name,ratio,py,open,px:50,vis:1,dot}
+    const latRad=lat*DEG
+    const item={id,name,cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
     dot.addEventListener('mouseenter',()=>{globeState.paused=true;showMapTip(item)})
     dot.addEventListener('mouseleave',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
     dot.addEventListener('focus',()=>{globeState.paused=true;showMapTip(item)})
     dot.addEventListener('blur',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
     return item
   }).filter(Boolean)
-  syncGlobe(globeState.phase)
+  drawGlobe()
   if(!globeState.raf&&!reduceMotion.matches)globeState.raf=requestAnimationFrame(tickGlobe)
   for(const [key,title,ids] of [['amer','美洲',usItems],['pac','亚太',asiaItems]]){
     const others=ids.filter(([k])=>quotes[k]&&!pins.map(a=>a[0]).includes(k))
@@ -803,8 +991,8 @@ refresh()
 setInterval(refresh,60000)
 window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
-new MutationObserver(()=>all('.plot').forEach(el=>el.redraw?.())).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
-matchMedia('(prefers-color-scheme: dark)').onchange=()=>all('.plot').forEach(el=>el.redraw?.())
+new MutationObserver(()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
+matchMedia('(prefers-color-scheme: dark)').onchange=()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}
 
 // User preferences remain local. Audio starts only on an explicit interaction.
 const toneSwitch=$('#clickTone'), snapSwitch=$('#snapPages')
