@@ -176,7 +176,8 @@ function render(data) {
     const entries = items.filter(([key])=>valid[key]).map(([key,name,unit])=>{
       const row = valid[key]
       const value = formatPrice(row.value,key)+' '+unit
-      const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+row.date+(row.status==='fallback'?' · 上期':'')+'</small>'
+      const stamp = row.quoteTime || row.date
+      const label = '<button class="asset" data-id="'+key+'">'+escapeText(name)+'</button>'+'<small class="row-state">'+escapeText(stamp)+(row.status==='fallback'?' · 上期':'')+'</small>'
       return [label,value,...row.changes.map(x=>change(x,key))]
     })
     drawTable($('#'+hostId),['指标 / 观测日','最新值',...periods],entries)
@@ -421,7 +422,8 @@ document.addEventListener('click',event=>{
     '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
   const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
   panel.querySelector('h2').textContent=q.name+' · '+formatPrice(q.price,key)+unit
-  panel.querySelector('p').textContent=q.source+' · 观测日 '+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
+  const asOfLabel = row.quoteTime || q.asOf
+  panel.querySelector('p').textContent=q.source+' · 观测时间 '+asOfLabel+' · '+(q.dataStatus==='stale'?'上期':'公开行情')+'。下列日期为比较基准日。'
   if (q.sourceUrl && q.sourceUrl.startsWith('https://')) {
     const link=document.createElement('a')
     link.href=q.sourceUrl

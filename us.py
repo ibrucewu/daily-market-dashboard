@@ -54,6 +54,7 @@ def parse_yahoo(raw, local_today):
     timestamps = result.get('timestamp') or []
     closes = (((result.get('indicators') or {}).get('quote') or [{}])[0]).get('close') or []
     points = {}
+    quote_time = None
     for ts, close in zip(timestamps, closes):
         if ts is None or close is None:
             continue
@@ -62,12 +63,25 @@ def parse_yahoo(raw, local_today):
         if d > local_today or not valid_price(price):
             continue
         points[d] = price
+    meta = result.get('meta') or {}
+    rt_price_raw = meta.get('regularMarketPrice')
+    rt_ts = meta.get('regularMarketTime')
+    if rt_price_raw is not None and rt_ts is not None:
+        try:
+            rt_price = float(rt_price_raw)
+            rt_dt = datetime.fromtimestamp(int(rt_ts), NY)
+            if rt_dt.date() <= local_today and valid_price(rt_price):
+                if not points or rt_dt.date() >= max(points):
+                    points[rt_dt.date()] = rt_price
+                    quote_time = rt_dt.strftime('%Y-%m-%d %H:%M')
+        except (TypeError, ValueError, OverflowError):
+            pass
     if not points:
         raise ValueError('No valid price points')
-    return points
+    return points, quote_time
 
 
-def build_row(points, now, local_today, source_url):
+def build_row(points, now, local_today, source_url, quote_time=None):
     days = sorted(points)
     d = days[-1]
     if local_today - d > 21 * DAY:
@@ -90,7 +104,7 @@ def build_row(points, now, local_today, source_url):
             return None
         return round((current / base - 1) * 100, 2)
 
-    return dict(
+    row = dict(
         history=[[t.isoformat(), round(points[t], 4)] for t in days if d - t <= 420 * DAY],
         baseDates=[t.isoformat() if t else None for t in dates],
         previousClose=bases[0],
@@ -101,13 +115,16 @@ def build_row(points, now, local_today, source_url):
         changes=list(map(delta, bases)),
         status='ok',
     )
+    if quote_time:
+        row['quoteTime'] = quote_time
+    return row
 
 
 def validate(key, row, now):
     if not isinstance(row, dict) or key not in META:
         raise ValueError
     required = {'source', 'date', 'value', 'changes', 'fetched', 'status'}
-    optional = {'history', 'baseDates', 'previousClose'}
+    optional = {'history', 'baseDates', 'previousClose', 'quoteTime'}
     if set(row) - optional != required:
         raise ValueError
     fetched = datetime.fromisoformat(row['fetched'])
@@ -144,8 +161,8 @@ def load_us(download, now, previous):
                 if idx > 0:
                     sleep(1)
                 raw = download(url)
-                points = parse_yahoo(raw, local_today)
-                fresh = build_row(points, now, local_today, url)
+                points, quote_time = parse_yahoo(raw, local_today)
+                fresh = build_row(points, now, local_today, url, quote_time=quote_time)
                 validate(key, fresh, now)
                 if old and fresh['date'] < old['date']:
                     raise ValueError('Date regression')

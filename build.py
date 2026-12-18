@@ -6,6 +6,7 @@ from time import sleep
 import csv
 import json
 import math
+import os
 from datetime import date, datetime, timedelta
 from urllib.request import Request, urlopen
 from pathlib import Path
@@ -25,7 +26,7 @@ RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
          'DFEDTARL', 'DFEDTARU', 'DFF')
 IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBRENTEU', *(k for k in RATES if k != 'DGS10'))
 BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
-PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
+PREVIOUS = os.environ.get('PREVIOUS_SNAPSHOT_URL') or 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
 BJ = ZoneInfo('Asia/Shanghai')
 DAY = timedelta(days=1)
 
