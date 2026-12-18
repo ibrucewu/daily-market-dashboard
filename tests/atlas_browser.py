@@ -24,7 +24,8 @@ with sync_playwright() as pw:
             page.wait_for_timeout(200)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert page.locator('#cards button:visible').count()==3
-            assert page.locator('#stocks h2').bounding_box()['y'] < height
+            first='#stocks h2' if width>=1200 else '.insights'
+            assert page.locator(first).bounding_box()['y'] < height
             assert page.evaluate("""() => {
                 const rects = Array.from(document.querySelectorAll('.pin, #pins summary, .europe'))
                     .map(e=>e.getBoundingClientRect()).filter(r=>r.width);
@@ -35,6 +36,10 @@ with sync_playwright() as pw:
             page.locator('#stocks').scroll_into_view_if_needed()
             page.evaluate("document.querySelector('#stocks').scrollIntoView()")
             page.screenshot(path=out/f'{width}-{mode}-markets.png')
+            assert page.locator('.insights #briefing + #sentiment').count()==1
+            page.evaluate("document.querySelector('.insights').scrollIntoView()")
+            page.wait_for_timeout(100)
+            page.screenshot(path=out/f'{width}-{mode}-insights.png')
             for section in ['briefing','sentiment']:
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
@@ -130,7 +135,8 @@ with sync_playwright() as pw:
                 L('#stocks input[data-key="'+k+'"]').click()
             page.wait_for_selector('#stocks.solo .headline')
             for v in ['90','30','7']:
-                L('#stocks .range').select_option(v)
+                L(f'#stocks .periods button[value="{v}"]').click()
+                assert L('#stocks .periods [aria-pressed=true]').get_attribute('value')==v
             assert L('#stocks .range').input_value()=='7'
             assert L('#stocks input:checked').count()==1
             L('#stocks input[data-key=DOW]').click()

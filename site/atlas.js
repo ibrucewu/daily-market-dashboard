@@ -38,10 +38,27 @@ document.addEventListener('click',e=>{
 const wide=matchMedia('(min-width:1200px)')
 const layoutKey=()=>wide.matches?'atlas-layout-v1-wide':'atlas-layout-v1-small'
 const order=()=>all('main section').map(s=>s.id)
+// Keep saved relative order of other panels when migrating the two insights.
+function startingOrder(){
+  const saved=read(layoutKey(),defaults)
+  if(read(layoutKey()+'-insights',false)&&Array.isArray(saved))return saved
+  const ids=(Array.isArray(saved)?saved:defaults).filter(id=>!['briefing','sentiment'].includes(id))
+  const anchor=wide.matches?'calendar':'overview'
+  ids.splice(Math.max(1,ids.indexOf(anchor)+1),0,'briefing','sentiment')
+  return ids
+}
 function arrange(ids){
   for(const id of new Set([...(Array.isArray(ids)?ids:[]),...defaults]))
     if(defaults.includes(id)) main.append(document.getElementById(id))
   $('.rail')?.remove()
+  $('.insights')?.remove()
+  const brief=$('#briefing'), sentiment=$('#sentiment')
+  if(brief.nextElementSibling===sentiment){
+    const group=document.createElement('div')
+    group.className='insights'
+    brief.before(group)
+    group.append(brief,sentiment)
+  }
   const idsNow=order(), i=idsNow.indexOf('stocks')
   const pair=idsNow.slice(i+1,i+3)
   main.classList.toggle('paired',wide.matches&&pair.includes('news')&&pair.includes('calendar'))
@@ -61,11 +78,11 @@ function edit(on){
 }
 $('#edit').onclick=()=>{
   if($('#editing').hidden) edit(true)
-  else {save(layoutKey(),order());save(hideKey(),hiddenIds);edit(false)}
+  else {save(layoutKey(),order());save(layoutKey()+'-insights',true);save(hideKey(),hiddenIds);edit(false)}
 }
 $('#cancel').onclick=()=>{visibility(hiddenBefore);arrange(before);edit(false)}
-$('#reset').onclick=()=>{visibility([]);arrange(defaults)}
-wide.onchange=()=>{visibility(read(hideKey(),[]));edit(false);arrange(read(layoutKey(),defaults))}
+$('#reset').onclick=()=>{visibility([]);arrange(wide.matches?defaults:['overview','briefing','sentiment',...defaults.filter(k=>!['overview','briefing','sentiment'].includes(k))])}
+wide.onchange=()=>{visibility(read(hideKey(),[]));edit(false);arrange(startingOrder())}
 function handles(section){
   const box=document.createElement('div')
   box.className='handles'
@@ -103,7 +120,7 @@ function handles(section){
   }
 }
 all('main section').forEach(handles)
-arrange(read(layoutKey(),defaults))
+arrange(startingOrder())
 
 matchMedia('(max-width:767px)').onchange=()=>{if(snapshot)renderMap()}
 const pins=[
@@ -432,7 +449,35 @@ function other(p){
     for(const h of snapshot.alertHistory||[])if(inRange(h.date))body.insertAdjacentHTML('beforeend',`<p>${esc(h.date)} 原油 · ${{triggered:'触发',monitoring:'监测中',reversed:'逆转'}[h.status]||'待核实'}</p>`)
   }
 }
+// Reuse the existing selection and change handlers for navigation and filters.
+function segment(select){
+  const group=document.createElement('div')
+  group.className='segments '+(select.classList.contains('range')?'periods':'regions')
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label',select.getAttribute('aria-label'))
+  const options=Array.from(select.options)
+  if(options.every(o=>Number.isFinite(+o.value)||o.value==='custom')){
+    options.sort((a,b)=>(+a.value||Infinity)-(+b.value||Infinity))
+  }
+  for(const option of options){
+    const button=document.createElement('button')
+    button.textContent=option.textContent.replace(/^近/,'')
+    button.value=option.value
+    button.onclick=()=>{
+      if(select.value===button.value)return
+      select.value=button.value
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    }
+    group.append(button)
+  }
+  select.hidden=true
+  select.after(group)
+  return ()=>{
+    for(const b of group.children)b.setAttribute('aria-pressed',b.value===select.value)
+  }
+}
 async function update(p){
+  p.syncSegments?.forEach(sync=>sync())
   const rev=++p.revision
   describe(p)
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
@@ -509,6 +554,10 @@ news.topic.onchange=()=>update(news)
 news.category.innerHTML='<option>全部</option><option>突发</option>'
 news.topic.insertAdjacentHTML('afterend','<label><input type="checkbox">高影响</label>')
 news.high=news.el.querySelector('label input')
+for(const p of Object.values(panels)){
+  p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
+  p.syncSegments.forEach(sync=>sync())
+}
 news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
