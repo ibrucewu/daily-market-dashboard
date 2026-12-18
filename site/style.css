@@ -273,7 +273,6 @@ td button[data-single]{font-size:13px;text-align:left}
 .sentiment-card{min-width:0;background:var(--bg);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .sentiment-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sentiment-head h3{margin:0;font-size:17px;font-weight:650}
-.sentiment-badge{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:650}
 .sentiment-card .gauge{display:block;width:100%;max-width:270px;margin:0 auto;color:var(--ink)}
 .gauge-score{text-anchor:middle;font-size:30px;font-weight:700;letter-spacing:-.02em}
 .gauge-label{text-anchor:middle;font-size:13px;font-weight:600}
@@ -284,7 +283,6 @@ td button[data-single]{font-size:13px;text-align:left}
 .sentiment-hist b{font-size:15px;color:var(--ink)}
 .sentiment-hist small{font-size:11px}
 .sentiment-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.sentiment-asset{color:var(--purple);font-size:13px}
 .sentiment-empty{color:var(--muted);margin:10px 0}
 dialog article.comp-row{display:block;padding:10px 0}
 .comp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
@@ -292,3 +290,47 @@ dialog article.comp-row{display:block;padding:10px 0}
 .comp-bar i{display:block;height:100%;border-radius:999px}
 @media(max-width:900px){.sentiment-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.sentiment-hist{grid-template-columns:repeat(2,minmax(0,1fr))}.sentiment-card{padding:14px}}
+
+/* Action controls: solid details, tinted analysis, outline utilities. */
+:root{--action-tint:color-mix(in srgb,var(--accent) 10%,var(--paper));--action-edge:color-mix(in srgb,var(--accent) 38%,var(--line))}
+.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;
+  font:600 13px/1.4 system-ui,sans-serif;white-space:nowrap;text-decoration:none;
+  background:var(--paper);color:var(--ink)
+}
+.tools button.ai,#readBrief{background:var(--action-tint);border-color:var(--action-edge);margin-block:0}
+.sentiment-asset,.tools button.ai[aria-expanded=true]{background:var(--active);border-color:var(--active);color:var(--inverse)}
+.sentiment-asset span{background:color-mix(in srgb,currentColor 16%,transparent);padding:1px 6px;border-radius:6px}
+.sentiment-asset:after{content:"";width:14px;height:14px;background:currentColor;mask:url(chevron-right.svg) center/contain no-repeat}
+:is(.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again):is(:hover,:focus-visible):not(:disabled){
+  text-decoration:none;box-shadow:0 0 0 3px var(--action-edge)
+}
+:is(.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again):active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:not-allowed;opacity:.55}
+.sentiment-card,.briefing-card{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.sentiment-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.sentiment-foot small{font-size:12px}
+.sentiment-hist small{font-size:13px}
+.gauge-score,.gauge-label{fill:var(--ink)}
+.comp-head b{flex-shrink:0}
+#briefing .controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#briefing-sentiment{font-size:13px;font-weight:650;padding:3px 10px;background:color-mix(in srgb,currentColor 9%,transparent);border-radius:6px}
+.badge-up{color:var(--up)}
+.badge-down{color:var(--down)}
+#briefing-summary,#briefing-watch li,.briefing-card p{line-height:1.75}
+.briefing-card{padding:16px}
+.briefing-card strong{display:block;margin-bottom:6px}
+.briefing-card p{font-size:14px}
+#briefing-watch h4{margin:18px 0 6px}
+#briefing-watch ul{padding-left:20px;margin:6px 0 16px}
+#briefing-watch li::marker{color:var(--accent)}
+#briefing-meta{display:block;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:760px),(pointer:coarse){
+  :is(.sentiment-asset,.tools button.ai,dialog form button,.retry,.again){min-height:44px}
+}
+@media(max-width:540px){
+  .sentiment-asset{width:100%}
+  .sentiment-foot{justify-content:center}
+  .briefing-grid{gap:10px}
+}
