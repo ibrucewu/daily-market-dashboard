@@ -73,3 +73,7 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中配置：
 - **Secrets**：`AI_API_KEY`（或 `DEEPSEEK_API_KEY`）填入 DeepSeek API Key
 - **Variables**（可选，切换模型或供应商无需改代码）：`AI_PROVIDER`（默认 `deepseek`，支持 `openai` / `qwen` / `openrouter`）、`AI_MODEL`（默认 `deepseek-chat`）、`AI_BASE_URL`、`AI_REFRESH_HOURS`（默认 `3`）、`AI_ENABLED`（默认 `true`）
+
+### ATLAS v2.1
+
+在仓库根目录运行 `python3 build.py` 和 `python3 -m http.server 8000 -d site`。打开 `http://localhost:8000/#stocks/DOW` 可核验道指价格模式，附加 `?range=7D` 或 `?start=YYYY-MM-DD&end=YYYY-MM-DD` 选择区间。多选以共同有效日期的首尾观测计算收益。最新报价和固定周期沿用快照。点击价格查看来源与九周期。缺少历史点时只列明细。编辑布局中的管理模块支持隐藏和恢复，深链可临时显示。已有全站研判独立于所选区间，后者仍需配置上文的服务端接口。
