@@ -143,7 +143,10 @@ const globeState={
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 function globeRadius(w,h){
-  return Math.max(68,Math.min(w*0.38,h*0.455))
+  return Math.max(90,Math.min(w*0.46,h*0.71))
+}
+function globeCenter(w,h,R){
+  return [w*0.5,h*0.05+R]
 }
 function loadWorldDots(){
   if(globeState.landReady)return
@@ -158,7 +161,7 @@ function loadWorldDots(){
     const pixels=octx.getImageData(0,0,W,H).data
     const dots=[]
     // Cobe-inspired Fibonacci golden-spiral spherical distribution for ultra-uniform 3D dots
-    const SAMPLES=5200
+    const SAMPLES=6800
     const golden=Math.PI*(3-Math.sqrt(5))
     for(let i=0;i<SAMPLES;i++){
       const sinLat=1-2*(i+0.5)/SAMPLES
@@ -224,8 +227,8 @@ function drawGlobe(){
   ctx.setTransform(dpr,0,0,dpr,0,0)
   ctx.clearRect(0,0,w,h)
 
-  const cx=w*0.5,cy=h*0.48
   const R=globeRadius(w,h)
+  const [cx,cy]=globeCenter(w,h,R)
   const root=document.documentElement
   const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
   const style=getComputedStyle(root)
@@ -236,26 +239,15 @@ function drawGlobe(){
   // Light vector (upper-left-front) for true 3D Lambertian spherical shading (Cobe-style)
   const lx=-0.42,ly=0.52,lz=0.74
 
-  // 0. Soft floating ground contact shadow below globe
+  // 1. Atmospheric outer Fresnel glow (Cobe halo, bottom naturally cropped ~1/3 by #map)
   ctx.save()
-  const shGrad=ctx.createRadialGradient(cx,cy+R*1.06,R*0.08,cx,cy+R*1.06,R*0.76)
-  shGrad.addColorStop(0,dark?'rgba(0,0,0,0.48)':'rgba(48,34,18,0.14)')
-  shGrad.addColorStop(1,'rgba(0,0,0,0)')
-  ctx.fillStyle=shGrad
-  ctx.beginPath()
-  ctx.ellipse(cx,cy+R*1.06,R*0.74,R*0.14,0,0,Math.PI*2)
-  ctx.fill()
-  ctx.restore()
-
-  // 1. Atmospheric outer Fresnel glow (Cobe halo)
-  ctx.save()
-  const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.16)
+  const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.12)
   halo.addColorStop(0,dark?'rgba(255,148,72,0.18)':'rgba(196,164,124,0.22)')
   halo.addColorStop(0.55,dark?'rgba(255,148,72,0.06)':'rgba(196,164,124,0.07)')
   halo.addColorStop(1,'rgba(0,0,0,0)')
   ctx.fillStyle=halo
   ctx.beginPath()
-  ctx.arc(cx,cy,R*1.16,0,Math.PI*2)
+  ctx.arc(cx,cy,R*1.12,0,Math.PI*2)
   ctx.fill()
   ctx.restore()
 
@@ -281,7 +273,7 @@ function drawGlobe(){
 
   // 3. Cobe-style 3D tangent-foreshortened Fibonacci land dot matrix
   ctx.fillStyle=landColor
-  const baseDot=Math.max(1.05,R/78)
+  const baseDot=Math.max(1.3,R/95)
   for(const [cosLat,sinLat,lonRad] of globeState.landDots){
     const [sx,sy,z]=project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R)
     if(z>0.02){
@@ -330,10 +322,12 @@ function drawGlobe(){
   ctx.stroke()
   ctx.restore()
 
-  // 5. Project 6 live market pins onto exact 3D spherical surface coordinates
+  // 5. Project live market pins onto exact 3D spherical surface coordinates
   for(const item of globeState.items){
     const [sx,sy,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
-    const vis=z<=0.02?0:z>=0.24?1:(z-0.02)/0.22
+    const zVis=z<=0.02?0:z>=0.24?1:(z-0.02)/0.22
+    const yVis=sy>h-14||sy<8?0:sy>h-30?(h-14-sy)/16:1
+    const vis=zVis*yVis
     item.sx=sx;item.sy=sy;item.z=z;item.vis=vis
     const scale=(0.68+0.32*vis).toFixed(3)
     item.dot.style.left=sx.toFixed(2)+'px'
