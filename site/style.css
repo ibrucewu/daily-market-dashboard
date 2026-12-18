@@ -53,20 +53,31 @@ h1 i{color:var(--accent);font-style:normal}
 .sub{margin-top:16px;font:600 17px var(--serif)}
 #readBrief{font:13px system-ui;margin-left:12px}
 #status{display:block;margin-top:6px}
-#map{position:relative}
+#map{position:relative;cursor:grab;touch-action:pan-y;user-select:none}
+#map.dragging{cursor:grabbing}
 .planet{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .planet:before{content:'';position:absolute;top:5%;left:23%;width:54%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 47% 19%,transparent 5%,color-mix(in srgb,var(--land) 22%,transparent) 51%,transparent 76%);box-shadow:inset 1px 3px 8px color-mix(in srgb,var(--land) 38%,transparent);border-top:1px solid var(--land)}
 .planet:after{content:'';position:absolute;top:7%;left:23%;width:54%;aspect-ratio:1;border-radius:50%;background:var(--land);-webkit-mask:url(world.svg) var(--globe-x,50%) 9%/116% 65% repeat-x;mask:url(world.svg) var(--globe-x,50%) 9%/116% 65% repeat-x;will-change:mask-position}
 .orbit{position:absolute;width:60%;left:20%;height:34%;top:37%;border-radius:50%;border:1px solid var(--accent);transform:rotate(-10deg);pointer-events:none}
-.leader{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--muted);stroke-width:.75}
-.leader path{vector-effect:non-scaling-stroke}
-.pin,.dot,#pins details{position:absolute;left:var(--x);top:var(--y);transform:translateY(-50%)}
-.pin{font-size:14px;min-height:44px;text-align:left;white-space:nowrap}
-.pin span{display:block;font-weight:600}
-.pin strong{font-weight:500;margin-right:8px}
-.dot{border:2px solid var(--bg);background:var(--ink);border-radius:50%;width:10px;height:10px}
-.rise.dot{background:var(--up)}.fall.dot{background:var(--down)}
-#pins details{top:91%;z-index:2}
+#pins details{position:absolute;left:var(--x);top:91%;transform:translateY(-50%);z-index:2}
+.dot{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--ink);z-index:3;padding:0;transition:opacity .15s ease}
+.dot:hover,.dot:focus-visible{z-index:5}
+.dot.open{background:var(--up);box-shadow:0 0 0 2px color-mix(in srgb,var(--up) 25%,transparent)}
+.dot.open:before,.dot.open:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--up);pointer-events:none;animation:market-ripple 2.4s ease-out infinite}
+.dot.open:after{animation-delay:1.2s}
+.dot.closed{background:var(--down)}
+@keyframes market-ripple{0%{transform:scale(1);opacity:.78}100%{transform:scale(3.4);opacity:0}}
+.map-tip{position:absolute;z-index:12;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:162px;max-width:240px;box-shadow:0 10px 26px #120a0228;transform:translate(-50%,calc(-100% - 14px));white-space:nowrap;font-size:13px;line-height:1.45}
+.map-tip:after{content:'';position:absolute;left:var(--arrow,50%);bottom:-6px;width:10px;height:10px;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.map-tip.below{transform:translate(-50%,14px)}
+.map-tip.below:after{bottom:auto;top:-6px;border-right:0;border-bottom:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.map-tip .tip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+.map-tip .tip-head strong{font-size:14px;font-weight:650}
+.map-tip .tip-state{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px}
+.map-tip .tip-state.open{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.map-tip .tip-state.closed{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.map-tip .tip-price{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:650}
+.map-tip .tip-meta{margin-top:2px;font-size:11px;color:var(--muted)}
 .amer{left:1%}.pac{left:79%}
 #pins summary{font-size:13px;color:var(--muted);list-style:none;min-height:44px;line-height:44px}
 #pins details div{position:absolute;width:min(285px,75vw);max-height:300px;overflow:auto}
@@ -191,10 +202,6 @@ h1 em{display:inline}
 #map{height:200px}
 .planet:before,.planet:after{width:80%;left:10%}
 .orbit{width:96%;left:2%;top:48%}
-.leader,.dot,.pin{display:none}
-.pin[data-go=NASDAQ],.pin[data-go=NIKKEI]{display:block;top:46%;left:0;background:var(--bg);padding:6px;font-size:13px}
-.pin[data-go=NIKKEI]{right:0;left:auto}
-.pin strong{margin:0;font-size:16px}
 #pins details{top:85%;background:var(--bg);padding:0 6px}
 .pac{right:0;left:auto}
 #cards{height:auto;min-height:100px;padding:8px 0}
