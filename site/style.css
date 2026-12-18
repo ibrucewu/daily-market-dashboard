@@ -42,7 +42,7 @@ main.paired:not(:has(#news.concealed,#calendar.concealed,#stocks.concealed)) #st
 .paired #news{padding:0;border:0}
 .paired #stocks:after{content:'';position:absolute;right:-13px;top:0;bottom:0;border-right:1px solid var(--line)}
 #stocks{position:relative}
-.cover{height:clamp(210px,27vh,260px);display:grid;grid-template-columns:32% 68%}
+.cover{height:clamp(270px,33vh,346px);display:grid;grid-template-columns:32% 68%}
 .mast{display:flex;align-items:center;gap:20px}
 #date{font:23px/1.2 var(--serif);letter-spacing:2px;text-align:center;border-right:1px solid var(--line);padding:4px 18px 40px 0}
 #date strong{display:block;font:normal clamp(54px,5vw,84px)/1 var(--serif);letter-spacing:-3px}
@@ -107,7 +107,7 @@ select,.tools button,.dates input,dialog form button,.again,.retry,#editing butt
 .legend span{display:inline-flex;gap:5px;align-items:center}
 .legend svg{color:var(--c)}
 .legend button{font-size:17px;color:var(--muted);width:20px}
-canvas{width:100%;height:clamp(220px,25vh,260px);display:block}
+canvas{width:100%;height:clamp(175px,19.5vh,240px);display:block}
 .solo canvas{height:clamp(260px,32vh,320px)}
 output,#toast{position:absolute;background:var(--ink);color:var(--bg);top:45px;white-space:pre-line;padding:10px;pointer-events:none;z-index:5}
 #toast{position:fixed;top:auto;bottom:25px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;z-index:40}
@@ -204,7 +204,7 @@ h1{font-size:clamp(28px,8vw,44px);letter-spacing:-.05em}
 h1 em{display:inline}
 .sub{margin:0;font-size:0}
 #status{grid-column:1/-1;font-size:12px}
-#map{height:200px}
+#map{height:266px}
 #pins details{top:85%;background:var(--bg);padding:0 6px}
 .pac{right:0;left:auto}
 #cards{height:auto;min-height:100px;padding:8px 0}

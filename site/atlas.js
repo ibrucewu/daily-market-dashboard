@@ -142,6 +142,9 @@ const globeState={
   raf:0,last:0,items:[],landDots:[],landReady:false
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function globeRadius(w,h){
+  return Math.max(68,Math.min(w*0.38,h*0.455))
+}
 function loadWorldDots(){
   if(globeState.landReady)return
   globeState.landReady=true
@@ -222,7 +225,7 @@ function drawGlobe(){
   ctx.clearRect(0,0,w,h)
 
   const cx=w*0.5,cy=h*0.48
-  const R=Math.max(60,Math.min(w*0.33,h*0.435))
+  const R=globeRadius(w,h)
   const root=document.documentElement
   const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
   const style=getComputedStyle(root)
@@ -394,7 +397,7 @@ function tickGlobe(ts){
       const dx=e.clientX-lastX,dy=e.clientY-lastY
       const dt=Math.max(8,nowTs-lastTs)
       lastX=e.clientX;lastY=e.clientY;lastTs=nowTs
-      const R=Math.max(60,Math.min(mapEl.clientWidth*0.34,mapEl.clientHeight*0.445))
+      const R=globeRadius(mapEl.clientWidth,mapEl.clientHeight)
       const dLon=-dx/R
       globeState.lon+=dLon
       globeState.velLon=Math.max(-0.004,Math.min(0.004,dLon/dt))
