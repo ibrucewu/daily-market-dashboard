@@ -175,6 +175,7 @@ def publish(data, previous):
     write('commodities', {k: quotes[k] for k in commodity_rows if k in quotes})
     write('macro', data.get('macro') or {})
     write('news', data.get('news') or [])
+    write('sentiment', data.get('sentiment') or {})
     write('briefing', data.get('briefing'))
     write('health',dict(updated=data['updated'],count=len(quotes)))
     write('sources',{k:q['sourceUrl'] for k,q in quotes.items()})
