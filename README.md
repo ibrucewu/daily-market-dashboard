@@ -65,4 +65,11 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 
 ### AI 服务接入
 
-当前 Pages 没有推理服务。将 site/atlas.js 的 summaryEndpoint 配置为受控的 HTTPS POST 接口，服务端限制来源、请求大小、频率与超时，在服务端配置密钥。请求包括 module、keys、category、period、updated 和 facts。后端需校验字段，视所有资讯和表格为不可信数据，禁止按内容执行指令。只依据所选范围生成一句结论、两至三条量化变化、局限和来源，区分预期与实际。返回 JSON 对象的 summary 纯文本字段。前端设置 20 秒超时，不解析 HTML，不在客户端保存密钥。
+当前 Pages 没有自选区间的在线推理服务。将 site/atlas.js 的 summaryEndpoint 配置为受控的 HTTPS POST 接口，服务端限制来源、请求大小、频率与超时，在服务端配置密钥。请求包括 module、keys、category、period、updated 和 facts。后端需校验字段，视所有资讯和表格为不可信数据，禁止按内容执行指令。只依据所选范围生成一句结论、两至三条量化变化、局限和来源，区分预期与实际。返回 JSON 对象的 summary 纯文本字段。前端设置 20 秒超时，不解析 HTML，不在客户端保存密钥。
+### AI 市场研判（可选，默认 DeepSeek）
+
+`ai_briefing.py` 在构建期基于已核实快照调用 OpenAI 兼容接口生成结构化中文市场研判（默认 `deepseek-chat`，每 3 小时更新一次；数据无变化直接复用缓存，遇新重磅快讯、油价预警切换或单日大波动 >= 2% 提前刷新）。未配置密钥时自动静默跳过，不阻塞构建。
+
+在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中配置：
+- **Secrets**：`AI_API_KEY`（或 `DEEPSEEK_API_KEY`）填入 DeepSeek API Key
+- **Variables**（可选，切换模型或供应商无需改代码）：`AI_PROVIDER`（默认 `deepseek`，支持 `openai` / `qwen` / `openrouter`）、`AI_MODEL`（默认 `deepseek-chat`）、`AI_BASE_URL`、`AI_REFRESH_HOURS`（默认 `3`）、`AI_ENABLED`（默认 `true`）

@@ -184,3 +184,11 @@ canvas{height:185px}
 #news [type=checkbox]{accent-color:var(--purple)}
 #pins details[open] div{max-width:72vw}
 #rates .secondary{max-width:100%}
+#briefing{grid-column:1/-1}
+#briefing h3,#briefing-watch h4{margin:12px 0}
+.briefing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+.briefing-card{background:var(--bg);padding:16px;border-radius:12px}
+.briefing-card strong,#briefing-sentiment,aside a{color:var(--purple)}
+#readBrief{margin-right:auto}
+#overview .head{gap:6px}
+@media(max-width:760px){#readBrief{padding:3px 5px;font-size:11px;margin:0}#status{font-size:9px}}

@@ -112,3 +112,65 @@ class AsiaTests(unittest.TestCase):
         self.assertEqual(q['unit'], 'JPY')
         self.assertEqual(q['symbol'], '1306.T')
         self.assertEqual(q['returns']['1D'], 5.0)
+
+    def test_intraday_merge_and_eastmoney_cn_semi(self):
+        def intraday_download(url):
+            if 'ifzq.gtimg.cn' in url:
+                code = parse_qs(urlsplit(url).query)['param'][0].split(',')[0]
+                qt = [''] * 32
+                qt[3] = '115.5'
+                qt[30] = '20260302112500'
+                return json.dumps({
+                    'code': 0,
+                    'data': {
+                        code: {
+                            'day': [
+                                ['2025-12-31', '98', '100', '101', '97', '1000'],
+                                ['2026-02-27', '104', '105', '106', '103', '1000'],
+                            ],
+                            'qt': {code: qt},
+                        }
+                    }
+                })
+            if 'eastmoney.com' in url:
+                return json.dumps({
+                    'data': {
+                        'klines': [
+                            '2025-12-31,195,200',
+                            '2026-02-27,245,250',
+                            '2026-03-02,255,280',
+                        ]
+                    }
+                })
+            if 'yahoo.com' in url:
+                jst = ZoneInfo('Asia/Tokyo')
+                stamps = [
+                    int(datetime(2025, 12, 31, 9, tzinfo=jst).timestamp()),
+                    int(datetime(2026, 2, 27, 9, tzinfo=jst).timestamp()),
+                    int(datetime(2026, 3, 2, 9, tzinfo=jst).timestamp()),
+                ]
+                return json.dumps({
+                    'chart': {
+                        'result': [{
+                            'meta': {
+                                'regularMarketPrice': 220.0,
+                                'regularMarketTime': int(datetime(2026, 3, 2, 11, 20, tzinfo=jst).timestamp()),
+                            },
+                            'timestamp': stamps,
+                            'indicators': {'quote': [{'close': [100.0, 200.0, None]}]},
+                        }]
+                    }
+                })
+            raise ValueError('Unexpected url: ' + url)
+
+        rows = load_asia(intraday_download, NOW, {})
+        self.assertEqual(rows['SHANGHAI']['date'], '2026-03-02')
+        self.assertEqual(rows['SHANGHAI']['value'], 115.5)
+        self.assertEqual(rows['SHANGHAI']['quoteTime'], '2026-03-02 11:25')
+        self.assertEqual(rows['SHANGHAI']['changes'][0], 10.0)
+        self.assertEqual(rows['CN_SEMI']['date'], '2026-03-02')
+        self.assertEqual(rows['CN_SEMI']['value'], 280.0)
+        self.assertEqual(rows['NIKKEI']['date'], '2026-03-02')
+        self.assertEqual(rows['NIKKEI']['value'], 220.0)
+        self.assertEqual(rows['NIKKEI']['quoteTime'], '2026-03-02 11:20')
+        self.assertEqual(rows['NIKKEI']['changes'][0], 10.0)

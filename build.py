@@ -6,11 +6,13 @@ from time import sleep
 import csv
 import json
 import math
+import os
 from datetime import date, datetime, timedelta
 from urllib.request import Request, urlopen
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from ai_briefing import load_briefing
 from asia import load_asia
 from bls import load_calendar
 from commodities import load_commodities
@@ -25,7 +27,7 @@ RATES = ('DGS1MO', 'DGS3MO', 'DGS6MO', 'DGS1', 'DGS2', 'DGS5', 'DGS10', 'DGS30',
          'DFEDTARL', 'DFEDTARU', 'DFF')
 IDS = ('DEXCHUS', 'DGS10', 'DCOILWTICO', *FX[1:], 'DCOILBRENTEU', *(k for k in RATES if k != 'DGS10'))
 BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='
-PREVIOUS = 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
+PREVIOUS = os.environ.get('PREVIOUS_SNAPSHOT_URL') or 'https://ibrucewu.github.io/daily-market-dashboard/snapshot.json'
 BJ = ZoneInfo('Asia/Shanghai')
 DAY = timedelta(days=1)
 
@@ -160,6 +162,7 @@ def build_dashboard(previous, fetch, now):
         data['macro'] = macro.result()
         data['commodities'] = commodities.result()
         data['news'] = news.result()
+    data['briefing'] = load_briefing(data, now, previous.get('briefing'))
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
     print('Asia indices:', sum(1 for row in data['asia'].values() if row))
@@ -169,6 +172,8 @@ def build_dashboard(previous, fetch, now):
     print('Macro indicators:', sum(1 for row in data['macro'].values() if row))
     print('Commodities:', sum(1 for row in data['commodities'].values() if row))
     print('Breaking news:', len(data['news']))
+    briefing = data['briefing']
+    print('AI briefing:', f"{briefing['status']} ({briefing['provider']}/{briefing['model']})" if briefing else 'disabled')
     return data
 
 

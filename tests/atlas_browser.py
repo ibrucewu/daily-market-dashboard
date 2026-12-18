@@ -36,13 +36,22 @@ with sync_playwright() as pw:
             page.evaluate("document.querySelector('#stocks').scrollIntoView()")
             page.screenshot(path=out/f'{width}-{mode}-markets.png')
             page.evaluate('scrollTo(0,0)')
+        print('Checking data',width,flush=True)
+        keys = page.evaluate('Object.keys(snapshot.quotes).sort()')
+        visible = page.locator('tbody input[data-key]').evaluate_all('els=>els.map(e=>e.dataset.key).sort()')
+        assert keys == visible, set(keys)-set(visible)
+        if page.evaluate('!!snapshot.briefing && Date.now()-Date.parse(snapshot.briefing.generatedAt)<25*3600000'):
+            assert page.locator('#briefing').is_visible()
         for key, module in [('NIKKEI','stocks'),('BTC','crypto'),('XAUUSD','oil'),('DEXCHUS','fx')]:
             if not page.evaluate('k=>!!snapshot.quotes[k]', key):
                 print('Missing, skipped',key)
                 continue
-            page.locator(f'button[data-go="{key}"]:visible').first.click()
+            print(width,key,module,flush=True)
+            page.locator(f'.pin[data-go="{key}"], .quote[data-go="{key}"]').click()
             page.wait_for_function('([id,k])=>location.hash==="#"+id+"/"+k && document.getElementById(id).querySelector("input[data-key="+k+"]:checked")!==null',arg=[module,key])
             page.go_back()
+            page.wait_for_function('!location.hash')
+            page.evaluate('scrollTo(0,0)')
         assert not errors, errors
         page.close()
 server.shutdown()

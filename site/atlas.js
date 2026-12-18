@@ -291,16 +291,18 @@ async function market(p,rev){
     if(q.asOf<=end||p.range.value!=='custom')hist.push([q.asOf,q.price])
     const base=hist.filter(([d])=>d<=start).at(-1)
     const pts=hist.filter(([d])=>d>=start)
+    if(!pts.length&&p.range.value!=='custom'&&hist.length)pts.push(hist.at(-1))
     if(base&&base[0]<start&&p.range.value!=='custom'&&pts.length)pts.unshift(base)
     if(p.range.value==='1')pts.splice(0,pts.length,...hist.slice(-2))
     const [date,value]=(id==='chart'?hist:pts).at(-1)||[]
     const delta=pts.length>1&&pts[0][1]?(isRate(k)?100*(value-pts[0][1]):100*(value/pts[0][1]-1)):null
     rows[k]={date,value,status:q.dataStatus==='stale'?'fallback':'ok',pts,delta}
     if(!date)continue
+    const stamp=date===q.asOf&&(snapshot.us?.[k]?.quoteTime||snapshot.asia?.[k]?.quoteTime)
     const ci=keys.indexOf(k)
     const selected=ci!==-1
     const box=`<input type="checkbox" style="accent-color:${colors[ci]||'auto'}" aria-label="对比 ${name}" data-key="${k}" ${selected?'checked':''}>`
-    const label=`${box}<button class="asset" data-id="${k}">${name}</button><small>${date}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</small>`
+    const label=`${box}<button class="asset" data-id="${k}">${name}</button><small>${stamp?esc(stamp)+" 当地":date}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</small>`
     entries.push([k,label,number(value,formatPrice(value,k).split('.')[1]?.length??2)+' '+a.unit,change(delta,k),...Object.values(q.returns).map(v=>date===q.asOf?change(v,k):'—')])
   }
   const observed=keys.flatMap(k=>rows[k]?.pts.map(a=>a[0])||[]).sort()
@@ -357,7 +359,7 @@ async function market(p,rev){
   if(id==='crypto'){
     const g=snapshot.crypto?.global
     p.coverage.textContent+=' · 无滚动 24h 基准'
-    if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
+    if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
   }
   table(p,['资产 / 观测日','价格','区间',...periods],entries)
   all('input',p.body).forEach(box=>box.onchange=()=>{
@@ -369,7 +371,7 @@ async function market(p,rev){
 function other(p){
   const {id,body,start,end}=p
   const inRange=d=>d>=start.value&&d<=end.value
-  const periodDate=d=>d.replace(/^(\d{4})-?Q([1-4])$/,(_,y,q)=>y+'-'+String(q*3).padStart(2,'0')).slice(0,7)+'-01'
+  const periodDate=d=>d.replace(/^(\d{4})(?:[- ]?Q|年第(?:1-)?)([1-4])(?:季度)?$/,(_,y,q)=>y+'-'+String(q*3).padStart(2,'0')).slice(0,7)+'-01'
   p.coverage.textContent=start.value+' 至 '+end.value
   if(id==='news'){
     const news=(snapshot.news||[]).filter(n=>n.url?.startsWith('https://')&&inRange(beijing(n.published)))
@@ -377,7 +379,7 @@ function other(p){
     const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
     const bins=Array(24).fill(0)
     items.forEach(n=>bins[new Date(Date.parse(n.published)+8*3600000).getUTCHours()]++)
-    body.innerHTML=items.length?'<div class="hist">'+bins.map((v,i)=>`<i title="${i} 时 · ${v} 条" style="height:${v/Math.max(...bins)*100}%"></i>`).join('')+'</div><div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)} ↗</a><small>${esc(n.source)} · ${esc(n.category)} · ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':'该区间暂无符合条件的快讯'
+    body.innerHTML=items.length?'<div class="hist">'+bins.map((v,i)=>`<i title="${i} 时 · ${v} 条" style="height:${v/Math.max(...bins)*100}%"></i>`).join('')+'</div><div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'重磅 · ':''}${esc(n.source)} · ${esc(n.category)} · ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':'该区间暂无符合条件的快讯'
   }
   if(id==='calendar'){
     body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程'
@@ -393,7 +395,7 @@ function other(p){
     const pair=data.find(([m])=>m.id===p.macro)||data[0]
     if(pair)p.coverage.textContent='实际覆盖 '+pair[1][0][0]+' 至 '+pair[1].at(-1)[0]+' · 按统计期'
     if(pair)plot(p.plot,[{name:pair[0].name,points:pair[1]}],pair[0].unit,'bar')
-    table(p,['指标 / 统计期','实际','前值','预期','公布日','走势'],data.map(([m,h])=>[m.id,`<button class="asset macro-asset" data-macro-id="${m.id}">${esc(m.name)}</button><small>${esc(h.at(-1)[0])}</small>`,formatMacroValue({...m,value:h.at(-1)[1]}),formatMacroValue({...m,value:h.at(-2)?.[1]}),'—','—',`<button data-series="${m.id}">查看走势</button>`]))
+    table(p,['指标 / 统计期','实际','前值','较上期','预期','公布日','走势'],data.map(([m,h])=>[m.id,`<button class="asset macro-asset" data-macro-id="${m.id}">${esc(m.name)}</button><small>${esc(h.at(-1)[0])}</small>`,formatMacroValue({...m,value:h.at(-1)[1]}),formatMacroValue({...m,value:h.at(-2)?.[1]??(h.at(-1)[0]===m.period?m.previous:null)}),h.at(-1)[0]===m.period?formatMacroChange(m):'—','—','—',`<button data-series="${m.id}">查看走势</button>`]))
     all('[data-series]',body).forEach(b=>b.onclick=()=>{p.macro=b.dataset.series;update(p)})
   }
   if(id==='alerts'){
@@ -404,6 +406,7 @@ function other(p){
     body.innerHTML=`<h3>原油持续回撤 · ${status}</h3>WTI 与布伦特连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。
     <h3>美联储快速降息 · 待核实</h3>单次至少 50 BP 或连续会议累计至少 75 BP。缺少逐次<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">会议决议</a>。
     <h3>主要央行同步宽松 · 待核实</h3>60 天内至少三家实质宽松。缺少美欧英日中完整政策记录。<p>信号不代表市场必然见底。</p>`
+    if(evidence.length)table(p,['观测日','WTI 回撤','布伦特回撤'],evidence.map(e=>[e.date,esc(e.date),number(e.values.DCOILWTICO.drawdown)+'%',number(e.values.DCOILBRENTEU.drawdown)+'%']))
     for(const h of snapshot.alertHistory||[])if(inRange(h.date))body.insertAdjacentHTML('beforeend',`<p>${esc(h.date)} 原油 · ${{triggered:'触发',monitoring:'监测中',reversed:'逆转'}[h.status]||'待核实'}</p>`)
   }
 }
@@ -438,7 +441,17 @@ async function summary(p,retry=false){
   }
   p.aside.hidden=false;p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
   if(p.result){p.aside.textContent=p.result;return}
-  if(!summaryEndpoint){p.aside.textContent='AI 服务未配置 · 请在服务端接入分析接口。';return}
+  if(!summaryEndpoint){
+    p.aside.textContent='所选区间的 AI 服务未配置。'
+    if(!$('#briefing').hidden){
+      const link=document.createElement('a')
+      link.href='#briefing'
+      link.textContent='查看全市场 AI 研判 ↗'
+      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
+      p.aside.append(link)
+    }
+    return
+  }
   const rev=p.revision
   const title=p.el.querySelector('h2').textContent
   const facts=p.body.querySelector('table')?all('tbody tr',p.body).filter(r=>!lists[p.id]||p.keys.includes(r.dataset.key)).map(r=>all('td',r).map(c=>c.innerText)):p.body.innerText.slice(0,6000)
@@ -457,7 +470,7 @@ async function summary(p,retry=false){
     if(!controller.signal.aborted&&p.revision===rev)p.aside.innerHTML='分析失败 <button class="again">重试</button>'
   }
 }
-all('main section:not(#overview)').forEach(initPanel)
+all('main section:not(#overview):not(#briefing)').forEach(initPanel)
 const news=panels.news
 news.topic=document.createElement('select')
 news.topic.setAttribute('aria-label','快讯主题')
@@ -505,11 +518,35 @@ window.onpopstate=e=>e.state?.y!=null?scrollTo(0,e.state.y):navigate(location.ha
 function render(data){
   const initialLoad=!snapshot
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
-  data.quotes=Object.fromEntries(freshQuotes)
+  data={...data,quotes:Object.fromEntries(freshQuotes)}
   if(snapshot?.updated===data.updated)return
   snapshot=data
   historyCache.clear()
   main.hidden=false;$('#loading').hidden=true
+  const now=Date.now()
+  const b = data?.briefing
+  const bValid = b && b.headline && b.summary && Array.isArray(b.highlights) && b.highlights.length
+    && Number.isFinite(Date.parse(b.generatedAt)) && now - Date.parse(b.generatedAt) < 25 * 3600 * 1000
+  $('#briefing').hidden = !bValid
+  if (bValid) {
+    const sent = $('#briefing-sentiment')
+    sent.textContent = b.sentiment || ''
+    sent.hidden = !b.sentiment
+    sent.className = 'badge' + (/回暖/.test(b.sentiment) ? ' badge-up' : /避险|通胀/.test(b.sentiment) ? ' badge-down' : '')
+    $('#briefing-headline').textContent = b.headline
+    $('#briefing-summary').textContent = b.summary
+    $('#briefing-highlights').innerHTML = b.highlights.map(h=>
+      `<div class="briefing-card"><strong>${escapeText(h.topic || '')}</strong><p>${escapeText(h.text || '')}</p></div>`
+    ).join('')
+    const wp = (b.watchpoints || []).filter(Boolean)
+    $('#briefing-watch').innerHTML = wp.length
+      ? '<h4>近期关注焦点</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
+      : ''
+    const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
+    const who = (b.providerName || b.provider || 'AI') + (b.model ? ' (' + b.model + ')' : '')
+    $('#briefing-meta').textContent = `由 ${who} 生成 · 更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
+  }
+  $('#readBrief').hidden=!bValid
   renderMap()
   const prior=news.topic.value
   news.topic.replaceChildren(new Option('全部主题',''),...[...new Set((snapshot.news||[]).map(n=>n.category).filter(Boolean))].map(s=>new Option(s,s)))

@@ -1,10 +1,11 @@
-"""Keyless public daily market series for China, Hong Kong, Japan, and Korea equities."""
+"""Keyless public market series for China, Hong Kong, Japan, and Korea equities (with intraday sync)."""
 import calendar
 from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import json
 import math
+import re
 from time import sleep
 from urllib.parse import quote as urlquote
 from zoneinfo import ZoneInfo
@@ -23,10 +24,21 @@ INSTRUMENTS = (
     ('TOPIX', 'TOPIX ETF (1306.T)', 'yahoo', '1306.T', '1306.T', 'JPY', 'JPY', 'TSE', 'Asia/Tokyo', 'Yahoo Finance', 'https://finance.yahoo.com/quote/1306.T'),
     ('KOSPI', 'KOSPI', 'yahoo', '^KS11', '^KS11', 'KRW', '点', 'KRX', 'Asia/Seoul', 'Yahoo Finance', 'https://finance.yahoo.com/quote/%5EKS11'),
     ('KOSDAQ', 'KOSDAQ', 'yahoo', '^KQ11', '^KQ11', 'KRW', '点', 'KRX', 'Asia/Seoul', 'Yahoo Finance', 'https://finance.yahoo.com/quote/%5EKQ11'),
-    ('CN_SEMI', '中证全指半导体', 'csindex', 'H30184', 'H30184', 'CNY', '点', 'CSI', 'Asia/Shanghai', '中证指数', 'https://www.csindex.com.cn/#/indices/family/detail?indexCode=H30184'),
+    ('CN_SEMI', '中证全指半导体', 'csindex', 'H30184', 'H30184', 'CNY', '点', 'CSI', 'Asia/Shanghai', '中证指数 / 东方财富', 'https://www.csindex.com.cn/#/indices/family/detail?indexCode=H30184'),
     ('KR_SEMI', '韩国半导体 ETF (091160.KS)', 'yahoo', '091160.KS', '091160.KS', 'KRW', 'KRW', 'KRX', 'Asia/Seoul', 'Yahoo Finance', 'https://finance.yahoo.com/quote/091160.KS'),
 )
 META = {item[0]: item for item in INSTRUMENTS}
+
+# Eastmoney secids used for intraday sync (CN_SEMI) and fallback (China/HK)
+EASTMONEY_SECIDS = {
+    'SHANGHAI': '1.000001',
+    'SHENZHEN': '0.399001',
+    'CHINEXT': '0.399006',
+    'CSI300': '1.000300',
+    'STAR50': '1.000688',
+    'HSI': '100.HSI',
+    'CN_SEMI': '2.H30184',
+}
 
 
 def month_back(d, n):
@@ -36,6 +48,11 @@ def month_back(d, n):
 
 def valid_price(value):
     return type(value) in (int, float) and math.isfinite(value) and 0 < value < 1e7
+
+
+def eastmoney_kline_url(secid):
+    return (f'https://push2his.eastmoney.com/api/qt/stock/kline/get'
+            f'?secid={secid}&fields1=f1,f2,f3&fields2=f51,f52,f53&klt=101&fqt=1&end=20500101&lmt=500')
 
 
 def endpoint(item, now):
@@ -52,10 +69,45 @@ def endpoint(item, now):
     raise ValueError(f'Unknown provider: {provider}')
 
 
-def parse_points(item, raw, local_today):
-    _, _, provider, code, _, _, _, _, tz_name, _, _ = item
+def candidate_sources(item, now):
+    key, _, provider, code, *_ = item
+    primary = endpoint(item, now)
+    if provider == 'tencent':
+        sources = [('tencent', primary)]
+        if key in EASTMONEY_SECIDS:
+            sources.append(('eastmoney', eastmoney_kline_url(EASTMONEY_SECIDS[key])))
+        return sources
+    if provider == 'yahoo':
+        encoded = urlquote(code, safe='')
+        return [
+            ('yahoo', primary),
+            ('yahoo', f'https://query2.finance.yahoo.com/v8/finance/chart/{encoded}?range=2y&interval=1d'),
+        ]
+    if provider == 'csindex':
+        sources = []
+        if key in EASTMONEY_SECIDS:
+            # Eastmoney provides intraday updates for H30184; CSIndex is official end-of-day fallback.
+            sources.append(('eastmoney', eastmoney_kline_url(EASTMONEY_SECIDS[key])))
+        sources.append(('csindex', primary))
+        return sources
+    raise ValueError(f'Unknown provider: {provider}')
+
+
+def parse_tencent_qt_time(raw_stamp):
+    digits = re.sub(r'\D', '', str(raw_stamp or ''))
+    if len(digits) >= 12:
+        try:
+            dt = datetime.strptime(digits[:12], '%Y%m%d%H%M')
+            return dt.date(), dt.strftime('%Y-%m-%d %H:%M')
+        except ValueError:
+            return None, None
+    return None, None
+
+
+def parse_points_with_meta(provider, code, tz_name, raw, local_today):
     payload = json.loads(raw)
     points = {}
+    quote_time = None
 
     if provider == 'tencent':
         node = (payload.get('data') or {}).get(code)
@@ -72,6 +124,18 @@ def parse_points(item, raw, local_today):
             if d > local_today or not valid_price(price):
                 continue
             points[d] = price
+        # Merge real-time intraday quote from Tencent qt block when available.
+        qt = (node.get('qt') or {}).get(code)
+        if isinstance(qt, list) and len(qt) > 30:
+            try:
+                rt_price = float(qt[3])
+                rt_date, rt_label = parse_tencent_qt_time(qt[30])
+                if rt_date and rt_date <= local_today and valid_price(rt_price):
+                    if not points or rt_date >= max(points):
+                        points[rt_date] = rt_price
+                        quote_time = rt_label
+            except (TypeError, ValueError):
+                pass
 
     elif provider == 'yahoo':
         results = (payload.get('chart') or {}).get('result')
@@ -86,6 +150,36 @@ def parse_points(item, raw, local_today):
                 continue
             d = datetime.fromtimestamp(int(ts), tz).date()
             price = float(close)
+            if d > local_today or not valid_price(price):
+                continue
+            points[d] = price
+        # Merge intraday regularMarketPrice from Yahoo meta so active sessions never lag behind.
+        meta = result.get('meta') or {}
+        rt_price_raw = meta.get('regularMarketPrice')
+        rt_ts = meta.get('regularMarketTime')
+        if rt_price_raw is not None and rt_ts is not None:
+            try:
+                rt_price = float(rt_price_raw)
+                rt_dt = datetime.fromtimestamp(int(rt_ts), tz)
+                if rt_dt.date() <= local_today and valid_price(rt_price):
+                    if not points or rt_dt.date() >= max(points):
+                        points[rt_dt.date()] = rt_price
+                        quote_time = rt_dt.strftime('%Y-%m-%d %H:%M')
+            except (TypeError, ValueError, OverflowError):
+                pass
+
+    elif provider == 'eastmoney':
+        klines = (payload.get('data') or {}).get('klines')
+        if not isinstance(klines, list):
+            raise ValueError('Missing Eastmoney klines')
+        for entry in klines:
+            if not isinstance(entry, str):
+                continue
+            parts = entry.split(',')
+            if len(parts) < 3:
+                continue
+            d = date.fromisoformat(parts[0][:10])
+            price = float(parts[2])
             if d > local_today or not valid_price(price):
                 continue
             points[d] = price
@@ -107,10 +201,16 @@ def parse_points(item, raw, local_today):
 
     if not points:
         raise ValueError('No valid price points')
+    return points, quote_time
+
+
+def parse_points(item, raw, local_today):
+    _, _, provider, code, _, _, _, _, tz_name, _, _ = item
+    points, _ = parse_points_with_meta(provider, code, tz_name, raw, local_today)
     return points
 
 
-def build_row(item, points, now, local_today, source_url):
+def build_row(item, points, now, local_today, source_url, quote_time=None):
     days = sorted(points)
     d = days[-1]
     if local_today - d > 21 * DAY:
@@ -133,7 +233,7 @@ def build_row(item, points, now, local_today, source_url):
             return None
         return round((current / base - 1) * 100, 2)
 
-    return dict(
+    row = dict(
         history=[[t.isoformat(), round(points[t], 4)] for t in days if d - t <= 420 * DAY],
         baseDates=[t.isoformat() if t else None for t in dates],
         previousClose=bases[0],
@@ -144,13 +244,16 @@ def build_row(item, points, now, local_today, source_url):
         changes=list(map(delta, bases)),
         status='ok',
     )
+    if quote_time:
+        row['quoteTime'] = quote_time
+    return row
 
 
 def validate(key, row, now):
     if not isinstance(row, dict):
         raise ValueError
     required = {'source', 'date', 'value', 'changes', 'fetched', 'status'}
-    optional = {'history', 'baseDates', 'previousClose'}
+    optional = {'history', 'baseDates', 'previousClose', 'quoteTime'}
     if set(row) - optional != required:
         raise ValueError
     item = META[key]
@@ -172,34 +275,40 @@ def validate(key, row, now):
 
 
 def load_asia(download, now, previous):
-    """Fetch China/HK/Japan/Korea equity indices independently with per-item fallback."""
+    """Fetch China/HK/Japan/Korea equity indices independently with intraday merge and failover."""
     previous = previous if isinstance(previous, dict) else {}
     rows = {}
 
     def update(item):
-        key = item[0]
-        tz = ZoneInfo(item[8])
+        key, _, _, code, _, _, _, _, tz_name, _, _ = item
+        tz = ZoneInfo(tz_name)
         local_today = now.astimezone(tz).date()
         try:
             old = validate(key, previous[key], now)
         except (KeyError, ValueError, TypeError, OverflowError):
             old = None
-        url = endpoint(item, now)
-        try:
+        last_error = None
+        for idx, (provider, url) in enumerate(candidate_sources(item, now)):
             try:
-                raw = download(url)
-            except OSError:
-                sleep(2)
-                raw = download(url)
-            points = parse_points(item, raw, local_today)
-            fresh = build_row(item, points, now, local_today, url)
-            validate(key, fresh, now)
-            if old and fresh['date'] < old['date']:
-                raise ValueError('Date regression')
-            rows[key] = fresh
-        except Exception as error:
-            rows[key] = dict(old, status='fallback') if old else None
-            print('Asia', key, type(error).__name__, 'fallback' if old else 'missing')
+                if idx > 0:
+                    sleep(1)
+                try:
+                    raw = download(url)
+                except OSError:
+                    sleep(1)
+                    raw = download(url)
+                points, quote_time = parse_points_with_meta(provider, code, tz_name, raw, local_today)
+                fresh = build_row(item, points, now, local_today, url, quote_time=quote_time)
+                validate(key, fresh, now)
+                if old and fresh['date'] < old['date']:
+                    raise ValueError('Date regression')
+                rows[key] = fresh
+                return
+            except Exception as error:
+                last_error = error
+        rows[key] = dict(old, status='fallback') if old else None
+        print('Asia', key, type(last_error).__name__ if last_error else 'Error',
+              'fallback' if old else 'missing')
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(update, INSTRUMENTS))
