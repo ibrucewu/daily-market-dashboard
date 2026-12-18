@@ -20,6 +20,7 @@ from crypto import load_crypto
 from macro import load_macro
 from news import load_news
 from polymarket import load_predictions
+from sentiment import load_sentiment
 from us import load_us
 
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS', 'DEXKOUS')
@@ -162,6 +163,7 @@ def build_dashboard(previous, fetch, now):
         data['macro'] = macro.result()
         data['commodities'] = commodities.result()
         data['news'] = news.result()
+    data['sentiment'] = load_sentiment(data['asia'], now, previous.get('sentiment'))
     data['briefing'] = load_briefing(data, now, previous.get('briefing'))
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))
@@ -172,6 +174,10 @@ def build_dashboard(previous, fetch, now):
     print('Macro indicators:', sum(1 for row in data['macro'].values() if row))
     print('Commodities:', sum(1 for row in data['commodities'].values() if row))
     print('Breaking news:', len(data['news']))
+    sent = data['sentiment']
+    print('Sentiment:',
+          'US=' + (f"{sent['us']['score']}({sent['us']['ratingLabel']})" if sent.get('us') else 'missing'),
+          'CN=' + (f"{sent['cn']['score']}({sent['cn']['ratingLabel']})" if sent.get('cn') else 'missing'))
     briefing = data['briefing']
     print('AI briefing:', f"{briefing['status']} ({briefing['provider']}/{briefing['model']})" if briefing else 'disabled')
     return data
