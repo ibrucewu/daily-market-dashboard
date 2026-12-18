@@ -1,38 +1,37 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=33">
-  <script defer src="app.js?v=35"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Atlas · 全球行情</title>
+<link rel="icon" href="bull.svg"><link rel="stylesheet" href="style.css?v=41">
+<script defer src="app.js?v=41"></script><script defer src="atlas.js?v=41"></script>
 </head>
-<body id="top">
-  <header>
-    <h1>全球市场行情日报</h1>
-    <span id="status" role="status">载入中</span>
-  </header>
-  <nav hidden class="jump" aria-label="日报目录">
-    <a href="#top">总览</a><div class="links"></div>
-    <select aria-label="跳转到分区"></select>
-  </nav>
-  <div id="loading" aria-label="加载行情"><i></i><i></i><i></i></div>
-  <dialog><form method="dialog"><button>关闭</button></form><div id="detail"></div></dialog>
-  <main hidden>
-    <section id="overview">
-      <h2>市场摘要</h2>
-      <p id="summary"></p>
-      <nav id="watch" aria-label="重点指标"></nav>
-    </section>
-    <section id="chart" data-nav="周期图">
-      <div class="controls">
-        <h2>周期涨跌</h2>
-        <div id="choices" role="group" aria-label="选择图表指标"></div>
-      </div>
-      <p id="caption"></p>
-      <div id="bars" aria-live="polite"></div>
-    </section>
-    <section id="briefing" data-nav="AI研判" hidden>
+<body>
+<header><div class="top">
+<a class="brand" href="#overview"><img src="bull.svg" alt="">Market Atlas</a>
+<nav><a href="#overview">总览</a><a href="#stocks">全球市场</a><a href="#macro">宏观经济</a><a href="#news">新闻快讯</a><a href="#calendar">财经日历</a><a href="#alerts">风险监控</a></nav>
+<div class="actions"><button id="edit">编辑布局</button>
+<button id="settings" aria-label="外观设置" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 2 1 3-.3 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5 3 .3 2-1Z"/></svg></button>
+<div id="themes" hidden>外观<button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div></div>
+</div><div id="editing" hidden>拖动手柄调整顺序 <button id="reset">恢复默认</button><button id="cancel">取消</button></div></header>
+<div id="loading">正在载入全球行情…</div>
+<main hidden>
+<section id="overview"><div class="head"><h1>全球行情</h1><a class="ai" id="readBrief" href="#briefing" hidden>✦ AI 研判</a><small id="status" role="status"></small></div>
+<div id="map"><svg viewBox="0 0 1000 350" preserveAspectRatio="none" aria-hidden="true"><path d="M226 109 Q354 -25 485 91 T829 130 M226 109 Q480 -53 790 147" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 5"/></svg><div id="pins"></div></div>
+<div id="cards"></div></section>
+<section id="stocks"><h2>全球股市</h2></section>
+<section id="news"><h2>新闻快讯</h2></section>
+<section id="calendar"><h2>财经日历</h2></section>
+<section id="chart"><h2>周期涨跌</h2></section>
+<section id="crypto"><h2>加密货币</h2></section>
+<section id="oil"><h2>贵金属与原油</h2></section>
+<section id="fx"><h2>美元与外汇</h2></section>
+<section id="rates"><h2>美国国债与流动性</h2>
+<div class="tiles"><div>10 年收益率<strong id="yield"></strong></div><div>10 年 − 2 年<strong id="spread"></strong></div><div>美联储政策利率<strong id="target"></strong></div></div><div id="curve"></div></section>
+<section id="macro"><h2>宏观经济</h2></section>
+<section id="alerts"><h2>全球流动性预警</h2></section>
+<section id="predictions"><h2>预测市场 · Polymarket</h2></section>
+<section id="briefing" data-nav="AI研判" hidden>
       <div class="controls">
         <h2>AI 市场研判</h2>
         <span id="briefing-sentiment" class="badge"></span>
@@ -43,67 +42,7 @@
       <div id="briefing-watch"></div>
       <small id="briefing-meta"></small>
     </section>
-    <div id="report">
-      <section id="us" data-nav="美股">
-        <h2>美国股市</h2>
-        <small>免 Key 公开行情 · Yahoo Finance（美东日度收盘）</small>
-        <div id="US"></div>
-      </section>
-      <section id="crypto" data-nav="加密">
-        <h2>加密货币</h2>
-        <small>免 Key 公开行情 · Binance Public / Gate.io（USDT 现货）· CoinGecko（全市场概览）</small>
-        <div class="tiles" id="crypto-global">
-          <div>加密总市值（USD）<strong id="cg-mcap">—</strong></div>
-          <div>24h 总成交额（USD）<strong id="cg-vol">—</strong></div>
-          <div>BTC / ETH 市占率<strong id="cg-dom">—</strong></div>
-        </div>
-        <div id="CRYPTO"></div>
-      </section>
-      <section id="fx" data-nav="外汇"><h2>美元与外汇</h2><small>美元指数 DXY、离岸人民币 USD/CNH · 展示许可待核实</small><div id="DEXCHUS"></div></section>
-      <section id="predictions" data-nav="预测市场"><h2>预测市场 · Polymarket</h2><div id="events"></div></section>
-      <section id="rates" data-nav="美债">
-        <h2>美国国债与流动性</h2>
-        <div class="tiles">
-          <div>期限收益率 · 10 年<strong id="yield">—</strong></div>
-          <div>10 年 − 2 年利差<strong id="spread">—</strong></div>
-          <div>美联储政策利率<strong id="target">—</strong></div>
-        </div>
-        <div id="curve"></div>
-        <div id="DGS10"></div>
-      </section>
-      <section id="oil" data-nav="商品">
-        <h2>贵金属与原油</h2>
-        <small>免 Key 公开行情 · 东方财富（黄金/白银现货）· Yahoo Finance（黄金/白银/原油期货）· EIA / FRED（WTI &amp; 布伦特现货）</small>
-        <div id="DCOILWTICO"></div>
-      </section>
-      <section id="asia" data-nav="亚洲"><h2>中日韩股市</h2><small>免 Key 公开行情 · 腾讯财经 / 东方财富 / 中证指数 / Yahoo Finance（交易时段同步盘中最新价，TOPIX、韩国半导体以代表 ETF 代理）</small><div id="ASIA"></div></section>
-      <section id="alerts" data-nav="预警"><h2>全球流动性预警</h2>
-        <article><h3>原油持续回撤</h3><b id="signal">待核实</b></article>
-        <p>WTI 和布伦特现货连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。</p><div id="proof"></div>
-        <article><h3>美联储快速降息</h3><b>待核实</b></article>
-        <p>单次实际降息至少 50 BP，或连续会议累计至少 75 BP。缺少逐次会议决议记录。<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">查看美联储公告 ↗</a></p>
-        <article><h3>主要央行同步宽松</h3><b>待核实</b></article>
-        <p>60 天内至少三家实质宽松。尚缺美、欧、英、日、中五家央行完整政策事件证据，常规短期操作不计入。</p>
-        <small>信号不代表市场必然见底。</small>
-      </section>
-      <section id="macro" data-nav="宏观">
-        <h2>宏观经济</h2>
-        <small>免 Key 公开数据 · 中国（东方财富数据中心 / 国家统计局・央行）· 美国（FRED / BLS・BEA）；中国核心 CPI、社融及企业/居民分项贷款暂缺稳定免 Key 公开接口</small>
-        <div class="macro-grid">
-          <div class="macro-col"><h3>中国宏观</h3><div id="MACRO_CN"></div></div>
-          <div class="macro-col"><h3>美国宏观</h3><div id="MACRO_US"></div></div>
-        </div>
-      </section>
-      <section id="calendar" data-nav="日历"><h2>未来重点事件</h2><div id="releases"></div></section>
-      <section id="news" data-nav="快讯">
-        <div class="controls">
-          <h2>Breaking News · 突发财经快讯</h2>
-          <div id="news-filters" role="group" aria-label="筛选快讯分类"></div>
-        </div>
-        <small>免 Key 公开资讯 · 美联储 FOMC 官方公告 / 华尔街见闻 7×24（新浪备用） / CNBC Economy · 聚焦央行利率、通胀、大宗与突发市场事件</small>
-        <div id="news-list"></div>
-      </section>
-    </div>
-  </main>
-</body>
-</html>
+</main>
+<dialog><form method="dialog"><button>关闭</button></form><div id="detail"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

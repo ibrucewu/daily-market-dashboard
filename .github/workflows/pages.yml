@@ -43,6 +43,19 @@ jobs:
           name: preview-snapshot
           path: site/snapshot.json
           retention-days: 1
+      - name: Check responsive layouts on the built snapshot
+        if: github.event_name == 'pull_request'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python3 -m pip install playwright==1.51.0
+          CHROME="$(which google-chrome)" python3 tests/atlas_browser.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && always()
+        with:
+          name: market-atlas-screenshots
+          path: screenshots/*.png
+          retention-days: 14
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
