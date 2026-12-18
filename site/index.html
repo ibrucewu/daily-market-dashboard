@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS · Market Pulse</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
-<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=222">
-<script defer src="app.js?v=222"></script><script defer src="reader.js?v=222"></script><script defer src="atlas.js?v=222"></script>
+<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=223">
+<script defer src="app.js?v=223"></script><script defer src="reader.js?v=223"></script><script defer src="atlas.js?v=223"></script>
 </head>
 <body>
 <header><div class="top">
@@ -26,6 +26,19 @@
 <section id="stocks"><h2>全球市场</h2></section>
 <section id="news"><h2>市场快讯</h2><button id="incoming" hidden></button></section>
 <section id="calendar"><h2>财经日历</h2></section>
+<section id="briefing" data-nav="AI研判" hidden>
+      <div class="controls">
+        <h2>AI 市场研判</h2>
+        <span id="briefing-sentiment" class="badge"></span>
+      </div>
+      <h3 id="briefing-headline"></h3>
+      <p id="briefing-summary"></p>
+      <details class="brief-more"><summary>查看完整研判与近期关注</summary>
+      <div id="briefing-highlights" class="briefing-grid"></div>
+      <div id="briefing-watch"></div>
+      <small id="briefing-meta"></small>
+      </details>
+    </section>
 <section id="sentiment"><div class="head"><h2>市场恐贪指标</h2><small>美股 CNN 官方 7 因子指数 · A 股公开行情 5 因子透明合成模型（0 极度恐惧 — 100 极度贪婪）</small></div><div id="SENTIMENT" class="sentiment-grid"></div></section>
 <section id="chart"><h2>周期涨跌</h2></section>
 <section id="crypto"><h2>加密货币</h2></section>
@@ -36,17 +49,6 @@
 <section id="macro"><h2>宏观经济</h2></section>
 <section id="alerts"><h2>全球流动性预警</h2></section>
 <section id="predictions"><h2>预测市场 · Polymarket</h2></section>
-<section id="briefing" data-nav="AI研判" hidden>
-      <div class="controls">
-        <h2>AI 市场研判</h2>
-        <span id="briefing-sentiment" class="badge"></span>
-      </div>
-      <h3 id="briefing-headline"></h3>
-      <p id="briefing-summary"></p>
-      <div id="briefing-highlights" class="briefing-grid"></div>
-      <div id="briefing-watch"></div>
-      <small id="briefing-meta"></small>
-    </section>
 </main>
 <dialog><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><div id="detail"></div></dialog>
 <dialog id="finder"><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><h2 id="finderTitle"></h2><input id="query" type="search" placeholder="输入名称或代码" aria-label="搜索名称或代码"><div id="matches"></div></dialog>

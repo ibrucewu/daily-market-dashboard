@@ -427,3 +427,60 @@ output{border-radius:9px;max-width:100%;font-size:13px}
   .tiles strong{font-size:15px}
   .tiles{gap:6px}
 }
+
+/* A shared reading stop for the briefing and the two gauges. */
+.insights{grid-column:1/-1;min-height:calc(100svh - var(--offset) - 24px);min-width:0;scroll-margin-top:var(--offset)}
+.insights:not(:has(section:not([hidden],.concealed))){display:none}
+.insights section{padding-block:16px}
+.insights #briefing-summary{font-size:14px}
+.brief-more summary{width:fit-content;font-size:14px;font-weight:600;padding-block:9px}
+.insights #briefing-meta{font-size:12px;padding-top:6px}
+.insights .gauge{max-width:225px}
+.insights .sentiment-card{gap:7px;padding:14px 18px}
+@media(prefers-reduced-motion:no-preference){.insights{scroll-snap-align:start}}
+.segments{display:flex;align-items:center;gap:2px;padding:3px;background:var(--soft);border-radius:10px;max-width:100%;flex-wrap:wrap}
+.tools .segments button{border:0;border-radius:7px;min-height:30px;padding:4px 9px;font-size:13px;background:transparent;white-space:nowrap}
+.tools .segments button:hover{background:var(--action-tint);text-decoration:none}
+.tools .segments [aria-pressed=true]{background:var(--active);color:var(--inverse);font-weight:600}
+.tools .regions [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
+.tools .segments button:focus-visible{z-index:1}
+@media(max-width:1199px){
+  .insights .sentiment-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:760px){
+  .insights section{padding-block:10px}
+  .insights #briefing h3{font-size:16px;margin-top:8px}
+  .insights #briefing-summary{font-size:13px;line-height:1.55}
+  .insights .sentiment-card{padding:9px}
+  .insights .sentiment-head h3{font-size:14px}
+  .insights .sentiment-head small{display:none}
+  .insights .sentiment-hist{grid-template-columns:1fr 1fr;gap:4px}
+  .insights .sentiment-hist div{gap:0}
+  .insights .sentiment-foot small{font-size:11px;line-height:1.35}
+  .insights .sentiment-foot{padding-top:6px}
+  .insights .sentiment-asset{padding:4px;gap:3px;font-size:12px}
+  .insights .sentiment-card:has(.components:not([hidden])){grid-column:1/-1}
+  .insights .sentiment-grid:has(.components:not([hidden])){grid-template-columns:1fr}
+  .insights .gauge-score{font-size:36px}
+  .insights .gauge-label,.insights .gauge-end{font-size:17px}
+  .segments{gap:1px;padding:2px}
+  .tools .segments button{flex:1;min-height:39px;padding:4px 6px}
+  .tools .periods{width:100%;order:5}
+}
+@media(max-width:760px){
+  #briefing:has(.brief-more:not([open])) #briefing-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .tools .periods button{padding-inline:3px;flex:auto;min-height:44px}
+  #edit{white-space:nowrap}
+}
+@media(max-width:360px){
+  .tools .periods button{font-size:12px;padding-inline:2px}
+  .insights .sentiment-card{padding:6px}
+  .insights .sentiment-foot small{font-size:10px}
+  .insights .sentiment-hist b,.insights .sentiment-hist small{font-size:12px}
+}
+@media(max-width:380px){
+  #stocks .regions button{font-size:12px;padding-inline:4px}
+  #stocks .tools :is(.ai,[data-compare]){font-size:12px;padding-inline:5px}
+  #stocks.solo .headline{gap:4px}
+  #stocks.solo .meta{line-height:1.5}
+}

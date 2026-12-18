@@ -31,7 +31,8 @@ with sync_playwright() as pw:
                 return Math.abs(gr.width - map.width) < 1 && Math.abs(gr.height - map.height) < 1 && Math.abs(ratio - 1) < 0.01;
             }""")
             assert page.locator('#cards button:visible').count()==3
-            assert page.locator('#stocks h2').bounding_box()['y'] < height
+            first='#stocks h2' if width>=1200 else '.insights'
+            assert page.locator(first).bounding_box()['y'] < height
             assert page.evaluate("""() => {
                 const rects = Array.from(document.querySelectorAll('.dot, #pins summary'))
                     .filter(e=>parseFloat(getComputedStyle(e).opacity||'1')>0.2)
@@ -43,6 +44,18 @@ with sync_playwright() as pw:
             page.locator('#stocks').scroll_into_view_if_needed()
             page.evaluate("document.querySelector('#stocks').scrollIntoView()")
             page.screenshot(path=out/f'{width}-{mode}-markets.png')
+            assert page.locator('.insights #briefing + #sentiment').count()==1
+            page.evaluate("document.querySelector('.insights').scrollIntoView()")
+            page.wait_for_timeout(100)
+            page.screenshot(path=out/f'{width}-{mode}-insights.png')
+            if page.locator('#briefing').is_visible():
+                assert page.locator('#briefing h2').bounding_box()['y'] >= 0
+                for button in page.locator('.sentiment-asset').all():
+                    rect=button.bounding_box()
+                    assert rect['y']+rect['height']<=height,rect
+                page.locator('.brief-more summary').click()
+                assert page.locator('#briefing-meta').is_visible()
+                page.locator('.brief-more summary').click()
             for section in ['briefing','sentiment']:
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
@@ -58,6 +71,10 @@ with sync_playwright() as pw:
                 assert not page.locator('.components:visible').count()
                 assert action.evaluate('el=>document.activeElement===el')
             page.evaluate('scrollTo(0,0)')
+        for region in ['美国','中国']:
+            page.locator(f'#macro .regions button[value="{region}"]').click()
+            assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
+        assert not page.locator('#news .range').is_visible()
         ends=page.locator('#predictions time').evaluate_all('els=>els.map(el=>el.dateTime)')
         assert ends==sorted(ends)
         assert page.locator('#alerts').bounding_box()['width'] >= page.locator('main').bounding_box()['width']*.85
@@ -144,7 +161,8 @@ with sync_playwright() as pw:
                 L('#stocks input[data-key="'+k+'"]').click()
             page.wait_for_selector('#stocks.solo .headline')
             for v in ['90','30','7']:
-                L('#stocks .range').select_option(v)
+                L(f'#stocks .periods button[value="{v}"]').click()
+                assert L('#stocks .periods [aria-pressed=true]').get_attribute('value')==v
             assert L('#stocks .range').input_value()=='7'
             assert L('#stocks input:checked').count()==1
             L('#stocks input[data-key=DOW]').click()
