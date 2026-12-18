@@ -87,6 +87,44 @@ function formatMacroChange(row) {
   const unit = row.changeUnit ? ' ' + row.changeUnit : ''
   return `<b class="${cls}">${x>0?'+':''}${x.toFixed(digits)}${unit}</b>`
 }
+function sentimentColor(score) {
+  if (score < 25) return 'var(--down)'
+  if (score < 45) return '#e07b24'
+  if (score <= 55) return 'var(--secondary)'
+  if (score <= 75) return '#2ca25f'
+  return 'var(--up)'
+}
+function sentimentGauge(score, label) {
+  const cx = 130, cy = 122, r = 94
+  const pt = pct => {
+    const rad = Math.PI * (1 - pct / 100)
+    return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)]
+  }
+  const segs = [
+    [0, 24.2, '#c62931'],
+    [25.8, 44.2, '#e07b24'],
+    [45.8, 54.2, '#8e8e93'],
+    [55.8, 74.2, '#2ca25f'],
+    [75.8, 100, '#147944'],
+  ]
+  const arcs = segs.map(([a, b, col]) => {
+    const [x1, y1] = pt(a), [x2, y2] = pt(b)
+    return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="butt"/>`
+  }).join('')
+  const rad = Math.PI * (1 - Math.max(0, Math.min(100, score)) / 100)
+  const nx = cx + (r - 18) * Math.cos(rad)
+  const ny = cy - (r - 18) * Math.sin(rad)
+  const col = sentimentColor(score)
+  return `<svg class="gauge" viewBox="0 0 260 144" role="img" aria-label="${escapeText(label)} ${score.toFixed(1)} 分">
+    ${arcs}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="5.5" fill="currentColor"/>
+    <text x="26" y="139" class="gauge-end">0</text>
+    <text x="234" y="139" class="gauge-end">100</text>
+    <text x="${cx}" y="96" class="gauge-score" fill="${col}">${score.toFixed(1)}</text>
+    <text x="${cx}" y="114" class="gauge-label" fill="${col}">${escapeText(label)}</text>
+  </svg>`
+}
 
 function renderMarkets(rows) {
   for (const [id,items] of Object.entries(groups)) {
@@ -219,6 +257,43 @@ function render(data) {
   }
   renderMacroTable('MACRO_CN', macroCnOrder)
   renderMacroTable('MACRO_US', macroUsOrder)
+  const sentHost = $('#SENTIMENT')
+  const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn]]
+    .filter(([, item]) => item && Number.isFinite(item.score) && item.ratingLabel)
+  if (!sentCards.length) {
+    sentHost.innerHTML = '<p class="news-empty">暂无可核实恐贪数据</p>'
+  } else {
+    sentHost.innerHTML = sentCards.map(([key, item]) => {
+      const comps = [
+        ['前收盘', item.previousClose],
+        ['1 周前', item.previous1Week],
+        ['1 月前', item.previous1Month],
+        ['1 年前', item.previous1Year],
+      ].map(([lbl, val]) => {
+        const txt = Number.isFinite(val) ? val.toFixed(1) : '—'
+        const diff = Number.isFinite(val) ? item.score - val : null
+        const delta = diff !== null ? `<small class="${diff>0?'up':diff<0?'down':''}">${diff>0?'+':''}${diff.toFixed(1)}</small>` : ''
+        return `<div><span>${lbl}</span><b>${txt}</b>${delta}</div>`
+      }).join('')
+      const stamp = item.quoteTime || item.date || ''
+      const stale = item.status === 'fallback' ? ' · 上期' : ''
+      const detailBtn = Array.isArray(item.components) && item.components.length
+        ? `<button class="asset sentiment-asset" data-sentiment-key="${key}">查看分项构成 (${item.components.length})</button>`
+        : ''
+      return `<div class="sentiment-card">
+        <div class="sentiment-head">
+          <h3>${escapeText(item.name)}</h3>
+          <span class="badge" style="color:${sentimentColor(item.score)}">${escapeText(item.ratingLabel)}</span>
+        </div>
+        ${sentimentGauge(item.score, item.ratingLabel)}
+        <div class="sentiment-hist">${comps}</div>
+        <div class="sentiment-foot">
+          <small>${escapeText(item.source || '')} · ${escapeText(stamp)}${stale}</small>
+          ${detailBtn}
+        </div>
+      </div>`
+    }).join('')
+  }
   const alert = data?.alerts
   const fresh = now-Date.parse(data?.updated)<86400000 && rows.DCOILWTICO?.status==='ok' && rows.DCOILBRENTEU?.status==='ok'
   $('#signal').textContent = fresh && ({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[alert?.oil] || '待核实'
@@ -412,6 +487,33 @@ window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>{ $('#status').textContent='离线 · 已缓存' })
 
 document.addEventListener('click',event=>{
+  const sentKey=event.target.closest('.sentiment-asset')?.dataset.sentimentKey
+  if (sentKey) {
+    const s=snapshot?.sentiment?.[sentKey]
+    if(!s) return
+    const panel=$('#detail')
+    const comps = (s.components || []).map(c=>{
+      const col = sentimentColor(c.score)
+      return `<article class="comp-row">
+        <div class="comp-head"><span>${escapeText(c.name)}</span><b style="color:${col}">${c.score.toFixed(1)} · ${escapeText(c.ratingLabel || '')}</b></div>
+        <div class="comp-bar"><i style="width:${Math.max(0,Math.min(100,c.score))}%;background:${col}"></i></div>
+      </article>`
+    }).join('')
+    panel.innerHTML='<h2></h2><p></p>'+comps
+    panel.querySelector('h2').textContent=s.name+' · '+s.score.toFixed(1)+'（'+s.ratingLabel+'）'
+    panel.querySelector('p').textContent=(s.methodology || s.source)+' · 观测 '+(s.quoteTime || s.date)+(s.status==='fallback'?' · 上期':'')+'。'
+    if (s.sourceUrl && s.sourceUrl.startsWith('https://')) {
+      const link=document.createElement('a')
+      link.href=s.sourceUrl
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      link.textContent='查看数据源 ↗'
+      link.className='source-link'
+      panel.querySelector('p').append(' ', link)
+    }
+    $('dialog').showModal()
+    return
+  }
   const macroKey=event.target.closest('.macro-asset')?.dataset.macroId
   if (macroKey) {
     const m=snapshot?.macro?.[macroKey]

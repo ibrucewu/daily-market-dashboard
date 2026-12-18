@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=33">
-  <script defer src="app.js?v=35"></script>
+  <link rel="stylesheet" href="style.css?v=34">
+  <script defer src="app.js?v=36"></script>
 </head>
 <body id="top">
   <header>
@@ -44,6 +44,11 @@
       <small id="briefing-meta"></small>
     </section>
     <div id="report">
+      <section id="sentiment" data-nav="恐贪">
+        <h2>市场恐贪指标</h2>
+        <small>美股采用 CNN Fear &amp; Greed 官方 7 因子指数 · A 股采用公开行情 5 因子透明合成模型（0 极度恐惧 — 100 极度贪婪）</small>
+        <div id="SENTIMENT" class="sentiment-grid"></div>
+      </section>
       <section id="us" data-nav="美股">
         <h2>美国股市</h2>
         <small>免 Key 公开行情 · Yahoo Finance（美东日度收盘）</small>

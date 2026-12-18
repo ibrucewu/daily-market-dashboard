@@ -112,6 +112,7 @@ def build_context(data):
             oil_alert = None
     predictions = data.get('predictions') or []
     news = data.get('news') or []
+    sentiment = data.get('sentiment') or {}
 
     context = dict(
         rates_fx_oil=_pick_daily(rows, (
@@ -127,6 +128,12 @@ def build_context(data):
             change24h=crypto_global.get('marketCapChange24h'),
             btcDominance=crypto_global.get('btcDominance'),
         ) if isinstance(crypto_global, dict) else None,
+        sentiment={
+            k: dict(name=v['name'], score=v['score'], rating=v['ratingLabel'],
+                    previousClose=v.get('previousClose'), date=v.get('quoteTime') or v.get('date'))
+            for k, v in sentiment.items()
+            if isinstance(v, dict) and v.get('score') is not None
+        } if isinstance(sentiment, dict) else {},
         macro={
             k: dict(name=v['name'], period=v.get('period'), value=v['value'],
                     unit=v.get('unit'), change=v.get('change'), detail=v.get('detail'))
