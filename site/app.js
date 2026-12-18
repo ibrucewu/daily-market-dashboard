@@ -241,6 +241,28 @@ function render(data) {
   }
   const calendar = (data?.calendar ?? []).filter(e=>e?.title && Date.parse(e.start)>now)
   drawTable($('#releases'),['经济指标','公布时间（北京）'],calendar.map(e=>[escapeText(e.title),time(e.start)]))
+  const b = data?.briefing
+  const bValid = b && b.headline && b.summary && Array.isArray(b.highlights) && b.highlights.length
+    && Number.isFinite(Date.parse(b.generatedAt)) && now - Date.parse(b.generatedAt) < 25 * 3600 * 1000
+  $('#briefing').hidden = !bValid
+  if (bValid) {
+    const sent = $('#briefing-sentiment')
+    sent.textContent = b.sentiment || ''
+    sent.hidden = !b.sentiment
+    sent.className = 'badge' + (/回暖/.test(b.sentiment) ? ' badge-up' : /避险|通胀/.test(b.sentiment) ? ' badge-down' : '')
+    $('#briefing-headline').textContent = b.headline
+    $('#briefing-summary').textContent = b.summary
+    $('#briefing-highlights').innerHTML = b.highlights.map(h=>
+      `<div class="briefing-card"><strong>${escapeText(h.topic || '')}</strong><p>${escapeText(h.text || '')}</p></div>`
+    ).join('')
+    const wp = (b.watchpoints || []).filter(Boolean)
+    $('#briefing-watch').innerHTML = wp.length
+      ? '<h4>近期关注焦点</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
+      : ''
+    const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
+    const who = (b.providerName || b.provider || 'AI') + (b.model ? ' (' + b.model + ')' : '')
+    $('#briefing-meta').textContent = `由 ${who} 生成 · 更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
+  }
   const newsItems = (data?.news ?? []).filter(n=>n && n.title && n.url && n.url.startsWith('https://') && Number.isFinite(Date.parse(n.published)))
   const newsFilterHost = $('#news-filters')
   const newsListHost = $('#news-list')

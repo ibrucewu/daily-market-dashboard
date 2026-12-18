@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=32">
-  <script defer src="app.js?v=34"></script>
+  <link rel="stylesheet" href="style.css?v=33">
+  <script defer src="app.js?v=35"></script>
 </head>
 <body id="top">
   <header>
@@ -31,6 +31,17 @@
       </div>
       <p id="caption"></p>
       <div id="bars" aria-live="polite"></div>
+    </section>
+    <section id="briefing" data-nav="AI研判" hidden>
+      <div class="controls">
+        <h2>AI 市场研判</h2>
+        <span id="briefing-sentiment" class="badge"></span>
+      </div>
+      <h3 id="briefing-headline"></h3>
+      <p id="briefing-summary"></p>
+      <div id="briefing-highlights" class="briefing-grid"></div>
+      <div id="briefing-watch"></div>
+      <small id="briefing-meta"></small>
     </section>
     <div id="report">
       <section id="us" data-nav="美股">

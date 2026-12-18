@@ -20,6 +20,12 @@ jobs:
       - run: python3 build.py
         env:
           PREVIOUS_SNAPSHOT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/snapshot.json
+          AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'deepseek' }}
+          AI_MODEL: ${{ vars.AI_MODEL || 'deepseek-chat' }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_REFRESH_HOURS: ${{ vars.AI_REFRESH_HOURS || '3' }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY || secrets.DEEPSEEK_API_KEY }}
       - if: github.event_name == 'pull_request'
         run: |
           python3 - <<'PY'
