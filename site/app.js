@@ -118,7 +118,9 @@ function sentimentGauge(score, label) {
   </svg>`
 }
 
+let curveRows
 function renderMarkets(rows) {
+  curveRows=rows
   const yieldBox = document.querySelector('#yield')
   yieldBox.parentElement.hidden = !rows.DGS10
   if (rows.DGS10) yieldBox.textContent = rows.DGS10.value.toFixed(2)+'%'
@@ -146,13 +148,17 @@ function renderMarkets(rows) {
   const yields = terms.map(([id])=>rows[id].value)
   const min = Math.min(...yields)
   const range = Math.max(...yields)-min || 1
-  const points = yields.map((v,i)=>[34+i*80,150-112*(v-min)/range])
-  curve.innerHTML = `<svg viewBox="0 0 628 196" role="img" aria-label="美国国债收益率，各期限等距排列">
+  const width = Math.max(288,curve.clientWidth)
+  const compact=width<460
+  const inset=compact?20:34
+  const spacing=(width-2*inset)/(yields.length-1)
+  const points = yields.map((v,i)=>[inset+i*spacing,150-112*(v-min)/range])
+  curve.innerHTML = `<svg viewBox="0 0 ${width} 196" role="img" aria-label="美国国债收益率，各期限等距排列">
     <polyline fill="none" stroke="currentColor" stroke-width="2" points="${points.join(' ')}"/>
-    ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4"/>
-      <text x="${x}" y="${y-12}">${yields[i].toFixed(2)}%</text>
-      <text x="${x}" y="184">${terms[i][1]}</text>`).join('')}</svg>`
-  curve.prepend('美债收益率 · '+rows.DGS10.date+' · 各期限等距排列')
+    ${points.map(([x,y],i)=>`<g><rect x="${x-spacing/2}" width="${spacing}" height="196" fill="transparent"/><circle cx="${x}" cy="${y}" r="4"/>
+      <text x="${x}" y="${compact?16:y-12}">${yields[i].toFixed(2)}${compact?"":"%"}</text>
+      <text x="${x}" y="184">${terms[i][1]}</text></g>`).join('')}</svg>`
+  curve.prepend('美债收益率（%） · '+rows.DGS10.date+' · 各期限等距排列')
 }
 const $ = selector => document.querySelector(selector)
 const escapeText = text => {
@@ -167,7 +173,13 @@ document.addEventListener('click',event=>{
   if (sentKey) {
     const s=snapshot?.sentiment?.[sentKey]
     if(!s) return
-    const panel=$('#detail')
+    const button=event.target.closest('.sentiment-asset')
+    const panel=document.getElementById(button.getAttribute('aria-controls'))
+    const opened=panel.hidden
+    panel.hidden=!opened
+    button.setAttribute('aria-expanded', String(opened))
+    button.firstChild.textContent=opened?'收起分项 ':'查看分项构成 '
+    if(!opened || panel.childElementCount)return
     const comps = (s.components || []).map(c=>{
       const col = sentimentColor(c.score)
       return `<article class="comp-row">
@@ -187,7 +199,6 @@ document.addEventListener('click',event=>{
       link.className='source-link'
       panel.querySelector('p').append(' ', link)
     }
-    $('dialog').showModal()
     return
   }
   const macroKey=event.target.closest('.macro-asset')?.dataset.macroId

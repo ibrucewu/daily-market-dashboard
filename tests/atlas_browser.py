@@ -43,9 +43,32 @@ with sync_playwright() as pw:
                 assert action.bounding_box()['height'] >= (44 if width < 600 else 36)
                 action.focus()
                 action.press('Enter')
-                assert page.locator('dialog[open] .comp-row').count() == int(action.locator('span').inner_text())
-                page.keyboard.press('Escape')
+                assert page.locator('.components:visible .comp-row').count() == int(action.locator('span').inner_text())
+                if width==390 and mode=='light':
+                    page.locator('#sentiment').screenshot(style='header{position:static!important}', path=out/'390-components.png')
+                action.press('Enter')
+                assert not page.locator('.components:visible').count()
                 assert action.evaluate('el=>document.activeElement===el')
+            page.evaluate('scrollTo(0,0)')
+        ends=page.locator('#predictions time').evaluate_all('els=>els.map(el=>el.dateTime)')
+        assert ends==sorted(ends)
+        assert page.locator('#alerts').bounding_box()['width'] >= page.locator('main').bounding_box()['width']*.85
+        if width in (1440,390):
+            for section in ['predictions','rates','alerts','macro']:
+                panel=page.locator('#'+section)
+                if panel.is_visible():
+                    canvas=panel.locator('canvas').first
+                    if canvas.is_visible():
+                        canvas.hover()
+                        assert panel.locator('output').first.is_visible()
+                    panel.screenshot(style='header{position:static!important}',path=out/f'{width}-{section}.png')
+            page.locator('#settings').click()
+            page.locator('#clickTone').uncheck()
+            page.locator('#snapPages').uncheck()
+            assert page.evaluate("getComputedStyle(document.documentElement).scrollSnapType==='none'")
+            page.locator('#snapPages').check()
+            page.locator('#clickTone').check()
+            page.locator('#settings').click()
             page.evaluate('scrollTo(0,0)')
         print('Checking data',width,flush=True)
         keys = page.evaluate('Object.keys(snapshot.quotes).sort()')

@@ -31,6 +31,7 @@ document.addEventListener('click',e=>{
   all('#pins details[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})
   const b=e.target.closest('button[data-mode]')
   if(b){theme(b.dataset.mode);save('atlas-theme',b.dataset.mode)}
+  if(e.target.closest('#themes label'))return
   $('#themes').hidden=!e.target.closest('#settings')||!$('#themes').hidden
   $('#settings').setAttribute('aria-expanded',!$('#themes').hidden)
 })
@@ -143,17 +144,19 @@ function plot(host,lines,unit,mode='line'){
   if(mode==='bar'||mode==='spread')values.push(0)
   const low=Math.min(...values),high=Math.max(...values)
   const pad=(high-low)*.1||.01
-  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="2.5" stroke-dasharray="${dash[i].join(' ')}"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}">×</button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><output hidden></output>`
+  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="2.5" stroke-dasharray="${dash[i].join(' ')}"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><output hidden></output>`
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
-  function draw(){
+  function draw(hover=-1){
     const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio
     if(!w)return
     c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr)
     const left=low>1000?64:49
     const colors=palette()
-    const x=i=>left+(w-left-13)*(dates.length===1?.5:i/(dates.length-1))
+    const bar=mode==='bar'
+    const step=(w-left-13)/Math.max(1,dates.length-(bar?0:1))
+    const x=i=>left+step*(bar?i+.5:dates.length===1?.5:i)
     const y=v=>12+(h-42)*(high+pad-v)/(high-low+2*pad)
     const style=getComputedStyle(host)
     ctx.font='11px system-ui';ctx.fillStyle=style.getPropertyValue('--muted')
@@ -171,13 +174,27 @@ function plot(host,lines,unit,mode='line'){
       const j=Math.round(i*(dates.length-1)/Math.max(1,ticks-1))
       ctx.fillText(dates[j].slice(-5),Math.min(w-20,x(j)),h-5)
     }
+    if(hover>=0){
+      ctx.fillStyle=style.getPropertyValue('--accent')
+      ctx.globalAlpha=.11
+      const band=Math.min(70,Math.max(12,step))
+      ctx.fillRect(x(hover)-band/2,0,band,h-25)
+      ctx.globalAlpha=.65
+      ctx.fillRect(x(hover),0,1,h-25)
+      ctx.globalAlpha=1
+    }
     lines.forEach(({points},i)=>{
       ctx.setLineDash(dash[i]);ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=host.active&&host.active===lines[i].key?3.6:2;ctx.lineJoin='round'
       ctx.beginPath()
       let prev=-2
       points.forEach(([d,v],j)=>{
         const idx=xIndex.get(d),a=x(idx),b=y(v)
-        if(mode==='bar'){ctx.fillRect(a-3,y(0),6,b-y(0));return}
+        if(bar){
+          const width=Math.min(42,step*.55)
+          ctx.fillStyle=idx===hover?style.getPropertyValue('--accent'):colors[i]
+          ctx.fillRect(a-width/2,y(0),width,b-y(0))
+          return
+        }
         const gap=idx!==prev+1||Date.parse(d)-Date.parse(points[j-1]?.[0])>5*day
         if(gap)ctx.moveTo(a,b)
         else ctx.lineTo(a,b)
@@ -189,13 +206,22 @@ function plot(host,lines,unit,mode='line'){
         ctx.lineTo(x(dates.length-1),h-30);ctx.lineTo(left,h-30);ctx.globalAlpha=.1;ctx.fill();ctx.globalAlpha=1
       }
     })
+    if(!bar && hover>=0)lines.forEach(({points},i)=>{
+      const point=points.find(([d])=>d===dates[hover])
+      if(!point)return
+      ctx.setLineDash([]);ctx.beginPath()
+      ctx.arc(x(hover),y(point[1]),5,0,Math.PI*2)
+      ctx.fillStyle=colors[i];ctx.fill()
+      ctx.strokeStyle=style.getPropertyValue('--paper');ctx.stroke()
+    })
     c.onpointerdown=c.onpointermove=e=>{
-      const d=dates[Math.max(0,Math.min(dates.length-1,Math.round((e.offsetX-left)/(w-left-13)*(dates.length-1))))]
+      const d=dates[Math.max(0,Math.min(dates.length-1,Math.round((e.offsetX-left)/step-(bar ? .5 : 0))))]
+      draw(xIndex.get(d))
       tip.hidden=false
       tip.textContent=d+'\n'+lines.map(l=>l.name+' '+number(l.points.find(p=>p[0]===d)?.[1],l.key?.startsWith('DEX')?4:2)+' '+unit).join('\n')
       tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,e.offsetX+10))+'px'
     }
-    c.onpointerleave=()=>tip.hidden=true
+    c.onpointerleave=c.onpointercancel=()=>{tip.hidden=true;draw()}
   }
   host.redraw=draw;draw()
 }
@@ -270,8 +296,8 @@ function table(p,labels,entries){
     const dir=b.dataset.dir==='1'?-1:1
     b.dataset.dir=dir
     const rows=all('tbody tr',box)
-    const get=r=>r.cells[i].textContent.replaceAll(',','')
-    rows.sort((a,b)=>dir*(i&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
+    const get=r=>r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
+    rows.sort((a,b)=>dir*(i&&!a.cells[i].querySelector('time')&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
     box.querySelector('tbody').append(...rows)
   })
 }
@@ -355,7 +381,7 @@ function other(p){
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
     p.range.hidden=!!p.linked
     p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
-    if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部 ×</button>'
+    if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const min=p.linked?-Infinity:Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)
     const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
     const bins=Array(24).fill(0)
@@ -374,8 +400,16 @@ function other(p){
   }
   if(id==='predictions'){
     const items=(snapshot.predictions||[]).filter(e=>Date.parse(e.end)>Date.now()&&Date.now()-Date.parse(e.fetched)<21600000&&Number.isFinite(e.probability)&&/^[\w-]+$/.test(e.slug)&&beijing(e.fetched)===end.value)
-    p.coverage.textContent='仅有最近 6 小时内的有效快照 · 无历史概率'
-    table(p,['合约事件','发生概率','24 小时变化','截止（北京）'],items.map(e=>[e.slug,`<a href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,`<meter min="0" max="1" value="${e.probability}"></meter> ${number(e.probability*100,1)}%`,change(Number.isFinite(e.change)?e.change*100:null,'probability'),time(e.end)]))
+    items.sort((a,b)=>Date.parse(a.end)-Date.parse(b.end))
+    p.coverage.textContent='按合约截止时间从近到远排列 · 北京时间 · 最近 6 小时内的快照'
+    table(p,['合约事件','发生概率','截止时间','24 小时变化'],items.map(e=>{
+      const close=new Date(Date.parse(e.end)+8*3600000).toISOString().slice(0,16).replace('T',' ')
+      const pct=number(e.probability*100,1)+'%'
+      return [e.slug,`<a href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,
+        `<span class="chance"><meter min="0" max="1" value="${e.probability}"></meter>${pct}</span>`,
+        `<time datetime="${new Date(e.end).toISOString()}">${close}</time>`,
+        change(Number.isFinite(e.change)?e.change*100:null,'probability')]
+    }))
   }
   if(id==='macro'){
     const rows=(p.category.value==='中国'?macroCnOrder:macroUsOrder).map(k=>snapshot.macro?.[k]).filter(Boolean)
@@ -544,7 +578,7 @@ function render(data){
       const stamp = item.quoteTime || item.date || ''
       const stale = item.status === 'fallback' ? ' · 上期' : ''
       const detailBtn = Array.isArray(item.components) && item.components.length
-        ? `<button class="sentiment-asset" aria-haspopup="dialog" aria-label="${esc(item.name)}，查看分项构成，共 ${item.components.length} 项" data-sentiment-key="${key}">查看分项构成 <span>${item.components.length}</span></button>`
+        ? `<button class="sentiment-asset" aria-expanded="false" aria-controls="components-${key}" data-sentiment-key="${key}">查看分项构成 <span>${item.components.length}</span></button>`
         : ''
       return `<div class="sentiment-card">
         <div class="sentiment-head">
@@ -556,7 +590,7 @@ function render(data){
         <div class="sentiment-foot">
           <small>${esc(item.source || '')} · ${esc(stamp)}${stale}</small>
           ${detailBtn}
-        </div>
+        </div><div class="components" id="components-${key}" hidden></div>
       </div>`
     }).join('')
   }
@@ -599,3 +633,40 @@ window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
 new MutationObserver(()=>all('.plot').forEach(el=>el.redraw?.())).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
 matchMedia('(prefers-color-scheme: dark)').onchange=()=>all('.plot').forEach(el=>el.redraw?.())
+
+// User preferences remain local. Audio starts only on an explicit interaction.
+const toneSwitch=$('#clickTone'), snapSwitch=$('#snapPages')
+toneSwitch.checked=read('atlas-tone',true)
+snapSwitch.checked=read('atlas-snap',true)
+function syncSnap(){
+  document.documentElement.classList.toggle('snap-pages',snapSwitch.checked)
+}
+syncSnap()
+snapSwitch.onchange=()=>{syncSnap();save('atlas-snap',snapSwitch.checked)}
+toneSwitch.onchange=()=>save('atlas-tone',toneSwitch.checked)
+let clickAudio
+document.addEventListener('click',e=>{
+  if(!e.isTrusted||!toneSwitch.checked||!window.AudioContext||
+    !e.target.closest('button:not(:disabled),nav a,summary,#clickTone'))return
+  try{
+    clickAudio??=new AudioContext()
+    const audio=clickAudio, t=audio.currentTime
+    if(audio.state==='suspended')audio.resume().catch(()=>{})
+    const osc=audio.createOscillator(), gain=audio.createGain()
+    osc.frequency.setValueAtTime(760,t)
+    osc.frequency.exponentialRampToValueAtTime(420,t+.04)
+    gain.gain.setValueAtTime(0,t)
+    gain.gain.linearRampToValueAtTime(.038,t+.004)
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.055)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(t);osc.stop(t+.06)
+  }catch{/* Sound is optional. */}
+},true)
+let curveWidth=0
+new ResizeObserver(([entry])=>{
+  const width=entry.target.clientWidth
+  if(width && width!==curveWidth && curveRows){
+    curveWidth=width
+    renderMarkets(curveRows)
+  }
+}).observe($('#curve'))
