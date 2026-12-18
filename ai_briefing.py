@@ -1,4 +1,4 @@
-"""Key-gated, OpenAI-compatible AI market briefing generator (default: DeepSeek deepseek-chat)."""
+"""Key-gated, OpenAI-compatible AI market briefing & per-module summary generator (default: DeepSeek)."""
 from datetime import datetime, timedelta
 import hashlib
 import json
@@ -14,6 +14,11 @@ PROVIDERS = {
     'openrouter': ('https://openrouter.ai/api/v1', 'deepseek/deepseek-chat', 'OpenRouter'),
 }
 
+MODULE_IDS = (
+    'stocks', 'news', 'calendar', 'chart', 'crypto',
+    'oil', 'fx', 'rates', 'macro', 'alerts', 'predictions',
+)
+
 DEFAULT_REFRESH_HOURS = 3.0
 MAX_FALLBACK_AGE = timedelta(hours=24)
 MAJOR_MOVE_THRESHOLD = 2.0
@@ -21,12 +26,13 @@ DISCLAIMER = 'AI 基于当期快照数据自动生成，仅供参考，不构成
 
 SYSTEM_PROMPT = (
     '你是一位严谨、客观的全球金融市场中文日报分析师。'
-    '请仅依据用户提供的 JSON 市场快照，输出一份简洁、高信息密度的跨资产中文解读。\n'
+    '请仅依据用户提供的 JSON 市场快照，一次性输出全市场研判及各细分模块的中文总结。\n'
     '硬性规则：\n'
-    '1. 严禁编造任何输入中未提供的价格、涨跌幅、日期、政策或新闻。\n'
+    '1. 严禁编造任何输入中未提供的价格、涨跌幅、日期、政策、日程或新闻。\n'
     '2. 明确区分"盘中最新"与"滞后/周度/月度"数据（例如 FRED 外汇按周发布、宏观为月/季度数据），切勿把滞后数据表述成今日盘中异动。\n'
-    '3. 禁止给出买卖建议、点位预测或个股推荐。\n'
-    '4. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段如下：\n'
+    '3. 若某模块输入数据为空（如 calendar 无待公布事件），必须如实说明"当前快照暂无相关数据"，不得臆测。\n'
+    '4. 禁止给出买卖建议、点位预测或个股推荐。\n'
+    '5. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段结构如下：\n'
     '{\n'
     '  "headline": "一句话概括当前全球市场主线（15-36字）",\n'
     '  "sentiment": "风险偏好回暖 | 避险情绪升温 | 通胀担忧抬头 | 震荡分化 | 观望等待（五选一）",\n'
@@ -36,9 +42,22 @@ SYSTEM_PROMPT = (
     '  ],\n'
     '  "watchpoints": [\n'
     '    "25-60字短期关注焦点或风险事件（结合快讯、预警或利率预期）"\n'
-    '  ]\n'
+    '  ],\n'
+    '  "modules": {\n'
+    '    "stocks": "全球股市（美股与中日韩指数联动、强弱分化及恐贪情绪，50-110字）",\n'
+    '    "news": "新闻快讯核心主线与重点央行/宏观动态提炼（50-110字）",\n'
+    '    "calendar": "未来财经日历重点事件概览；若输入 calendar 为空请如实说明（30-90字）",\n'
+    '    "chart": "多周期涨跌结构（日变动/本周/年内 YTD 的跨资产趋势对比，50-100字）",\n'
+    '    "crypto": "加密货币现货表现、总市值与 BTC/ETH 市占率格局（50-100字）",\n'
+    '    "oil": "贵金属（金银现货/期货）与原油（WTI/布伦特）走势及分化（50-110字）",\n'
+    '    "fx": "美元与主要货币汇率动向（注明 FRED 周度参考口径，45-100字）",\n'
+    '    "rates": "美债各期限收益率、10Y-2Y 利差及美联储政策利率信号（50-110字）",\n'
+    '    "macro": "中美最新宏观通胀、增长、就业与货币信贷对比（注明统计期，55-115字）",\n'
+    '    "alerts": "原油持续回撤监测状态及美联储/央行政策预警核验现状（45-100字）",\n'
+    '    "predictions": "Polymarket 利率决议概率分布与 24 小时预期变化（45-100字）"\n'
+    '  }\n'
     '}\n'
-    '其中 highlights 输出 3-4 条，watchpoints 输出 2-3 条。'
+    '其中 highlights 输出 3-4 条，watchpoints 输出 2-3 条，modules 必须完整包含全部 11 个键。'
 )
 
 FENCE_RE = re.compile(r'^```(?:json)?\s*|\s*```$', re.I)
@@ -112,21 +131,23 @@ def build_context(data):
             oil_alert = None
     predictions = data.get('predictions') or []
     news = data.get('news') or []
+    calendar = data.get('calendar') or []
     sentiment = data.get('sentiment') or {}
 
     context = dict(
         rates_fx_oil=_pick_daily(rows, (
-            'DGS10', 'DGS2', 'DFF', 'DFEDTARL', 'DFEDTARU',
-            'DEXCHUS', 'DEXJPUS', 'DEXUSEU', 'DCOILWTICO', 'DCOILBRENTEU',
+            'DGS10', 'DGS2', 'DGS30', 'DFF', 'DFEDTARL', 'DFEDTARU',
+            'DEXCHUS', 'DEXJPUS', 'DEXUSEU', 'DEXUSUK', 'DCOILWTICO', 'DCOILBRENTEU',
         )),
         us=_pick_daily(us, ('SP500', 'NASDAQ100', 'DOW', 'SOX', 'VIX')),
         asia=_pick_daily(asia, ('SHANGHAI', 'CHINEXT', 'CSI300', 'HSI', 'NIKKEI', 'KOSPI')),
-        commodities=_pick_daily(commodities, ('XAUUSD', 'XAGUSD', 'WTI_FUT', 'BRENT_FUT')),
-        crypto=_pick_daily(crypto_rows, ('BTC', 'ETH', 'SOL')),
+        commodities=_pick_daily(commodities, ('XAUUSD', 'XAGUSD', 'GOLD_FUT', 'WTI_FUT', 'BRENT_FUT')),
+        crypto=_pick_daily(crypto_rows, ('BTC', 'ETH', 'SOL', 'BNB')),
         crypto_global=dict(
             marketCapUsd=crypto_global.get('marketCapUsd'),
             change24h=crypto_global.get('marketCapChange24h'),
             btcDominance=crypto_global.get('btcDominance'),
+            ethDominance=crypto_global.get('ethDominance'),
         ) if isinstance(crypto_global, dict) else None,
         sentiment={
             k: dict(name=v['name'], score=v['score'], rating=v['ratingLabel'],
@@ -141,10 +162,15 @@ def build_context(data):
             if isinstance(v, dict) and v.get('value') is not None
         },
         oil_alert=oil_alert,
+        calendar=[
+            dict(title=c['title'], start=c['start'])
+            for c in calendar[:5]
+            if isinstance(c, dict) and c.get('title') and c.get('start')
+        ],
         predictions=[
             dict(question=p['question'], probability=round(p['probability'] * 100, 1),
                  change_pp=round(p['change'] * 100, 1) if p.get('change') is not None else None)
-            for p in predictions[:3]
+            for p in predictions[:4]
             if isinstance(p, dict) and p.get('question') and p.get('probability') is not None
         ],
         news=[
@@ -218,12 +244,22 @@ def validate(item, now):
         isinstance(w, str) and w.strip() for w in watchpoints
     )):
         raise ValueError('Invalid watchpoints')
+    modules = item.get('modules')
+    if modules is not None:
+        if not isinstance(modules, dict) or not all(
+            k in MODULE_IDS and isinstance(v, str) and v.strip()
+            for k, v in modules.items()
+        ):
+            raise ValueError('Invalid modules map')
     return item
 
 
 def should_refresh(old, input_hash, signals, now, refresh_hours):
     if old is None:
         return True, 'initial'
+    old_modules = old.get('modules')
+    if not isinstance(old_modules, dict) or not set(MODULE_IDS).issubset(old_modules):
+        return True, 'modules_backfill'
     if old.get('inputHash') == input_hash:
         return False, 'unchanged'
     generated = datetime.fromisoformat(old['generatedAt'])
@@ -251,7 +287,7 @@ def default_chat_request(url, api_key, payload):
         },
         method='POST',
     )
-    with urlopen(req, timeout=45) as response:
+    with urlopen(req, timeout=60) as response:
         return response.read().decode('utf-8-sig')
 
 
@@ -277,17 +313,24 @@ def parse_ai_response(raw):
         for w in (parsed.get('watchpoints') or [])
         if isinstance(w, str) and w.strip()
     ][:4]
+    raw_modules = parsed.get('modules') if isinstance(parsed.get('modules'), dict) else {}
+    modules = {
+        k: str(raw_modules[k]).strip()[:260]
+        for k in MODULE_IDS
+        if isinstance(raw_modules.get(k), str) and raw_modules[k].strip()
+    }
     return dict(
         headline=str(parsed.get('headline') or '').strip()[:80],
         sentiment=str(parsed.get('sentiment') or '').strip()[:20],
         summary=str(parsed.get('summary') or '').strip()[:400],
         highlights=highlights,
         watchpoints=watchpoints,
+        modules=modules,
     )
 
 
 def load_briefing(data, now, previous=None, env=None, requester=None):
-    """Generate or reuse structured AI market briefing with cooldown and safe fallback."""
+    """Generate or reuse structured AI market briefing + per-module summaries with 3h cooldown."""
     cfg = resolve_config(env)
     try:
         old = validate(previous, now)
@@ -307,13 +350,13 @@ def load_briefing(data, now, previous=None, env=None, requester=None):
     endpoint = cfg['baseUrl'] + '/chat/completions'
     user_prompt = (
         f'当前北京时间：{now.strftime("%Y-%m-%d %H:%M")}\n'
-        f'以下是已核实的市场快照 JSON，请按要求输出严格 JSON 解读：\n'
+        f'以下是已核实的市场快照 JSON，请按要求输出严格 JSON（包含全市场研判及全部 11 个 modules 分模块总结）：\n'
         f'{json.dumps(context, ensure_ascii=False, separators=(",", ":"))}'
     )
     payload = dict(
         model=cfg['model'],
         temperature=0.3,
-        max_tokens=900,
+        max_tokens=2400,
         response_format=dict(type='json_object'),
         messages=[
             dict(role='system', content=SYSTEM_PROMPT),
