@@ -42,7 +42,7 @@ main.paired:not(:has(#news.concealed,#calendar.concealed,#stocks.concealed)) #st
 .paired #news{padding:0;border:0}
 .paired #stocks:after{content:'';position:absolute;right:-13px;top:0;bottom:0;border-right:1px solid var(--line)}
 #stocks{position:relative}
-.cover{height:clamp(210px,27vh,260px);display:grid;grid-template-columns:32% 68%}
+.cover{height:clamp(270px,33vh,346px);height:clamp(270px,33svh,346px);display:grid;grid-template-columns:32% 68%}
 .mast{display:flex;align-items:center;gap:20px}
 #date{font:23px/1.2 var(--serif);letter-spacing:2px;text-align:center;border-right:1px solid var(--line);padding:4px 18px 40px 0}
 #date strong{display:block;font:normal clamp(54px,5vw,84px)/1 var(--serif);letter-spacing:-3px}
@@ -53,20 +53,36 @@ h1 i{color:var(--accent);font-style:normal}
 .sub{margin-top:16px;font:600 17px var(--serif)}
 #readBrief{font:13px system-ui;margin-left:12px}
 #status{display:block;margin-top:6px}
-#map{position:relative}
+#map{position:relative;cursor:grab;touch-action:pan-y;user-select:none}
+#map.dragging{cursor:grabbing}
 .planet{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.planet:before{content:'';position:absolute;top:5%;left:23%;width:54%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 47% 19%,transparent 5%,color-mix(in srgb,var(--land) 22%,transparent) 51%,transparent 76%);box-shadow:inset 1px 3px 8px color-mix(in srgb,var(--land) 38%,transparent);border-top:1px solid var(--land)}
-.planet:after{content:'';position:absolute;top:7%;left:23%;width:54%;aspect-ratio:1;border-radius:50%;background:var(--land);mask:url(world.svg) center 9%/116% 65% no-repeat}
-.orbit{position:absolute;width:60%;left:20%;height:34%;top:37%;border-radius:50%;border:1px solid var(--accent);transform:rotate(-10deg);pointer-events:none}
-.leader{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--muted);stroke-width:.75}
-.leader path{vector-effect:non-scaling-stroke}
-.pin,.dot,#pins details{position:absolute;left:var(--x);top:var(--y);transform:translateY(-50%)}
-.pin{font-size:14px;min-height:44px;text-align:left;white-space:nowrap}
-.pin span{display:block;font-weight:600}
-.pin strong{font-weight:500;margin-right:8px}
-.dot{border:2px solid var(--bg);background:var(--ink);border-radius:50%;width:10px;height:10px}
-.rise.dot{background:var(--up)}.fall.dot{background:var(--down)}
-#pins details{top:91%;z-index:2}
+#map #globe{display:block;width:100%;height:100%}
+#pins details{position:absolute;left:var(--x);top:91%;transform:translateY(-50%);z-index:2}
+.dot{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;border:1.5px solid var(--bg);background:var(--ink);z-index:3;padding:0;transition:opacity .15s ease;overflow:visible}
+.dot:hover,.dot:focus-visible{z-index:6}
+.dot.open{background:var(--up);box-shadow:0 0 0 2px color-mix(in srgb,var(--up) 22%,transparent)}
+.dot.open:before,.dot.open:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--up);pointer-events:none;animation:market-ripple 2.4s ease-out infinite}
+.dot.open:after{animation-delay:1.2s}
+.dot.closed{background:var(--down)}
+.dot-tag{position:absolute;display:flex;flex-direction:column;gap:1px;pointer-events:auto;white-space:nowrap;line-height:1.2;text-shadow:0 0 6px var(--bg),0 0 10px var(--bg),0 1px 2px var(--bg)}
+.dot-tag em{font-style:normal;font-size:11px;font-weight:550;color:var(--ink)}
+.dot-tag b{font-size:11px;font-weight:650}
+.dot[data-pos=left] .dot-tag{right:calc(100% + 6px);top:50%;transform:translateY(-50%);text-align:right;align-items:flex-end}
+.dot[data-pos=right] .dot-tag{left:calc(100% + 6px);top:50%;transform:translateY(-50%);text-align:left;align-items:flex-start}
+.dot[data-pos=top] .dot-tag{bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);text-align:center;align-items:center}
+.dot[data-pos=bottom] .dot-tag{top:calc(100% + 5px);left:50%;transform:translateX(-50%);text-align:center;align-items:center}
+@keyframes market-ripple{0%{transform:scale(1);opacity:.78}100%{transform:scale(3.4);opacity:0}}
+.map-tip{position:absolute;z-index:12;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:162px;max-width:240px;box-shadow:0 10px 26px #120a0228;transform:translate(-50%,calc(-100% - 14px));white-space:nowrap;font-size:13px;line-height:1.45}
+.map-tip:after{content:'';position:absolute;left:var(--arrow,50%);bottom:-6px;width:10px;height:10px;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.map-tip.below{transform:translate(-50%,14px)}
+.map-tip.below:after{bottom:auto;top:-6px;border-right:0;border-bottom:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.map-tip .tip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+.map-tip .tip-head strong{font-size:14px;font-weight:650}
+.map-tip .tip-state{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px}
+.map-tip .tip-state.open{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.map-tip .tip-state.closed{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.map-tip .tip-price{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:650}
+.map-tip .tip-meta{margin-top:2px;font-size:11px;color:var(--muted)}
 .amer{left:1%}.pac{left:79%}
 #pins summary{font-size:13px;color:var(--muted);list-style:none;min-height:44px;line-height:44px}
 #pins details div{position:absolute;width:min(285px,75vw);max-height:300px;overflow:auto}
@@ -91,7 +107,7 @@ select,.tools button,.dates input,dialog form button,.again,.retry,#editing butt
 .legend span{display:inline-flex;gap:5px;align-items:center}
 .legend svg{color:var(--c)}
 .legend button{font-size:17px;color:var(--muted);width:20px}
-canvas{width:100%;height:clamp(220px,25vh,260px);display:block}
+canvas{width:100%;height:clamp(175px,19.5vh,240px);display:block}
 .solo canvas{height:clamp(260px,32vh,320px)}
 output,#toast{position:absolute;background:var(--ink);color:var(--bg);top:45px;white-space:pre-line;padding:10px;pointer-events:none;z-index:5}
 #toast{position:fixed;top:auto;bottom:25px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;z-index:40}
@@ -188,13 +204,7 @@ h1{font-size:clamp(28px,8vw,44px);letter-spacing:-.05em}
 h1 em{display:inline}
 .sub{margin:0;font-size:0}
 #status{grid-column:1/-1;font-size:12px}
-#map{height:200px}
-.planet:before,.planet:after{width:80%;left:10%}
-.orbit{width:96%;left:2%;top:48%}
-.leader,.dot,.pin{display:none}
-.pin[data-go=NASDAQ],.pin[data-go=NIKKEI]{display:block;top:46%;left:0;background:var(--bg);padding:6px;font-size:13px}
-.pin[data-go=NIKKEI]{right:0;left:auto}
-.pin strong{margin:0;font-size:16px}
+#map{height:266px}
 #pins details{top:85%;background:var(--bg);padding:0 6px}
 .pac{right:0;left:auto}
 #cards{height:auto;min-height:100px;padding:8px 0}
@@ -258,7 +268,6 @@ td button[data-single]{font-size:13px;text-align:left}
 .pin{line-height:1.25}
 }
 @media(max-width:767px){
-.planet:after{mask-image:url(world.svg);mask-size:116% 65%}
 #pins .pin{font-size:13px}
 #cards .quote>small{display:block}
 #cards .quote>small br{display:inline}
@@ -290,6 +299,10 @@ dialog article.comp-row{display:block;padding:10px 0}
 .comp-bar i{display:block;height:100%;border-radius:999px}
 @media(max-width:900px){.sentiment-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.sentiment-hist{grid-template-columns:repeat(2,minmax(0,1fr))}.sentiment-card{padding:14px}}
+aside .ai-meta{font-size:12px;font-weight:650;color:var(--purple);margin-bottom:6px}
+aside .ai-note{font-size:12px;color:var(--muted);margin-bottom:6px}
+aside .ai-text{color:var(--ink);font-size:14px;line-height:1.65;white-space:normal}
+aside .ai-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 
 /* Action controls: solid details, tinted analysis, outline utilities. */
 :root{--action-tint:color-mix(in srgb,var(--accent) 10%,var(--paper));--action-edge:color-mix(in srgb,var(--accent) 38%,var(--line))}
@@ -383,8 +396,8 @@ main:not(.editing)>section:not(#overview,#stocks,#news,#calendar){
 #curve g:hover rect{fill:var(--action-tint)}
 .tiles{margin-block:16px;justify-content:space-between}
 .tiles>div{flex:1 1 180px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
-main>section:not(#stocks) canvas{height:clamp(240px,36vh,420px)}
-canvas{cursor:crosshair}
+main>section:not(#overview):not(#stocks) canvas{height:clamp(240px,36vh,420px)}
+.plot canvas{cursor:crosshair}
 output{border-radius:9px;max-width:100%;font-size:13px}
 .bar{min-height:36px}
 .bar:hover,.comp-row:hover,.sentiment-hist div:hover{background:var(--action-tint)}

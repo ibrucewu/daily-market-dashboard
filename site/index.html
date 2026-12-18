@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS · Market Pulse</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
-<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=214">
-<script defer src="app.js?v=214"></script><script defer src="reader.js?v=214"></script><script defer src="atlas.js?v=214"></script>
+<link rel="icon"  href="atlas.svg"><link rel="stylesheet" href="style.css?v=223">
+<script defer src="app.js?v=223"></script><script defer src="reader.js?v=223"></script><script defer src="atlas.js?v=223"></script>
 </head>
 <body>
 <header><div class="top">
@@ -21,7 +21,7 @@
 <div class="mast"><div id="date"></div><div><h1><em>Market</em> Pulse<i>.</i></h1>
 <div class="sub">全球市场概览 <a id="readBrief" href="#briefing" hidden>✦ AI 研判</a></div>
 <small id="status" role="status"></small></div></div>
-<div id="map"><div class="planet"></div><div class="orbit"></div><div id="pins"></div></div></div>
+<div id="map"><div class="planet"><canvas id="globe" aria-hidden="true"></canvas></div><div id="pins"></div><div id="mapTip" class="map-tip" role="tooltip" hidden></div></div></div>
 <div id="cards"></div></section>
 <section id="stocks"><h2>全球市场</h2></section>
 <section id="news"><h2>市场快讯</h2><button id="incoming" hidden></button></section>

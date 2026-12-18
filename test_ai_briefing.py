@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ai_briefing import load_briefing, resolve_config
+from ai_briefing import MODULE_IDS, load_briefing, resolve_config
 
 BJ = ZoneInfo('Asia/Shanghai')
 NOW = datetime(2026, 12, 18, 12, 0, tzinfo=BJ)
@@ -39,8 +39,8 @@ def sample_data(sp500_d1=1.1, oil_alert='monitoring', news_id='n1'):
     )
 
 
-def mock_ai_response(headline='美债回落支撑权益市场，黄金延续企稳'):
-    body = json.dumps({
+def mock_ai_response(headline='美债回落支撑权益市场，黄金延续企稳', include_modules=True):
+    payload = {
         'headline': headline,
         'sentiment': '风险偏好回暖',
         'summary': '10年期美债收益率回落2BP，美股标普500温和走强，A股上证指数盘中小幅上行，黄金现货维持高位震荡。',
@@ -53,7 +53,10 @@ def mock_ai_response(headline='美债回落支撑权益市场，黄金延续企�
             '关注美联储 FOMC 政策声明对利率路径的表述变化。',
             '原油回撤预警处于监测中，留意国际油价波动对通胀预期的影响。',
         ],
-    }, ensure_ascii=False)
+    }
+    if include_modules:
+        payload['modules'] = {mid: f'{mid} 模块最新快照解读：核心指标运行平稳。' for mid in MODULE_IDS}
+    body = json.dumps(payload, ensure_ascii=False)
     return json.dumps({'choices': [{'message': {'content': f'```json\n{body}\n```'}}]})
 
 
@@ -86,6 +89,23 @@ class AiBriefingTests(unittest.TestCase):
         self.assertEqual(res['status'], 'ok')
         self.assertEqual(res['providerName'], 'DeepSeek')
         self.assertEqual(len(res['highlights']), 3)
+        self.assertEqual(set(res['modules']), set(MODULE_IDS))
+
+    def test_backfills_modules_when_previous_missing_modules(self):
+        env = {'AI_API_KEY': 'sk-ds'}
+        legacy = load_briefing(sample_data(), NOW, env=env,
+                               requester=lambda *a: mock_ai_response(include_modules=False))
+        self.assertEqual(legacy['modules'], {})
+        calls = []
+        def fake_req(*_a):
+            calls.append(1)
+            return mock_ai_response(include_modules=True)
+
+        upgraded = load_briefing(sample_data(), NOW + timedelta(minutes=30),
+                                 previous=legacy, env=env, requester=fake_req)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(upgraded['refreshReason'], 'modules_backfill')
+        self.assertEqual(set(upgraded['modules']), set(MODULE_IDS))
 
     def test_three_hour_cooldown_and_anomaly_bypass(self):
         calls = []

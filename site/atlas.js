@@ -123,20 +123,354 @@ all('main section').forEach(handles)
 arrange(startingOrder())
 
 matchMedia('(max-width:767px)').onchange=()=>{if(snapshot)renderMap()}
+// (id, name, latDeg, lonDeg, timezone, sessions[[startMin, endMin]], labelPos)
 const pins=[
- ['NASDAQ','纳斯达克',1,14,35,49],['SP500','标普500',1,39,32,50],['DOW','道琼斯',1,64,35,48],
- ['SHANGHAI','上证指数',79,14,65,48],['HSI','恒生指数',79,64,64,53],['NIKKEI','日经225',79,39,70,44]
+ ['SP500','标普500',40.0,-91.0,'America/New_York',[[570,960]],'left'],
+ ['NASDAQ','纳斯达克',43.5,-72.0,'America/New_York',[[570,960]],'top'],
+ ['DOW','道琼斯',32.5,-75.5,'America/New_York',[[570,960]],'bottom'],
+ ['SHANGHAI','上证指数',31.0,120.5,'Asia/Shanghai',[[570,690],[780,900]],'left'],
+ ['HSI','恒生指数',18.0,113.0,'Asia/Hong_Kong',[[570,720],[780,960]],'left'],
+ ['KOSPI','韩国',40.0,128.5,'Asia/Seoul',[[540,930]],'top'],
+ ['NIKKEI','日经225',33.5,141.5,'Asia/Tokyo',[[540,690],[750,930]],'bottom'],
 ]
+const DEG=Math.PI/180
+const INITIAL_LON=128*DEG
+const INITIAL_TILT=16*DEG
+function isMarketOpen(pin,quote){
+  if(quote?.marketStatus==='open')return true
+  if(quote?.marketStatus==='closed')return false
+  try{
+    const parts=new Intl.DateTimeFormat('en-US',{
+      timeZone:pin[4],weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false
+    }).formatToParts(new Date())
+    const wd=parts.find(p=>p.type==='weekday')?.value
+    if(wd==='Sat'||wd==='Sun')return false
+    const hh=Number(parts.find(p=>p.type==='hour')?.value||0)%24
+    const mm=Number(parts.find(p=>p.type==='minute')?.value||0)
+    const mins=hh*60+mm
+    return pin[5].some(([a,b])=>mins>=a&&mins<=b)
+  }catch{
+    return false
+  }
+}
+const globeState={
+  phase:0,lon:INITIAL_LON,tilt:INITIAL_TILT,velLon:0,
+  paused:false,dragging:false,justDragged:false,activeId:null,
+  raf:0,last:0,items:[],landDots:[],landReady:false
+}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function globeRadius(w,h){
+  return Math.max(60,Math.min(w*0.46,h*0.71))
+}
+function globeCenter(w,h,R){
+  return [w*0.5,h*0.05+R]
+}
+function loadWorldDots(){
+  if(globeState.landReady)return
+  globeState.landReady=true
+  const img=new Image()
+  img.onload=()=>{
+    const W=360,H=180
+    const off=document.createElement('canvas')
+    off.width=W;off.height=H
+    const octx=off.getContext('2d',{willReadFrequently:true})
+    octx.drawImage(img,0,0,W,H)
+    const pixels=octx.getImageData(0,0,W,H).data
+    const dots=[]
+    // Cobe-inspired Fibonacci golden-spiral spherical distribution for ultra-uniform 3D dots
+    const SAMPLES=6800
+    const golden=Math.PI*(3-Math.sqrt(5))
+    for(let i=0;i<SAMPLES;i++){
+      const sinLat=1-2*(i+0.5)/SAMPLES
+      const lat=Math.asin(sinLat)/DEG
+      if(lat<-58||lat>78)continue
+      const py=Math.round(((78-lat)/136)*(H-1))
+      if(py<0||py>=H)continue
+      const lonRad=(((i*golden+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI
+      const px=Math.round(((lonRad/DEG+180)/360)*(W-1))
+      if(pixels[(py*W+px)*4+3]>35){
+        dots.push([Math.sqrt(Math.max(0,1-sinLat*sinLat)),sinLat,lonRad])
+      }
+    }
+    globeState.landDots=dots
+    drawGlobe()
+  }
+  img.src='world.svg'
+}
+function project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R){
+  const dLon=lonRad-rotLon
+  const x0=cosLat*Math.sin(dLon)
+  const z0=cosLat*Math.cos(dLon)
+  const y=sinLat*cosT-z0*sinT
+  const z=sinLat*sinT+z0*cosT
+  return [cx+R*x0,cy-R*y,z]
+}
+function hideMapTip(){
+  globeState.activeId=null
+  const tip=$('#mapTip')
+  if(tip)tip.hidden=true
+}
+function showMapTip(item){
+  const tip=$('#mapTip'),mapEl=$('#map')
+  if(!tip||!mapEl||!snapshot?.quotes?.[item.id])return
+  const q=snapshot.quotes[item.id]
+  const v=q.returns?.['1D']
+  const open=item.open
+  const stamp=(snapshot.us?.[item.id]||snapshot.asia?.[item.id])?.quoteTime||q.asOf||''
+  const stale=q.dataStatus==='stale'?' · 上期':''
+  tip.innerHTML=`<div class="tip-head"><strong>${esc(item.name)}</strong><span class="tip-state ${open?'open':'closed'}">${open?'开市中':'已闭市'}</span></div>
+    <div class="tip-price"><span>${number(q.price)}</span>${change(v,item.id)}</div>
+    <div class="tip-meta">${esc(stamp)}${stale} · 点击查看走势</div>`
+  const rect=mapEl.getBoundingClientRect()
+  const clampedX=Math.max(92,Math.min(Math.max(92,rect.width-92),item.sx))
+  tip.style.left=clampedX.toFixed(1)+'px'
+  tip.style.top=item.sy.toFixed(1)+'px'
+  tip.classList.toggle('below',item.sy<86)
+  tip.style.setProperty('--arrow',`calc(50% + ${(item.sx-clampedX).toFixed(1)}px)`)
+  tip.hidden=false
+  globeState.activeId=item.id
+}
+function drawGlobe(){
+  const mapEl=$('#map'),canvas=$('#globe')
+  if(!mapEl||!canvas)return
+  const rect=canvas.getBoundingClientRect()
+  const w=rect.width,h=rect.height
+  if(!w||!h)return
+  const dpr=Math.min(2,window.devicePixelRatio||1)
+  const bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr))
+  if(canvas.width!==bw||canvas.height!==bh){
+    canvas.width=bw
+    canvas.height=bh
+  }
+  const ctx=canvas.getContext('2d')
+  ctx.setTransform(bw/w,0,0,bh/h,0,0)
+  ctx.clearRect(0,0,w,h)
+
+  const R=globeRadius(w,h)
+  const [cx,cy]=globeCenter(w,h,R)
+  const root=document.documentElement
+  const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
+  const style=getComputedStyle(root)
+  const landColor=style.getPropertyValue('--land').trim()||(dark?'#ee9044':'#745637')
+  const rotLon=globeState.lon
+  const cosT=Math.cos(globeState.tilt),sinT=Math.sin(globeState.tilt)
+
+  // Light vector (upper-left-front) for true 3D Lambertian spherical shading (Cobe-style)
+  const lx=-0.42,ly=0.52,lz=0.74
+
+  // 1. Atmospheric outer Fresnel glow (Cobe halo, bottom naturally cropped ~1/3 by #map)
+  ctx.save()
+  const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.12)
+  halo.addColorStop(0,dark?'rgba(255,148,72,0.18)':'rgba(196,164,124,0.22)')
+  halo.addColorStop(0.55,dark?'rgba(255,148,72,0.06)':'rgba(196,164,124,0.07)')
+  halo.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=halo
+  ctx.beginPath()
+  ctx.arc(cx,cy,R*1.12,0,Math.PI*2)
+  ctx.fill()
+  ctx.restore()
+
+  // 2. 3D lit solid sphere base (bright lit upper-left -> deep shaded lower-right limb)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx,cy,R,0,Math.PI*2)
+  ctx.clip()
+  const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
+  if(dark){
+    baseGrad.addColorStop(0,'#3b322a')
+    baseGrad.addColorStop(0.42,'#241e19')
+    baseGrad.addColorStop(0.78,'#15120f')
+    baseGrad.addColorStop(1,'#0b0907')
+  }else{
+    baseGrad.addColorStop(0,'#ffffff')
+    baseGrad.addColorStop(0.42,'#f7f1e6')
+    baseGrad.addColorStop(0.78,'#e5d9c7')
+    baseGrad.addColorStop(1,'#cbbba3')
+  }
+  ctx.fillStyle=baseGrad
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+
+  // 3. Cobe-style 3D tangent-foreshortened Fibonacci land dot matrix
+  ctx.fillStyle=landColor
+  const baseDot=Math.max(1.3,R/95)
+  for(const [cosLat,sinLat,lonRad] of globeState.landDots){
+    const [sx,sy,z]=project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R)
+    if(z>0.02){
+      const nx=(sx-cx)/R,ny=(cy-sy)/R
+      const ndotl=Math.max(0,nx*lx+ny*ly+z*lz)
+      // Foreshorten each dot into a tangent ellipse matching the sphere curvature
+      const rx=baseDot*(0.75+0.35*z)
+      const ry=rx*Math.max(0.24,z)
+      const angle=Math.atan2(sy-cy,sx-cx)+Math.PI/2
+      ctx.globalAlpha=Math.min(0.95,(dark?0.24:0.2)+(dark?0.74:0.62)*Math.pow(z,0.55)*(0.45+0.65*ndotl))
+      ctx.beginPath()
+      ctx.ellipse(sx,sy,rx,ry,angle,0,Math.PI*2)
+      ctx.fill()
+    }else if(z>-0.35){
+      ctx.globalAlpha=dark?0.05:0.04
+      ctx.beginPath()
+      ctx.arc(sx,sy,baseDot*0.45,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
+
+  // 4. Inner Fresnel rim light & specular highlight for strong 3D glass/matte depth
+  ctx.globalAlpha=1
+  const rim=ctx.createRadialGradient(cx,cy,R*0.66,cx,cy,R)
+  rim.addColorStop(0,'rgba(0,0,0,0)')
+  rim.addColorStop(0.8,dark?'rgba(255,152,78,0.06)':'rgba(116,86,55,0.05)')
+  rim.addColorStop(0.95,dark?'rgba(255,168,104,0.28)':'rgba(255,255,255,0.65)')
+  rim.addColorStop(1,dark?'rgba(255,190,135,0.42)':'rgba(140,112,82,0.34)')
+  ctx.fillStyle=rim
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+
+  // Subtle top-left specular crescent
+  const spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.44,R*0.02,cx-R*0.36,cy-R*0.38,R*0.58)
+  spec.addColorStop(0,dark?'rgba(255,232,205,0.16)':'rgba(255,255,255,0.58)')
+  spec.addColorStop(1,'rgba(255,255,255,0)')
+  ctx.fillStyle=spec
+  ctx.fillRect(cx-R,cy-R,R*2,R*2)
+  ctx.restore()
+
+  // Crisp subtle sphere edge ring
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx,cy,R,0,Math.PI*2)
+  ctx.strokeStyle=dark?'rgba(255,175,112,0.28)':'rgba(116,86,55,0.22)'
+  ctx.lineWidth=1
+  ctx.stroke()
+  ctx.restore()
+
+  // 5. Project live market pins onto exact 3D spherical surface coordinates
+  for(const item of globeState.items){
+    const [sx,sy,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
+    const zVis=z<=0.02?0:z>=0.24?1:(z-0.02)/0.22
+    const yVis=sy>h-14||sy<8?0:sy>h-30?(h-14-sy)/16:1
+    const vis=zVis*yVis
+    item.sx=sx;item.sy=sy;item.z=z;item.vis=vis
+    const scale=(0.68+0.32*vis).toFixed(3)
+    item.dot.style.left=sx.toFixed(2)+'px'
+    item.dot.style.top=sy.toFixed(2)+'px'
+    item.dot.style.opacity=vis.toFixed(3)
+    item.dot.style.transform=`translate(-50%,-50%) scale(${scale})`
+    item.dot.style.pointerEvents=vis>0.2?'auto':'none'
+    if(globeState.activeId===item.id){
+      if(vis<=0.2)hideMapTip()
+      else showMapTip(item)
+    }
+  }
+}
+function syncGlobe(phase){
+  const norm=((phase%1)+1)%1
+  globeState.phase=norm
+  // Negative delta rotates surface west-to-east (continents flow left -> right)
+  globeState.lon=INITIAL_LON-norm*Math.PI*2
+  drawGlobe()
+}
+function tickGlobe(ts){
+  globeState.raf=requestAnimationFrame(tickGlobe)
+  if(document.hidden||reduceMotion.matches){globeState.last=ts;return}
+  if(!globeState.last){globeState.last=ts;return}
+  const dt=Math.min(100,ts-globeState.last)
+  globeState.last=ts
+  if(globeState.dragging)return
+  if(Math.abs(globeState.velLon)>0.00004){
+    globeState.lon+=globeState.velLon*dt
+    globeState.velLon*=Math.pow(0.92,dt/16)
+    globeState.phase=(((INITIAL_LON-globeState.lon)/(Math.PI*2))%1+1)%1
+    drawGlobe()
+    return
+  }
+  globeState.velLon=0
+  if(globeState.paused)return
+  syncGlobe(globeState.phase+dt/48000)
+}
+{
+  const mapEl=$('#map')
+  if(mapEl){
+    let down=false,lastX=0,lastY=0,startX=0,startY=0,lastTs=0,pointerId=null
+    mapEl.addEventListener('pointerdown',e=>{
+      if(e.button!==0||e.target.closest('details'))return
+      down=true;globeState.dragging=false;globeState.justDragged=false
+      globeState.velLon=0
+      startX=lastX=e.clientX;startY=lastY=e.clientY;lastTs=performance.now()
+      pointerId=e.pointerId
+    })
+    mapEl.addEventListener('pointermove',e=>{
+      if(!down)return
+      const dxTotal=e.clientX-startX,dyTotal=e.clientY-startY
+      if(!globeState.dragging&&Math.hypot(dxTotal,dyTotal)>4){
+        globeState.dragging=true
+        mapEl.classList.add('dragging')
+        hideMapTip()
+        try{mapEl.setPointerCapture(pointerId)}catch{}
+      }
+      if(!globeState.dragging)return
+      const nowTs=performance.now()
+      const dx=e.clientX-lastX,dy=e.clientY-lastY
+      const dt=Math.max(8,nowTs-lastTs)
+      lastX=e.clientX;lastY=e.clientY;lastTs=nowTs
+      const R=globeRadius(mapEl.clientWidth,mapEl.clientHeight)
+      const dLon=-dx/R
+      globeState.lon+=dLon
+      globeState.velLon=Math.max(-0.004,Math.min(0.004,dLon/dt))
+      globeState.tilt=Math.max(-25*DEG,Math.min(45*DEG,globeState.tilt+dy/(R*1.4)))
+      globeState.phase=(((INITIAL_LON-globeState.lon)/(Math.PI*2))%1+1)%1
+      drawGlobe()
+    })
+    const finishDrag=()=>{
+      if(!down)return
+      down=false
+      if(globeState.dragging){
+        globeState.dragging=false
+        globeState.justDragged=true
+        mapEl.classList.remove('dragging')
+        setTimeout(()=>{globeState.justDragged=false},60)
+      }
+      if(pointerId!==null){try{mapEl.releasePointerCapture(pointerId)}catch{};pointerId=null}
+    }
+    mapEl.addEventListener('pointerup',finishDrag)
+    mapEl.addEventListener('pointercancel',finishDrag)
+    mapEl.addEventListener('click',e=>{
+      if(globeState.justDragged){e.preventDefault();e.stopPropagation();globeState.justDragged=false}
+    },true)
+    mapEl.addEventListener('mouseleave',()=>{globeState.paused=false;hideMapTip()})
+    const ro=new ResizeObserver(()=>drawGlobe())
+    ro.observe(mapEl)
+    const globeEl=$('#globe')
+    if(globeEl)ro.observe(globeEl)
+    window.addEventListener('resize',drawGlobe)
+  }
+}
 function renderMap(){
+  loadWorldDots()
   const quotes=snapshot.quotes
   const live=pins.filter(([id])=>Number.isFinite(quotes[id]?.price))
-  $('#pins').innerHTML=live.map(([id,name,x,y,px,py])=>{
-    const q=quotes[id],v=q.returns['1D']
-    return `<svg class="leader" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${x<50?21:78} ${y} H${x<50?27:74} L${px} ${py}"/></svg><button class="pin ${v>0?'rise':v<0?'fall':''}" style="--x:${x}%;--y:${y}%" data-go="${id}"><span>${name}</span><strong>${number(q.price)}</strong>${change(v,id)}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</button>
-      <button tabindex="-1" aria-label="${name}" data-go="${id}" class="dot ${v>0?'rise':v<0?'fall':''}" style="left:${px}%;top:${py}%"></button>`
+  $('#pins').innerHTML=live.map(pin=>{
+    const [id,name,,,,,pos]=pin
+    const q=quotes[id]
+    const open=isMarketOpen(pin,q)
+    const v=q.returns?.['1D']
+    const pct=Number.isFinite(v)?`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v.toFixed(2)}%</b>`:'<b>—</b>'
+    return `<button class="dot ${open?'open':'closed'}" data-go="${id}" data-pos="${pos||'top'}" aria-label="${esc(name)}（${open?'开市中':'已闭市'}） ${number(q.price)}"><span class="dot-tag"><em>${esc(name)}</em>${pct}</span></button>`
   }).join('')
+  globeState.items=live.map(pin=>{
+    const [id,name,lat,lon]=pin
+    const dot=$(`#pins .dot[data-go="${id}"]`)
+    if(!dot)return null
+    const open=isMarketOpen(pin,quotes[id])
+    const latRad=lat*DEG
+    const item={id,name,cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
+    dot.addEventListener('mouseenter',()=>{globeState.paused=true;showMapTip(item)})
+    dot.addEventListener('mouseleave',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
+    dot.addEventListener('focus',()=>{globeState.paused=true;showMapTip(item)})
+    dot.addEventListener('blur',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
+    return item
+  }).filter(Boolean)
+  drawGlobe()
+  if(!globeState.raf&&!reduceMotion.matches)globeState.raf=requestAnimationFrame(tickGlobe)
   for(const [key,title,ids] of [['amer','美洲',usItems],['pac','亚太',asiaItems]]){
-    const others=ids.filter(([k])=>quotes[k]&&!(matchMedia('(max-width:767px)').matches?['NASDAQ','NIKKEI']:pins.map(a=>a[0])).includes(k))
+    const others=ids.filter(([k])=>quotes[k]&&!pins.map(a=>a[0]).includes(k))
     if(others.length)$('#pins').insertAdjacentHTML('beforeend',`<details class="${key}"><summary>${title} +${others.length}</summary><div>${others.map(([k,n])=>`<button data-go="${k}">${n} ${number(quotes[k].price)} ${change(quotes[k].returns['1D'],k)}</button>`).join('')}</div></details>`)
   }
   $('#cards').innerHTML=['BTC','XAUUSD','DEXCHUS'].map(k=>`<button class="quote" data-go="${k}"></button>`).join('')
@@ -483,7 +817,10 @@ async function update(p){
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
   p.controller?.abort()
   p.result=null
-  if(!p.aside.hidden)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
+  if(!p.aside.hidden){
+    if(summaryEndpoint)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
+    else renderModuleSummary(p)
+  }
   const extra=p.body.querySelector('.secondary')
   if(extra)observer.unobserve(extra)
   p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()
@@ -503,6 +840,36 @@ async function update(p){
 }
 // Only use a configured same-origin server. Never put credentials in the client.
 let summaryEndpoint=''
+function renderModuleSummary(p){
+  const b=snapshot?.briefing
+  const bValid=b&&Number.isFinite(Date.parse(b.generatedAt))&&Date.now()-Date.parse(b.generatedAt)<25*3600000
+  const text=bValid&&typeof b.modules?.[p.id]==='string'?b.modules[p.id].trim():''
+  if(text){
+    const who=(b.providerName||b.provider||'AI')+(b.model?' ('+b.model+')':'')
+    const statusLabel=b.status==='fallback'?' · 沿用上期':b.status==='cached'?' · 3小时内缓存':''
+    const customNote=p.range&&p.range.selectedIndex!==0
+      ?'<div class="ai-note">注：展示基于最新快照的每 3 小时定期 AI 总结，非当前自定义历史区间实时重算。</div>'
+      :''
+    p.aside.innerHTML=`<div class="ai-meta">✦ ${esc(who)} · 更新于 ${esc(time(b.generatedAt).slice(0,-3))}（北京）${statusLabel}</div>${customNote}<p class="ai-text">${esc(text)}</p><div class="ai-foot"><small>${esc(b.disclaimer||'仅供参考，不构成投资建议。')}</small></div>`
+    if(!$('#briefing').hidden){
+      const link=document.createElement('a')
+      link.href='#briefing'
+      link.textContent='查看全市场 AI 研判 ↗'
+      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
+      p.aside.querySelector('.ai-foot').append(link)
+    }
+    return true
+  }
+  p.aside.textContent='模块 AI 总结未启用（请在后台配置 AI_API_KEY / DEEPSEEK_API_KEY）。'
+  if(!$('#briefing').hidden){
+    const link=document.createElement('a')
+    link.href='#briefing'
+    link.textContent=' 查看全市场 AI 研判 ↗'
+    link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
+    p.aside.append(link)
+  }
+  return false
+}
 async function summary(p,retry=false){
   if(!retry&&!p.aside.hidden){
     p.ai.focus()
@@ -511,18 +878,11 @@ async function summary(p,retry=false){
   }
   p.aside.hidden=false;p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
   requestAnimationFrame(()=>{if(p.aside.getBoundingClientRect().bottom>innerHeight)p.aside.scrollIntoView({block:'center'})})
-  if(p.result&&!retry){p.aside.textContent=p.result;p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>');return}
   if(!summaryEndpoint){
-    p.aside.textContent='所选区间的 AI 服务未配置。'
-    if(!$('#briefing').hidden){
-      const link=document.createElement('a')
-      link.href='#briefing'
-      link.textContent='查看全市场 AI 研判 ↗'
-      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
-      p.aside.append(link)
-    }
+    renderModuleSummary(p)
     return
   }
+  if(p.result&&!retry){p.aside.textContent=p.result;p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>');return}
   const rev=p.revision
   const title=p.el.querySelector('h2').textContent
   const facts=p.body.querySelector('table')?all('tbody tr',p.body).filter(r=>!lists[p.id]||p.keys.includes(r.dataset.key)).map(r=>all('td',r).map(c=>c.innerText)):p.body.innerText.slice(0,6000)
@@ -680,8 +1040,8 @@ refresh()
 setInterval(refresh,60000)
 window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
-new MutationObserver(()=>all('.plot').forEach(el=>el.redraw?.())).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
-matchMedia('(prefers-color-scheme: dark)').onchange=()=>all('.plot').forEach(el=>el.redraw?.())
+new MutationObserver(()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
+matchMedia('(prefers-color-scheme: dark)').onchange=()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}
 
 // User preferences remain local. Audio starts only on an explicit interaction.
 const toneSwitch=$('#clickTone'), snapSwitch=$('#snapPages')

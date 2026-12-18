@@ -23,11 +23,19 @@ with sync_playwright() as pw:
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(200)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.evaluate("""() => {
+                const map = document.getElementById('map').getBoundingClientRect();
+                const globe = document.getElementById('globe');
+                const gr = globe.getBoundingClientRect();
+                const ratio = (globe.width / gr.width) / (globe.height / gr.height);
+                return Math.abs(gr.width - map.width) < 1 && Math.abs(gr.height - map.height) < 1 && Math.abs(ratio - 1) < 0.01;
+            }""")
             assert page.locator('#cards button:visible').count()==3
             first='#stocks h2' if width>=1200 else '.insights'
             assert page.locator(first).bounding_box()['y'] < height
             assert page.evaluate("""() => {
-                const rects = Array.from(document.querySelectorAll('.pin, #pins summary, .europe'))
+                const rects = Array.from(document.querySelectorAll('.dot, #pins summary'))
+                    .filter(e=>parseFloat(getComputedStyle(e).opacity||'1')>0.2)
                     .map(e=>e.getBoundingClientRect()).filter(r=>r.width);
                 return rects.every((r,i)=>r.left>=0 && r.right<=innerWidth && rects.slice(i+1).every(
                     s=>r.right<=s.left||s.right<=r.left||r.bottom<=s.top||s.bottom<=r.top))
@@ -86,11 +94,17 @@ with sync_playwright() as pw:
                 print('Missing, skipped',key)
                 continue
             print(width,key,module,flush=True)
-            page.locator(f'.pin[data-go="{key}"], .quote[data-go="{key}"]').click()
+            if key == 'NIKKEI':
+                page.evaluate('globeState.paused=true;syncGlobe(0)')
+                dot = page.locator('.dot[data-go="NIKKEI"]')
+                dot.hover()
+                assert page.locator('#mapTip').is_visible()
+                assert '日经225' in page.locator('#mapTip').inner_text()
+            page.locator(f'.dot[data-go="{key}"], .quote[data-go="{key}"]').click()
             page.wait_for_function('([id,k])=>location.hash==="#"+id+"/"+k && document.getElementById(id).querySelector("input[data-key="+k+"]:checked")!==null',arg=[module,key])
             page.go_back()
             page.wait_for_function('!location.hash')
-            page.evaluate('scrollTo(0,0)')
+            page.evaluate('scrollTo(0,0);globeState.paused=false')
         L = page.locator
         page.set_default_timeout(6000)
         if width == 1440 and len(keys)>=5:
