@@ -42,7 +42,7 @@ main.paired:not(:has(#news.concealed,#calendar.concealed,#stocks.concealed)) #st
 .paired #news{padding:0;border:0}
 .paired #stocks:after{content:'';position:absolute;right:-13px;top:0;bottom:0;border-right:1px solid var(--line)}
 #stocks{position:relative}
-.cover{height:clamp(270px,33vh,346px);display:grid;grid-template-columns:32% 68%}
+.cover{height:clamp(270px,33vh,346px);height:clamp(270px,33svh,346px);display:grid;grid-template-columns:32% 68%}
 .mast{display:flex;align-items:center;gap:20px}
 #date{font:23px/1.2 var(--serif);letter-spacing:2px;text-align:center;border-right:1px solid var(--line);padding:4px 18px 40px 0}
 #date strong{display:block;font:normal clamp(54px,5vw,84px)/1 var(--serif);letter-spacing:-3px}
@@ -56,7 +56,7 @@ h1 i{color:var(--accent);font-style:normal}
 #map{position:relative;cursor:grab;touch-action:pan-y;user-select:none}
 #map.dragging{cursor:grabbing}
 .planet{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#globe{display:block;width:100%;height:100%}
+#map #globe{display:block;width:100%;height:100%}
 #pins details{position:absolute;left:var(--x);top:91%;transform:translateY(-50%);z-index:2}
 .dot{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;border:1.5px solid var(--bg);background:var(--ink);z-index:3;padding:0;transition:opacity .15s ease;overflow:visible}
 .dot:hover,.dot:focus-visible{z-index:6}
@@ -396,8 +396,8 @@ main:not(.editing)>section:not(#overview,#stocks,#news,#calendar){
 #curve g:hover rect{fill:var(--action-tint)}
 .tiles{margin-block:16px;justify-content:space-between}
 .tiles>div{flex:1 1 180px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
-main>section:not(#stocks) canvas{height:clamp(240px,36vh,420px)}
-canvas{cursor:crosshair}
+main>section:not(#overview):not(#stocks) canvas{height:clamp(240px,36vh,420px)}
+.plot canvas{cursor:crosshair}
 output{border-radius:9px;max-width:100%;font-size:13px}
 .bar{min-height:36px}
 .bar:hover,.comp-row:hover,.sentiment-hist div:hover{background:var(--action-tint)}
