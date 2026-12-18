@@ -145,7 +145,7 @@ h2 { font-size:28px; font-weight:600 }
 main,#report,#loading { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); margin-top:var(--gap) }
 #report { display:contents }
 main section,#report section,#loading i { min-width:0; background:var(--surface); border-radius:var(--radius); padding:var(--pad); border:0 }
-#rates,#alerts,#calendar,#fx,#predictions,#us,#crypto,#asia,#oil,#news { grid-column:1/-1 }
+#rates,#alerts,#calendar,#fx,#predictions,#us,#crypto,#asia,#oil,#news,#briefing { grid-column:1/-1 }
 #watch { grid-template-columns:repeat(2,minmax(0,1fr)) }
 #watch a { padding:14px 8px; display:block }
 #watch a::before { display:none }
@@ -198,6 +198,18 @@ dialog form { text-align:right }
 .news-meta time { margin-left:auto }
 .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--ink); font-size:12px; font-weight:500 }
 .badge-high { background:var(--down); color:#fff; font-weight:600 }
+.badge-up { background:var(--up); color:#fff; font-weight:600 }
+.badge-down { background:var(--down); color:#fff; font-weight:600 }
+#briefing-headline { margin-top:14px; font-size:20px; line-height:1.4 }
+#briefing-summary { margin-top:8px; font-size:15px; color:var(--ink); line-height:1.65 }
+.briefing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; margin-top:16px }
+.briefing-card { padding:14px 16px; background:var(--soft); border-radius:12px }
+.briefing-card strong { font-size:15px; margin-bottom:6px; color:var(--ink) }
+.briefing-card p { font-size:14px; color:var(--secondary); line-height:1.6 }
+#briefing-watch { margin-top:16px }
+#briefing-watch h4 { margin:0 0 8px; font-size:14px; color:var(--secondary); font-weight:600 }
+#briefing-watch ul { margin:0; padding-left:18px; display:grid; gap:6px; font-size:14px; color:var(--ink) }
+#briefing-meta { display:block; margin-top:14px }
 .news-title { display:block; font-size:16px; font-weight:600; color:var(--ink); line-height:1.45 }
 .news-title:hover { color:var(--accent) }
 .news-summary { margin-top:6px; font-size:13px; color:var(--secondary); line-height:1.55 }

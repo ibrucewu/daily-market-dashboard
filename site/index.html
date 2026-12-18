@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>全球市场行情日报</title>
-  <link rel="stylesheet" href="style.css?v=32">
-  <script defer src="app.js?v=33"></script>
+  <link rel="stylesheet" href="style.css?v=33">
+  <script defer src="app.js?v=35"></script>
 </head>
 <body id="top">
   <header>
@@ -31,6 +31,17 @@
       </div>
       <p id="caption"></p>
       <div id="bars" aria-live="polite"></div>
+    </section>
+    <section id="briefing" data-nav="AI研判" hidden>
+      <div class="controls">
+        <h2>AI 市场研判</h2>
+        <span id="briefing-sentiment" class="badge"></span>
+      </div>
+      <h3 id="briefing-headline"></h3>
+      <p id="briefing-summary"></p>
+      <div id="briefing-highlights" class="briefing-grid"></div>
+      <div id="briefing-watch"></div>
+      <small id="briefing-meta"></small>
     </section>
     <div id="report">
       <section id="us" data-nav="美股">
@@ -65,7 +76,7 @@
         <small>免 Key 公开行情 · 东方财富（黄金/白银现货）· Yahoo Finance（黄金/白银/原油期货）· EIA / FRED（WTI &amp; 布伦特现货）</small>
         <div id="DCOILWTICO"></div>
       </section>
-      <section id="asia" data-nav="亚洲"><h2>中日韩股市</h2><small>免 Key 公开行情 · 腾讯财经 / 中证指数 / Yahoo Finance（TOPIX、韩国半导体以代表 ETF 代理）</small><div id="ASIA"></div></section>
+      <section id="asia" data-nav="亚洲"><h2>中日韩股市</h2><small>免 Key 公开行情 · 腾讯财经 / 东方财富 / 中证指数 / Yahoo Finance（交易时段同步盘中最新价，TOPIX、韩国半导体以代表 ETF 代理）</small><div id="ASIA"></div></section>
       <section id="alerts" data-nav="预警"><h2>全球流动性预警</h2>
         <article><h3>原油持续回撤</h3><b id="signal">待核实</b></article>
         <p>WTI 和布伦特现货连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。</p><div id="proof"></div>
