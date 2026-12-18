@@ -143,7 +143,7 @@ const globeState={
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 function globeRadius(w,h){
-  return Math.max(90,Math.min(w*0.46,h*0.71))
+  return Math.max(60,Math.min(w*0.46,h*0.71))
 }
 function globeCenter(w,h,R){
   return [w*0.5,h*0.05+R]
@@ -216,15 +216,17 @@ function showMapTip(item){
 function drawGlobe(){
   const mapEl=$('#map'),canvas=$('#globe')
   if(!mapEl||!canvas)return
-  const w=mapEl.clientWidth,h=mapEl.clientHeight
+  const rect=canvas.getBoundingClientRect()
+  const w=rect.width,h=rect.height
   if(!w||!h)return
   const dpr=Math.min(2,window.devicePixelRatio||1)
-  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
-    canvas.width=Math.round(w*dpr)
-    canvas.height=Math.round(h*dpr)
+  const bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr))
+  if(canvas.width!==bw||canvas.height!==bh){
+    canvas.width=bw
+    canvas.height=bh
   }
   const ctx=canvas.getContext('2d')
-  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.setTransform(bw/w,0,0,bh/h,0,0)
   ctx.clearRect(0,0,w,h)
 
   const R=globeRadius(w,h)
@@ -416,7 +418,11 @@ function tickGlobe(ts){
       if(globeState.justDragged){e.preventDefault();e.stopPropagation();globeState.justDragged=false}
     },true)
     mapEl.addEventListener('mouseleave',()=>{globeState.paused=false;hideMapTip()})
-    new ResizeObserver(()=>drawGlobe()).observe(mapEl)
+    const ro=new ResizeObserver(()=>drawGlobe())
+    ro.observe(mapEl)
+    const globeEl=$('#globe')
+    if(globeEl)ro.observe(globeEl)
+    window.addEventListener('resize',drawGlobe)
   }
 }
 function renderMap(){

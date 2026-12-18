@@ -23,6 +23,13 @@ with sync_playwright() as pw:
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(200)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.evaluate("""() => {
+                const map = document.getElementById('map').getBoundingClientRect();
+                const globe = document.getElementById('globe');
+                const gr = globe.getBoundingClientRect();
+                const ratio = (globe.width / gr.width) / (globe.height / gr.height);
+                return Math.abs(gr.width - map.width) < 1 && Math.abs(gr.height - map.height) < 1 && Math.abs(ratio - 1) < 0.01;
+            }""")
             assert page.locator('#cards button:visible').count()==3
             assert page.locator('#stocks h2').bounding_box()['y'] < height
             assert page.evaluate("""() => {
