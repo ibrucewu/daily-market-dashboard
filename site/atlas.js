@@ -438,7 +438,10 @@ async function update(p){
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
   p.controller?.abort()
   p.result=null
-  if(!p.aside.hidden)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
+  if(!p.aside.hidden){
+    if(summaryEndpoint)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
+    else renderModuleSummary(p)
+  }
   const extra=p.body.querySelector('.secondary')
   if(extra)observer.unobserve(extra)
   p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()
@@ -458,6 +461,36 @@ async function update(p){
 }
 // Only use a configured same-origin server. Never put credentials in the client.
 let summaryEndpoint=''
+function renderModuleSummary(p){
+  const b=snapshot?.briefing
+  const bValid=b&&Number.isFinite(Date.parse(b.generatedAt))&&Date.now()-Date.parse(b.generatedAt)<25*3600000
+  const text=bValid&&typeof b.modules?.[p.id]==='string'?b.modules[p.id].trim():''
+  if(text){
+    const who=(b.providerName||b.provider||'AI')+(b.model?' ('+b.model+')':'')
+    const statusLabel=b.status==='fallback'?' · 沿用上期':b.status==='cached'?' · 3小时内缓存':''
+    const customNote=p.range&&p.range.selectedIndex!==0
+      ?'<div class="ai-note">注：展示基于最新快照的每 3 小时定期 AI 总结，非当前自定义历史区间实时重算。</div>'
+      :''
+    p.aside.innerHTML=`<div class="ai-meta">✦ ${esc(who)} · 更新于 ${esc(time(b.generatedAt).slice(0,-3))}（北京）${statusLabel}</div>${customNote}<p class="ai-text">${esc(text)}</p><div class="ai-foot"><small>${esc(b.disclaimer||'仅供参考，不构成投资建议。')}</small></div>`
+    if(!$('#briefing').hidden){
+      const link=document.createElement('a')
+      link.href='#briefing'
+      link.textContent='查看全市场 AI 研判 ↗'
+      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
+      p.aside.querySelector('.ai-foot').append(link)
+    }
+    return true
+  }
+  p.aside.textContent='模块 AI 总结未启用（请在后台配置 AI_API_KEY / DEEPSEEK_API_KEY）。'
+  if(!$('#briefing').hidden){
+    const link=document.createElement('a')
+    link.href='#briefing'
+    link.textContent=' 查看全市场 AI 研判 ↗'
+    link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
+    p.aside.append(link)
+  }
+  return false
+}
 async function summary(p,retry=false){
   if(!retry&&!p.aside.hidden){
     p.ai.focus()
@@ -466,18 +499,11 @@ async function summary(p,retry=false){
   }
   p.aside.hidden=false;p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
   requestAnimationFrame(()=>{if(p.aside.getBoundingClientRect().bottom>innerHeight)p.aside.scrollIntoView({block:'center'})})
-  if(p.result&&!retry){p.aside.textContent=p.result;p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>');return}
   if(!summaryEndpoint){
-    p.aside.textContent='所选区间的 AI 服务未配置。'
-    if(!$('#briefing').hidden){
-      const link=document.createElement('a')
-      link.href='#briefing'
-      link.textContent='查看全市场 AI 研判 ↗'
-      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
-      p.aside.append(link)
-    }
+    renderModuleSummary(p)
     return
   }
+  if(p.result&&!retry){p.aside.textContent=p.result;p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>');return}
   const rev=p.revision
   const title=p.el.querySelector('h2').textContent
   const facts=p.body.querySelector('table')?all('tbody tr',p.body).filter(r=>!lists[p.id]||p.keys.includes(r.dataset.key)).map(r=>all('td',r).map(c=>c.innerText)):p.body.innerText.slice(0,6000)

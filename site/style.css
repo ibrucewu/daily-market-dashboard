@@ -290,6 +290,10 @@ dialog article.comp-row{display:block;padding:10px 0}
 .comp-bar i{display:block;height:100%;border-radius:999px}
 @media(max-width:900px){.sentiment-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.sentiment-hist{grid-template-columns:repeat(2,minmax(0,1fr))}.sentiment-card{padding:14px}}
+aside .ai-meta{font-size:12px;font-weight:650;color:var(--purple);margin-bottom:6px}
+aside .ai-note{font-size:12px;color:var(--muted);margin-bottom:6px}
+aside .ai-text{color:var(--ink);font-size:14px;line-height:1.65;white-space:normal}
+aside .ai-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 
 /* Action controls: solid details, tinted analysis, outline utilities. */
 :root{--action-tint:color-mix(in srgb,var(--accent) 10%,var(--paper));--action-edge:color-mix(in srgb,var(--accent) 38%,var(--line))}
