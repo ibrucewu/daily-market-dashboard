@@ -303,20 +303,18 @@ aside .ai-foot{display:flex;align-items:center;justify-content:space-between;fle
 
 /* Action controls: solid details, tinted analysis, outline utilities. */
 :root{--action-tint:color-mix(in srgb,var(--accent) 10%,var(--paper));--action-edge:color-mix(in srgb,var(--accent) 38%,var(--line))}
-.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again{
+.tools button.ai,#readBrief,dialog form button,.retry,.again{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;
   font:600 13px/1.4 system-ui,sans-serif;white-space:nowrap;text-decoration:none;
   background:var(--paper);color:var(--ink)
 }
 .tools button.ai,#readBrief{background:var(--action-tint);border-color:var(--action-edge);margin-block:0}
-.sentiment-asset,.tools button.ai[aria-expanded=true]{background:var(--active);border-color:var(--active);color:var(--inverse)}
-.sentiment-asset span{background:color-mix(in srgb,currentColor 16%,transparent);padding:1px 6px;border-radius:6px}
-.sentiment-asset:after{content:"";width:14px;height:14px;background:currentColor;mask:url(chevron-right.svg) center/contain no-repeat}
-:is(.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again):is(:hover,:focus-visible):not(:disabled){
+.tools button.ai[aria-expanded=true]{background:var(--active);border-color:var(--active);color:var(--inverse)}
+:is(.tools button.ai,#readBrief,dialog form button,.retry,.again):is(:hover,:focus-visible):not(:disabled){
   text-decoration:none;box-shadow:0 0 0 3px var(--action-edge)
 }
-:is(.sentiment-asset,.tools button.ai,#readBrief,dialog form button,.retry,.again):active:not(:disabled){transform:translateY(1px)}
+:is(.tools button.ai,#readBrief,dialog form button,.retry,.again):active:not(:disabled){transform:translateY(1px)}
 button:disabled{cursor:not-allowed;opacity:.55}
 .sentiment-card,.briefing-card{background:var(--paper);border:1px solid var(--line);border-radius:14px}
 .sentiment-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
@@ -337,10 +335,9 @@ button:disabled{cursor:not-allowed;opacity:.55}
 #briefing-watch li::marker{color:var(--accent)}
 #briefing-meta{display:block;border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:760px),(pointer:coarse){
-  :is(.sentiment-asset,.tools button.ai,dialog form button,.retry,.again){min-height:44px}
+  :is(.tools button.ai,dialog form button,.retry,.again){min-height:44px}
 }
 @media(max-width:540px){
-  .sentiment-asset{width:100%}
   .sentiment-foot{justify-content:center}
   .briefing-grid{gap:10px}
 }
@@ -369,8 +366,6 @@ select option{background:var(--paper);color:var(--ink)}
 dialog form .dismiss{width:40px;height:40px;padding:0;border-radius:50%}
 .dismiss:before{content:"";width:21px;height:21px;background:currentColor;mask:url(close.svg) center/contain no-repeat}
 .sentiment-grid{align-items:start}
-.sentiment-asset:after{rotate:90deg}
-.sentiment-asset[aria-expanded=true]:after{rotate:-90deg}
 .components{border-top:1px solid var(--line);padding-top:14px}
 .components h2{font:650 16px system-ui}
 .components p{font-size:13px;color:var(--muted);margin-block:8px}
@@ -455,9 +450,6 @@ output{border-radius:9px;max-width:100%;font-size:13px}
   .insights .sentiment-hist div{gap:0}
   .insights .sentiment-foot small{font-size:11px;line-height:1.35}
   .insights .sentiment-foot{padding-top:6px}
-  .insights .sentiment-asset{padding:4px;gap:3px;font-size:12px}
-  .insights .sentiment-card:has(.components:not([hidden])){grid-column:1/-1}
-  .insights .sentiment-grid:has(.components:not([hidden])){grid-template-columns:1fr}
   .insights .gauge-score{font-size:36px}
   .insights .gauge-label,.insights .gauge-end{font-size:17px}
   .segments{gap:1px;padding:2px}
@@ -490,3 +482,51 @@ output{border-radius:9px;max-width:100%;font-size:13px}
 .plot output span:before{content:"";display:inline-block;width:8px;height:8px;background:var(--swatch);border:1px solid currentColor;border-radius:50%;margin-right:5px}
 .plot output strong{font-size:19px;white-space:nowrap;letter-spacing:-.02em}
 .plot output span+strong{font-size:15px}
+
+/* Shared controls and market comparisons */
+:root{--control:36px;--corner:9px;--ui-font:13px}
+#editing{padding-block:12px;flex-wrap:wrap}
+.tools{gap:8px;padding-block:5px;flex-wrap:wrap}
+#editing :is(button,summary),.tools>button,.tools select,.tools .dates input,#edit,.tools button.ai{
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  background-color:var(--soft);border:0;border-radius:var(--corner);
+  min-height:0;height:var(--control);font-size:var(--ui-font);padding:0 11px
+}
+.tools button.ai{background:var(--action-tint)}
+.tools .segments,.instruments{padding:3px;border-radius:var(--corner);gap:2px}
+.tools .segments button,.instruments button{
+  min-height:0;height:calc(var(--control) - 6px);font-size:var(--ui-font);
+  border:0;border-radius:calc(var(--corner) - 3px);white-space:nowrap;padding:0 8px
+}
+.instruments{position:relative;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.instruments button{flex:none;background:transparent}
+.instruments [aria-pressed=true]{background:var(--active);color:var(--inverse)}
+#editing button:hover,.tools>button:hover,.instruments button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+#chart .body,.insights .sentiment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.insights .sentiment-card,.comparison{min-width:0;padding:14px}
+.insights .sentiment-hist{grid-template-columns:repeat(4,1fr)}
+.comparison{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.comparison h3{margin:16px 0 4px}
+.period-price{font-weight:650;font-size:18px}
+.period-price small{float:right;font-weight:400;font-size:12px}
+.comparison .bar{grid-template-columns:46px 1fr 82px;gap:4px;margin:5px 0;font-size:13px}
+#crypto-history canvas{height:210px}
+.end-layer{position:absolute;inset-inline:0;pointer-events:none;font-variant-numeric:tabular-nums}
+.end-dot,.end-label{position:absolute;background:var(--series)}
+.end-label{right:0;transform:translateY(-50%);padding:2px 5px;border-radius:4px;color:var(--inverse);line-height:16px;font-size:12px}
+.end-dot{width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%)}
+.plot output{z-index:3}
+.spark{overflow:visible}
+@media(prefers-reduced-motion:no-preference){
+  .end-dot.live:after{content:"";position:absolute;inset:-4px;border:1.5px solid var(--series);border-radius:50%;animation:pulse 1.4s infinite}
+  .spark .live{stroke:currentColor;animation:ripple 1.4s infinite}
+}
+@keyframes pulse{from{opacity:.8}75%,to{opacity:0;transform:scale(1.8)}}
+@keyframes ripple{from{stroke-width:2;stroke-opacity:.6}75%,to{stroke-width:9;stroke-opacity:0}}
+@media(max-width:760px){
+  :root{--control:34px;--ui-font:12px}
+  .tools .segments button{padding-inline:5px}
+  #news .tools label{min-height:0;font-size:12px}
+  .tools .topics{width:100%;order:6}
+  .insights .sentiment-card,.comparison{padding:10px}
+}

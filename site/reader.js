@@ -4,11 +4,11 @@ const marketOf=k=>Object.keys(lists).find(id=>lists[id].some(([code])=>k===code)
 const price=(k,v)=>number(v,formatPrice(v,k).split('.')[1]?.length??2)
 const palette=()=>Array.from({length:5},(_,i)=>getComputedStyle(main).getPropertyValue('--c'+i).trim())
 const dash=[[],[9,3],[3,3],[10,3,2,3],[1,3]]
-function spark(pts){
+function spark(pts,live){
   if(!pts||pts.length<2)return ''
   const vals=pts.map(a=>a[1]),min=Math.min(...vals),span=Math.max(...vals)-min
   const path=pts.map(([d,v],i)=>(!i||Date.parse(d)-Date.parse(pts[i-1][0])>5*day?'M':'L')+(i*89/(vals.length-1)).toFixed(1)+' '+(span?26-24*(v-min)/span:14).toFixed(1)).join(' ')
-  return `<svg class="spark ${vals.at(-1)>vals[0]?'up':vals.at(-1)<vals[0]?'down':''}" viewBox="-1 0 91 28" aria-label="区间走势"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`
+  return `<svg class="spark ${vals.at(-1)>vals[0]?'up':vals.at(-1)<vals[0]?'down':''}" viewBox="-1 0 91 28" aria-label="区间走势"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="89" cy="${span?26-24*(vals.at(-1)-min)/span:14}" r="2" fill="currentColor" class="${live&&Date.parse(pts.at(-1)[0])>=Date.now()-4*day?'live':''}"/></svg>`
 }
 function masthead(){
   const d=today()
@@ -19,7 +19,7 @@ function masthead(){
     btn.innerHTML=`<span>${{BTC:'₿　BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
       <strong>${price(k,q?.price)}<small>${{BTC:'USDT',XAUUSD:'美元/盎司',DEXCHUS:'元'}[k]}</small></strong>
       <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div><small>24h —<br>缺少基准</small>`
-    if(q)seriesFor(k).then(pts=>btn.insertAdjacentHTML('beforeend',spark(pts?.slice(-22))))
+    if(q)seriesFor(k).then(pts=>btn.insertAdjacentHTML('beforeend',spark(pts?.slice(-22),q.dataStatus!=='stale')))
   }
 }
 function describe(p){
@@ -61,7 +61,7 @@ function quoteTable(p,items,rows,common){
     const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit}</small>${q.dataStatus==='stale'?' · 上期':''}</button>`
     const val=idx>=0&&keys.length>1&&!isRate(k)?common.get(k):r.delta
     const fixed=['7D','1M','YTD','WTD','14D','3M','6M','1Y'].map(t=>change(q.returns[t],k))
-    entries.push([k,label,detail,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts),esc(stamp||q.asOf),...fixed.slice(3)])
+    entries.push([k,label,detail,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),esc(stamp||q.asOf),...fixed.slice(3)])
   }
   entries.sort(([a],[b])=>Number(keys.includes(b))-Number(keys.includes(a)))
   table(p,['对比　名称','最新价','日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
