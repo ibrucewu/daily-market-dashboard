@@ -530,3 +530,4 @@ output{border-radius:9px;max-width:100%;font-size:13px}
   .tools .topics{width:100%;order:6}
   .insights .sentiment-card,.comparison{padding:10px}
 }
+@media(max-width:360px){#edit{padding-inline:4px}.top{gap:4px}.actions>button{min-width:36px}}
