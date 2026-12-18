@@ -369,3 +369,36 @@ def load_sentiment(asia_rows, now, previous=None, cnn_fetch=None):
         cn_item = dict(cn_old, status='fallback') if cn_old else None
 
     return dict(us=us_item, cn=cn_item)
+
+
+def load_crypto_sentiment(fetch, now):
+    """Alternative.me daily Bitcoin sentiment, indexed by exact UTC observation day."""
+    labels = {'Extreme Fear': '极度恐惧', 'Fear': '恐惧', 'Neutral': '中性',
+              'Greed': '贪婪', 'Extreme Greed': '极度贪婪'}
+    try:
+        data = json.loads(fetch('https://api.alternative.me/fng/?limit=370'))['data']
+        history = {}
+        for row in data:
+            timestamp = datetime.fromtimestamp(int(row['timestamp']), timezone.utc)
+            score = int(str(row['value']))
+            if timestamp <= now and 0 <= score <= 100:
+                history[timestamp.date()] = (score, labels[row['value_classification']])
+        day = max(history)
+        if now.astimezone(timezone.utc).date() - day > DAY:
+            return None
+        score, label = history[day]
+        def prior(months):
+            first = day.replace(day=1)
+            for _ in range(months):
+                last = first - DAY
+                first = last.replace(day=1)
+            return history.get(first.replace(day=min(day.day, last.day)), (None,))[0]
+        return dict(name='加密恐贪指数', source='Alternative.me',
+                    sourceUrl='https://alternative.me/crypto/fear-and-greed-index/',
+                    date=day.isoformat(), score=score, ratingLabel=label, status='ok',
+                    previousClose=history.get(day-DAY, (None,))[0],
+                    previous1Week=history.get(day-7*DAY, (None,))[0],
+                    previous1Month=prior(1), previous1Year=prior(12),
+                    history=[[d.isoformat(), history[d][0]] for d in sorted(history) if d >= day-29*DAY])
+    except (KeyError, TypeError, ValueError, OverflowError, OSError, RuntimeError):
+        return None
