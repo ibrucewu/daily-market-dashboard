@@ -289,7 +289,7 @@ function contractTitle(question) {
     const target=condition.replace(/^between (.+) and (.+)$/,'介于 $1 和 $2 之间')
       .replace('less than or equal to','不高于').replace('greater than or equal to','不低于')
       .replace('above','高于').replace('below','低于')
-    if(region&&subject)return region+' '+subject+'会'+target+'吗？'
+    if(region&&subject)return region+' '+subject.replace('年年度','年').replace('年全年','年')+'是否'+target+'？'
   }
   return question
 }
