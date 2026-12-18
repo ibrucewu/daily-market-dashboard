@@ -106,18 +106,15 @@ function sentimentGauge(score, label) {
     const [x1, y1] = pt(a), [x2, y2] = pt(b)
     return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="butt"/>`
   }).join('')
-  const rad = Math.PI * (1 - Math.max(0, Math.min(100, score)) / 100)
-  const nx = cx + (r - 18) * Math.cos(rad)
-  const ny = cy - (r - 18) * Math.sin(rad)
+  const [nx, ny] = pt(Math.max(0, Math.min(100, score)))
   const col = sentimentColor(score)
   return `<svg class="gauge" viewBox="0 0 260 144" role="img" aria-label="${escapeText(label)} ${score.toFixed(1)} 分">
     ${arcs}
-    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="5.5" fill="currentColor"/>
+    <circle cx="${nx}" cy="${ny}" r="9" fill="currentColor" stroke="var(--paper)" stroke-width="3"/>
     <text x="26" y="139" class="gauge-end">0</text>
     <text x="234" y="139" class="gauge-end">100</text>
-    <text x="${cx}" y="96" class="gauge-score" fill="${col}">${score.toFixed(1)}</text>
-    <text x="${cx}" y="114" class="gauge-label" fill="${col}">${escapeText(label)}</text>
+    <text x="${cx}" y="99" class="gauge-score" fill="${col}">${score.toFixed(1)}</text>
+    <text x="${cx}" y="120" class="gauge-label" fill="${col}">${escapeText(label)}</text>
   </svg>`
 }
 

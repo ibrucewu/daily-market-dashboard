@@ -35,6 +35,17 @@ with sync_playwright() as pw:
             page.locator('#stocks').scroll_into_view_if_needed()
             page.evaluate("document.querySelector('#stocks').scrollIntoView()")
             page.screenshot(path=out/f'{width}-{mode}-markets.png')
+            for section in ['briefing','sentiment']:
+                block = page.locator('#'+section)
+                if block.is_visible() and width in (390,1440):
+                    block.screenshot(style='header{position:static!important}', path=out/f'{width}-{mode}-{section}.png')
+            for action in page.locator('.sentiment-asset').all():
+                assert action.bounding_box()['height'] >= (44 if width < 600 else 36)
+                action.focus()
+                action.press('Enter')
+                assert page.locator('dialog[open] .comp-row').count() == int(action.locator('span').inner_text())
+                page.keyboard.press('Escape')
+                assert action.evaluate('el=>document.activeElement===el')
             page.evaluate('scrollTo(0,0)')
         print('Checking data',width,flush=True)
         keys = page.evaluate('Object.keys(snapshot.quotes).sort()')

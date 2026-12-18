@@ -544,12 +544,12 @@ function render(data){
       const stamp = item.quoteTime || item.date || ''
       const stale = item.status === 'fallback' ? ' · 上期' : ''
       const detailBtn = Array.isArray(item.components) && item.components.length
-        ? `<button class="asset sentiment-asset" data-sentiment-key="${key}">查看分项构成 (${item.components.length})</button>`
+        ? `<button class="sentiment-asset" aria-haspopup="dialog" aria-label="${esc(item.name)}，查看分项构成，共 ${item.components.length} 项" data-sentiment-key="${key}">查看分项构成 <span>${item.components.length}</span></button>`
         : ''
       return `<div class="sentiment-card">
         <div class="sentiment-head">
           <h3>${esc(item.name)}</h3>
-          <span class="sentiment-badge" style="color:${sentimentColor(item.score)}">${esc(item.ratingLabel)}</span>
+          <small>满分 100</small>
         </div>
         ${sentimentGauge(item.score, item.ratingLabel)}
         <div class="sentiment-hist">${comps}</div>
