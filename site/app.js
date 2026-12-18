@@ -169,38 +169,6 @@ const escapeText = text => {
 let snapshot
 
 document.addEventListener('click',event=>{
-  const sentKey=event.target.closest('.sentiment-asset')?.dataset.sentimentKey
-  if (sentKey) {
-    const s=snapshot?.sentiment?.[sentKey]
-    if(!s) return
-    const button=event.target.closest('.sentiment-asset')
-    const panel=document.getElementById(button.getAttribute('aria-controls'))
-    const opened=panel.hidden
-    panel.hidden=!opened
-    button.setAttribute('aria-expanded', String(opened))
-    button.firstChild.textContent=opened?'收起分项 ':'查看分项构成 '
-    if(!opened || panel.childElementCount)return
-    const comps = (s.components || []).map(c=>{
-      const col = sentimentColor(c.score)
-      return `<article class="comp-row">
-        <div class="comp-head"><span>${escapeText(c.name)}</span><b style="color:${col}">${c.score.toFixed(1)} · ${escapeText(c.ratingLabel || '')}</b></div>
-        <div class="comp-bar"><i style="width:${Math.max(0,Math.min(100,c.score))}%;background:${col}"></i></div>
-      </article>`
-    }).join('')
-    panel.innerHTML='<h2></h2><p></p>'+comps
-    panel.querySelector('h2').textContent=s.name+' · '+s.score.toFixed(1)+'（'+s.ratingLabel+'）'
-    panel.querySelector('p').textContent=(s.methodology || s.source)+' · 观测 '+(s.quoteTime || s.date)+(s.status==='fallback'?' · 上期':'')+'。'
-    if (s.sourceUrl && s.sourceUrl.startsWith('https://')) {
-      const link=document.createElement('a')
-      link.href=s.sourceUrl
-      link.target='_blank'
-      link.rel='noopener noreferrer'
-      link.textContent='查看数据源 ↗'
-      link.className='source-link'
-      panel.querySelector('p').append(' ', link)
-    }
-    return
-  }
   const macroKey=event.target.closest('.macro-asset')?.dataset.macroId
   if (macroKey) {
     const m=snapshot?.macro?.[macroKey]

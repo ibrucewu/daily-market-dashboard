@@ -50,9 +50,6 @@ with sync_playwright() as pw:
             page.screenshot(path=out/f'{width}-{mode}-insights.png')
             if page.locator('#briefing').is_visible():
                 assert page.locator('#briefing h2').bounding_box()['y'] >= 0
-                for button in page.locator('.sentiment-asset').all():
-                    rect=button.bounding_box()
-                    assert rect['y']+rect['height']<=height,rect
                 page.locator('.brief-more summary').click()
                 assert page.locator('#briefing-meta').is_visible()
                 page.locator('.brief-more summary').click()
@@ -60,17 +57,28 @@ with sync_playwright() as pw:
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
                     block.screenshot(style='header{position:static!important}', path=out/f'{width}-{mode}-{section}.png')
-            for action in page.locator('.sentiment-asset').all():
-                assert action.bounding_box()['height'] >= (44 if width < 600 else 36)
-                action.focus()
-                action.press('Enter')
-                assert page.locator('.components:visible .comp-row').count() == int(action.locator('span').inner_text())
-                if width==390 and mode=='light':
-                    page.locator('#sentiment').screenshot(style='header{position:static!important}', path=out/'390-components.png')
-                action.press('Enter')
-                assert not page.locator('.components:visible').count()
-                assert action.evaluate('el=>document.activeElement===el')
+            assert not page.locator('.sentiment-asset').count()
+            assert page.locator('.comp-row:visible').count()==page.evaluate('Object.values(snapshot.sentiment).reduce((n,s)=>n+(s?.components?.length||0),0)')
+            if page.evaluate('!!snapshot.sentiment.crypto'):
+                assert page.locator('#crypto-history .end-label').is_visible()
+            if width < 600:
+                assert page.locator('.segments button:visible,select:visible').evaluate_all('els=>els.every(el=>el.offsetHeight<=36)')
             page.evaluate('scrollTo(0,0)')
+        page.locator('#chart .comparison').nth(2).wait_for()
+        assert page.locator('#chart .bar').count()==27
+        if width in (390,1440):
+            page.locator('#chart').screenshot(style='header{position:static!important}',path=out/f'{width}-periods.png')
+        page.locator('#chart .groups button').first.click()
+        page.locator('#chart .instruments button[value=ETH]').click()
+        page.locator('#chart .instruments button[value=ETH][aria-pressed=true]').wait_for()
+        assert page.locator('#chart .comparison').count()==2
+        page.locator('#chart .groups button').first.click()
+        page.locator('#chart .comparison').nth(2).wait_for()
+        assert page.locator('#stocks .end-label').count()
+        if page.locator('#news .topics button').count()>1:
+            page.locator('#news .topics button').nth(1).click()
+            assert page.locator('#news .topics button').nth(1).get_attribute('aria-pressed')=='true'
+            page.locator('#news .topics button').first.click()
         for region in ['美国','中国']:
             page.locator(f'#macro .regions button[value="{region}"]').click()
             assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region

@@ -77,3 +77,5 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 ### ATLAS v2.1
 
 在仓库根目录运行 `python3 build.py` 和 `python3 -m http.server 8000 -d site`。打开 `http://localhost:8000/#stocks/DOW` 可核验道指价格模式，附加 `?range=7D` 或 `?start=YYYY-MM-DD&end=YYYY-MM-DD` 选择区间。多选以共同有效日期的首尾观测计算收益。最新报价和固定周期沿用快照。点击价格查看来源与九周期。缺少历史点时只列明细。编辑布局中的管理模块支持隐藏和恢复，深链可临时显示。已有全站研判独立于所选区间，后者仍需配置上文的服务端接口。
+
+加密恐贪指数使用 [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) 的日度比特币情绪数据，按 UTC 日期对齐。右轴标签表示所选区间末值，脉冲不表示逐笔行情。

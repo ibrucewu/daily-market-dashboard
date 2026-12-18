@@ -20,7 +20,7 @@ from crypto import load_crypto
 from macro import load_macro
 from news import load_news
 from polymarket import load_predictions
-from sentiment import load_sentiment
+from sentiment import load_sentiment, load_crypto_sentiment
 from us import load_us
 
 FX = ('DEXCHUS', 'DEXUSEU', 'DEXJPUS', 'DEXUSUK', 'DEXSZUS', 'DEXKOUS')
@@ -151,6 +151,7 @@ def build_dashboard(previous, fetch, now):
         asia = pool.submit(load_asia, fetch, now, previous.get('asia'))
         us = pool.submit(load_us, fetch, now, previous.get('us'))
         crypto = pool.submit(load_crypto, fetch, now, previous.get('crypto'))
+        crypto_index = pool.submit(load_crypto_sentiment, fetch, now)
         macro = pool.submit(load_macro, fetch, now, previous.get('macro'))
         commodities = pool.submit(load_commodities, fetch, now, previous.get('commodities'))
         news = pool.submit(load_news, fetch, now, previous.get('news'))
@@ -164,6 +165,8 @@ def build_dashboard(previous, fetch, now):
         data['commodities'] = commodities.result()
         data['news'] = news.result()
     data['sentiment'] = load_sentiment(data['asia'], now, previous.get('sentiment'))
+    if crypto_index.result():
+        data["sentiment"]["crypto"] = crypto_index.result()
     data['briefing'] = load_briefing(data, now, previous.get('briefing'))
     print('Calendar:', len(data['calendar']))
     print('Polymarket active contracts:', len(data['predictions']))

@@ -99,3 +99,19 @@ class SentimentTests(unittest.TestCase):
         self.assertEqual(res['us']['score'], 32.0)
         self.assertEqual(res['cn']['status'], 'fallback')
         self.assertEqual(res['cn']['score'], prev['cn']['score'])
+
+
+class CryptoIndexTests(unittest.TestCase):
+    def test_exact_days_and_validation(self):
+        from sentiment import load_crypto_sentiment
+        def feed(days, value='35'):
+            return lambda _: json.dumps({'data': [
+                dict(timestamp=int((NOW-timedelta(days=d)).timestamp()),
+                     value=value, value_classification='Fear') for d in days]})
+        result = load_crypto_sentiment(feed([0, 2, 7, 30, 365]), NOW)
+        self.assertIsNone(result['previousClose'])
+        self.assertEqual(result['previous1Week'], 35)
+        self.assertEqual(result['previous1Month'], 35)
+        self.assertEqual(result['previous1Year'], 35)
+        for invalid in (feed([3]), feed([-1]), feed([0], '101'), feed([])):
+            self.assertIsNone(load_crypto_sentiment(invalid, NOW))

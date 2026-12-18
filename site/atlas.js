@@ -495,7 +495,7 @@ function plot(host,lines,unit,mode='line'){
   if(mode==='bar'||mode==='spread')values.push(0)
   const low=Math.min(...values),high=Math.max(...values)
   const pad=(high-low)*.1||.01
-  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="2.5" stroke-dasharray="${dash[i].join(' ')}"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><output hidden></output>`
+  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="2.5" stroke-dasharray="${dash[i].join(' ')}"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
@@ -517,27 +517,51 @@ function plot(host,lines,unit,mode='line'){
     const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio
     if(!w)return
     c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr)
-    const left=low>1000?64:49
+    const left=12,right=w-84
     const colors=palette()
     const bar=mode==='bar'
-    const step=(w-left-13)/Math.max(1,dates.length-(bar?0:1))
+    const step=(right-left)/Math.max(1,dates.length-(bar?0:1))
     const x=i=>left+step*(bar?i+.5:dates.length===1?.5:i)
     const y=v=>12+(h-42)*(high+pad-v)/(high-low+2*pad)
     const style=getComputedStyle(host)
+    const ends=lines.flatMap(({name,key,points},i)=>{
+      if(name==='20% 阈值')return []
+      const [d,v]=points.at(-1)
+      const value=unit.startsWith('价格')?price(key,v):
+        (unit.startsWith('区间')&&v>0?'+':'')+number(v,2)+(suffix==='%'?'%':suffix==='BP'?' BP':'')
+      const fresh=panels[host.closest('section')?.id]?.range.value!=='custom' &&
+        snapshot.quotes[key]?.dataStatus!=='stale' && Date.parse(d)>=Date.now()-4*day
+      return [{name,d,value,fresh,i,px:x(xIndex.get(d)),py:y(v)}]
+    }).sort((a,b)=>a.py-b.py)
+    let prev=-12
+    for(const [i,e] of ends.entries()){
+      e.top=Math.max(prev+23,Math.min(e.py,h-32-23*(ends.length-i-1)))
+      prev=e.top
+      ctx.setLineDash([2,4]);ctx.strokeStyle=colors[e.i];ctx.globalAlpha=.55
+      ctx.beginPath();ctx.moveTo(left,e.py);ctx.lineTo(right,e.py);ctx.stroke()
+    }
+    ctx.globalAlpha=1;ctx.setLineDash([])
+    if(hover<0){
+      const layer=host.querySelector('.end-layer')
+      layer.style.top=c.offsetTop+'px'
+      layer.innerHTML=ends.map(e=>`<span style="--series:var(--c${e.i})">
+        <i class="end-dot${e.fresh?' live':''}" style="left:${e.px}px;top:${e.py}px"></i>
+        <b class="end-label" aria-label="${esc(e.name+' '+e.d+' '+e.value)}" style="top:${e.top}px">${esc(e.value)}</b></span>`).join('')
+    }
     ctx.font='11px system-ui';ctx.fillStyle=style.getPropertyValue('--muted')
     for(let i=0;i<=4;i++){
       const v=low+(high-low)*i/4
       if(i&&low===high)break
       ctx.strokeStyle=style.getPropertyValue('--line')
-      ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(w-10,y(v));ctx.stroke()
-      ctx.fillText(number(v,unit.includes('元')&&high-low<.1?4:Math.abs(v)>100?0:2),0,y(v)+4)
+      ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke()
+      if(!ends.some(e=>Math.abs(e.top-y(v))<18))ctx.fillText(number(v,unit.includes('元')&&high-low<.1?4:Math.abs(v)>100?0:2),right+10,y(v)+4)
     }
-    if(low<=0&&high>=0){ctx.fillRect(left,y(0),w-left-10,.7)}
+    if(low<=0&&high>=0){ctx.fillRect(left,y(0),right-left,.7)}
     ctx.textAlign='center'
     const ticks=Math.min(w<480?4:7,dates.length)
     for(let i=0;i<ticks;i++){
       const j=Math.round(i*(dates.length-1)/Math.max(1,ticks-1))
-      ctx.fillText(dates[j].slice(-5),Math.min(w-20,x(j)),h-5)
+      ctx.fillText(dates[j].slice(-5),Math.max(20,x(j)),h-5)
     }
     if(hover>=0){
       ctx.fillStyle=style.getPropertyValue('--accent')
@@ -607,7 +631,7 @@ const ranges={
   alerts:[['近30日',30],['7日',7],['90日',90],['1年',365]],
   predictions:[['最新快照',0]],chart:[['最新',0]]
 }
-const initial={stocks:['SP500','NASDAQ','DOW'],crypto:['BTC'],oil:['XAUUSD'],fx:['DEXCHUS'],rates:['DGS10'],chart:['DGS10']}
+const initial={stocks:['SP500','NASDAQ','DOW'],crypto:['BTC'],oil:['XAUUSD'],fx:['DEXCHUS'],rates:['DGS10'],chart:['SHANGHAI','SP500','BTC']}
 function applyRange(p){
   const v=p.range.value
   let end=today(),start=end
@@ -630,23 +654,21 @@ function initPanel(el){
   el.querySelector('.handles').after(head)
   head.insertAdjacentHTML('beforeend',`<div class="tools">
   ${filters[id]?`<select class="category" aria-label="分类">${filters[id].map(t=>'<option>'+t+'</option>').join('')}</select>`:''}
-  ${id==='chart'?`<select class="metric" aria-label="周期指标">${Object.entries(assets).map(([k,a])=>`<option value="${k}">${a.name}</option>`).join('')}</select>`:''}
   <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}<option value="custom">自定义</option></select>
   <button class="ai" aria-expanded="false">✦ AI 总结</button></div>`)
   head.insertAdjacentHTML('afterend',`<div class="dates" hidden><input type="date" aria-label="起日"> 至 <input type="date" aria-label="止日"></div>`)
   el.insertAdjacentHTML('beforeend','<div class="coverage"></div><div class="plot"></div><div class="body"></div><aside hidden></aside>')
-  for(const k of ['range','category','metric','dates','ai','plot','body','coverage'])p[k]=el.querySelector('.'+k)
+  for(const k of ['range','category','dates','ai','plot','body','coverage'])p[k]=el.querySelector('.'+k)
   p.aside=el.querySelector('aside')
   ;[p.start,p.end]=all('input',p.dates)
   if(id!=='calendar')p.start.max=p.end.max=today()
-  if(p.metric)p.metric.value=p.keys[0]
   if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>利差走势</span>')
   if(id==='chart'||id==='predictions'){p.dates.childNodes[1].textContent='截至 ';p.start.hidden=true}
+  if(id==='chart')initComparison(p)
   applyRange(p)
   p.range.onchange=()=>{p.dates.hidden=p.range.value!=='custom';applyRange(p);update(p)}
   p.dates.onchange=()=>update(p)
   if(p.category)p.category.onchange=()=>{if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
-  if(p.metric)p.metric.onchange=()=>{p.keys=[p.metric.value];update(p)}
   if(lists[id]){
     head.insertAdjacentHTML('beforebegin','<div class="focus" hidden></div>')
     p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
@@ -672,9 +694,89 @@ function table(p,labels,entries){
     box.querySelector('tbody').append(...rows)
   })
 }
+function periodChanges(k,q,r,h){
+    const d=new Date(r.date)
+    const month=n=>{
+      const t=new Date(d);t.setUTCDate(1);t.setUTCMonth(t.getUTCMonth()-n)
+      t.setUTCDate(Math.min(d.getUTCDate(),new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate()))
+      return iso(t)
+    }
+    const targets=[shift(r.date,-1),shift(r.date,-(d.getUTCDay()||7)),shift(r.date,-7),shift(r.date,-14),...[1,3,6,12].map(month),(d.getUTCFullYear()-1)+'-12-31']
+    return r.date===q.asOf?['1D','WTD','7D','14D','1M','3M','6M','1Y','YTD'].map(t=>q.returns[t]):targets.map(t=>{
+      const v=h.filter(([dt])=>dt<=t).at(-1)?.[1]
+      return v?100*(isRate(k)?r.value-v:r.value/v-1):null
+    })
+}
+
+const domestic=new Set(['SHANGHAI','SHENZHEN','CHINEXT','CSI300','STAR50','HSI','CN_SEMI'])
+function initComparison(p){
+  p.groups=[
+    ['国内',asiaItems.filter(([k])=>domestic.has(k))],
+    ['海外',[...usItems,...asiaItems.filter(([k])=>!domestic.has(k)),...lists.rates,...lists.fx,...lists.oil]],
+    ['加密',cryptoItems]
+  ].map(([name,items],i)=>({name,items,key:p.keys[i],enabled:true}))
+  const controls=document.createElement('div')
+  controls.className='segments groups'
+  controls.setAttribute('role','group')
+  controls.setAttribute('aria-label','对比市场')
+  p.el.querySelector('.tools').prepend(controls)
+  for(const group of p.groups){
+    const b=document.createElement('button')
+    b.textContent=group.name
+    b.setAttribute('aria-pressed',true)
+    b.onclick=()=>{
+      if(group.enabled&&p.keys.length===1)return notify('至少保留一组')
+      group.enabled=!group.enabled
+      b.setAttribute('aria-pressed',group.enabled)
+      p.keys=p.groups.filter(g=>g.enabled).map(g=>g.key)
+      update(p)
+    }
+    controls.append(b)
+  }
+}
+function renderComparison(p,rows,changes){
+  // Only compare lengths on the same scale for like units.
+  for(const group of p.groups.filter(g=>g.enabled)){
+    const k=group.key, r=rows[k], values=changes.get(k)
+    const column=document.createElement('div')
+    column.className='comparison'
+    const tabs=document.createElement('div')
+    tabs.className='segments instruments'
+    tabs.setAttribute('role','group')
+    tabs.setAttribute('aria-label',group.name+'资产')
+    for(const [key,name] of group.items){
+      const b=document.createElement('button')
+      b.value=key
+      b.textContent=name.replace(' / USDT','')
+      b.disabled=!snapshot.quotes[key]
+      b.setAttribute('aria-pressed',key===k)
+      b.onclick=()=>{
+        if(key===k)return
+        group.key=key
+        p.keys=p.groups.filter(g=>g.enabled).map(g=>g.key)
+        p.restoreTab=key
+        update(p)
+      }
+      tabs.append(b)
+    }
+    column.append(tabs)
+    column.insertAdjacentHTML('beforeend',`<h3>${group.name} · ${esc(assets[k].name)}</h3>`)
+    if(!values)column.insertAdjacentHTML('beforeend','<p>暂无该日及之前的快照</p>')
+    else{
+      const max=Math.max(...Array.from(changes).filter(([key])=>isRate(key)===isRate(k)).flatMap(([,v])=>v.filter(Number.isFinite).map(Math.abs)))||1
+      column.insertAdjacentHTML('beforeend',`<div class="period-price">${price(k,r.value)} ${esc(assets[k].unit)} <small>${esc(r.date)}${r.status==='fallback'?' · 上期':''}</small></div>`+
+        values.map((v,i)=>`<div class="bar"><span>${periods[i]}</span><div><i style="left:${50+Math.min(v||0,0)*50/max}%;width:${50*Math.abs(v||0)/max}%" class="${v<0?'down':'up'}"></i></div><span>${change(v,k)}</span></div>`).join(''))
+    }
+    p.body.append(column)
+    const selected=tabs.querySelector('[aria-pressed=true]')
+    tabs.scrollLeft=selected.offsetLeft-(tabs.clientWidth-selected.offsetWidth)/2
+    if(p.restoreTab===k)selected.focus({preventScroll:true})
+  }
+  p.restoreTab=null
+}
 async function market(p,rev){
   const {id,keys}=p
-  const items=id==='stocks'?stockList(p):id==='chart'?[[keys[0],assets[keys[0]].name]]:lists[id]
+  const items=id==='stocks'?stockList(p):id==='chart'?keys.map(k=>[k,assets[k].name]):lists[id]
   const quotes=snapshot.quotes
   const list=items.filter(([k])=>Number.isFinite(quotes[k]?.price))
   const results=await Promise.all(list.map(([k])=>seriesFor(k)))
@@ -700,23 +802,13 @@ async function market(p,rev){
   p.coverage.textContent=observed.length?'实际覆盖 '+observed[0]+' 至 '+observed.at(-1)+' · 日度观测':'所选 '+start+' 至 '+end
 
   if(id==='chart'){
-    const k=keys[0],q=quotes[k],r=rows[k]
-    if(!r?.date){p.body.textContent='暂无该日及之前的快照';return}
-    const h=results[0]||[]
-    const d=new Date(r.date)
-    const month=n=>{
-      const t=new Date(d);t.setUTCDate(1);t.setUTCMonth(t.getUTCMonth()-n)
-      t.setUTCDate(Math.min(d.getUTCDate(),new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate()))
-      return iso(t)
+    p.coverage.textContent=''
+    const changesByKey=new Map()
+    for(const [i,[k]] of list.entries()){
+      const r=rows[k]
+      if(r?.date)changesByKey.set(k,periodChanges(k,quotes[k],r,results[i]||[]))
     }
-    const targets=[shift(r.date,-1),shift(r.date,-(d.getUTCDay()||7)),shift(r.date,-7),shift(r.date,-14),...[1,3,6,12].map(month),(d.getUTCFullYear()-1)+'-12-31']
-    const changes=r.date===q.asOf?Object.values(q.returns):targets.map(t=>{
-      const v=h.filter(([dt])=>dt<=t).at(-1)?.[1]
-      return v?100*(isRate(k)?r.value-v:r.value/v-1):null
-    })
-    const max=Math.max(...changes.filter(Number.isFinite).map(Math.abs))||1
-    p.coverage.textContent='截至 '+r.date+' · '+assets[k].name
-    p.body.innerHTML=changes.map((v,i)=>`<div class="bar"><span>${periods[i]}</span><div><i style="left:${50+Math.min(v||0,0)*50/max}%;width:${50*Math.abs(v||0)/max}%" class="${v<0?'down':'up'}"></i></div><span>${change(v,k)}</span></div>`).join('')
+    renderComparison(p,rows,changesByKey)
     return
   }
   if(id==='rates')renderMarkets(Object.fromEntries(Object.entries(rows).filter(([,r])=>r.date)))
@@ -824,6 +916,7 @@ function segment(select){
 }
 async function update(p){
   p.syncSegments?.forEach(sync=>sync())
+  p.syncTopic?.()
   const rev=++p.revision
   describe(p)
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
@@ -978,15 +1071,16 @@ function render(data){
     $('#briefing-meta').textContent = `由 ${who} 生成 · 更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
   }
   $('#readBrief').hidden=!bValid
+  if($('#crypto-history'))observer.unobserve($('#crypto-history'))
   const sentHost = $('#SENTIMENT')
-  const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn]]
+  const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn], ['crypto', data?.sentiment?.crypto]]
     .filter(([, item]) => item && Number.isFinite(item.score) && item.ratingLabel)
   if (!sentCards.length) {
     sentHost.innerHTML = '<p class="sentiment-empty">暂无可核实恐贪数据</p>'
   } else {
     sentHost.innerHTML = sentCards.map(([key, item]) => {
       const comps = [
-        ['前收盘', item.previousClose],
+        [key==='crypto'?'前一天':'前收盘', item.previousClose],
         ['1 周前', item.previous1Week],
         ['1 月前', item.previous1Month],
         ['1 年前', item.previous1Year],
@@ -998,9 +1092,12 @@ function render(data){
       }).join('')
       const stamp = item.quoteTime || item.date || ''
       const stale = item.status === 'fallback' ? ' · 上期' : ''
-      const detailBtn = Array.isArray(item.components) && item.components.length
-        ? `<button class="sentiment-asset" aria-expanded="false" aria-controls="components-${key}" data-sentiment-key="${key}">查看分项构成 <span>${item.components.length}</span></button>`
-        : ''
+      const factors=(item.components||[]).map(c=>`
+        <article class="comp-row">
+          <div class="comp-head"><span>${esc(c.name)}</span><b>${c.score.toFixed(1)} · ${esc(c.ratingLabel)}</b></div>
+          <div class="comp-bar"><i style="width:${c.score}%;background:${sentimentColor(c.score)}"></i></div>
+        </article>`).join('')
+      const source=item.sourceUrl?.startsWith('https://')?`<a href="${esc(item.sourceUrl)}">${esc(item.source)} ↗</a>`:esc(item.source)
       return `<div class="sentiment-card">
         <div class="sentiment-head">
           <h3>${esc(item.name)}</h3>
@@ -1009,17 +1106,25 @@ function render(data){
         ${sentimentGauge(item.score, item.ratingLabel)}
         <div class="sentiment-hist">${comps}</div>
         <div class="sentiment-foot">
-          <small>${esc(item.source || '')} · ${esc(stamp)}${stale}</small>
-          ${detailBtn}
-        </div><div class="components" id="components-${key}" hidden></div>
+          <small>${source} · ${esc(stamp)}${stale}</small>
+        </div>${key==='crypto'?'<div class="plot" id="crypto-history"></div>':`<div class="components" id="components-${key}">${factors}</div>`}
       </div>`
     }).join('')
   }
   renderMap()
+  const history=$('#crypto-history')
+  if(history){
+    plot(history,[{name:'近 30 日',points:data.sentiment.crypto.history}],'分')
+    observer.observe(history)
+  }
   const prior=news.topic.value
   news.topic.replaceChildren(new Option('全部主题',''),...[...new Set([...newsData,...(snapshot.news||[])].map(n=>n.category).filter(Boolean))].map(s=>new Option(s,s)))
   news.topic.value=prior
   if(news.topic.selectedIndex<0)news.topic.selectedIndex=0
+  news.el.querySelector('.topics')?.remove()
+  news.syncTopic=segment(news.topic)
+  news.topic.nextElementSibling.className='segments topics'
+  news.syncTopic()
   const loads=[]
   for(const p of Object.values(panels)){
     applyRange(p)
