@@ -177,3 +177,10 @@ canvas{height:185px}
 .quote>small span{display:inline;font-size:9px}
 .quote>div small{display:inline;font-size:9px}
 }
+.editing section{scroll-margin-top:calc(var(--offset) + 45px)}
+#news .tools{flex-wrap:wrap}
+#news label{font-size:12px}
+#news label input{vertical-align:middle;margin-right:3px}
+#news [type=checkbox]{accent-color:var(--purple)}
+#pins details[open] div{max-width:72vw}
+#rates .secondary{max-width:100%}

@@ -109,7 +109,7 @@ function renderMap(){
   const live=pins.filter(([id])=>Number.isFinite(quotes[id]?.price))
   $('#pins').innerHTML=live.map(([id,name,x,y,px,py])=>{
     const q=quotes[id],v=q.returns['1D']
-    return `<button class="pin ${v>0?'rise':v<0?'fall':''}" style="--x:${x}%;--y:${y}%" data-go="${id}">${name}<strong>${number(q.price)}</strong>${change(v,id)}${q.dataStatus==='stale'?' · 上期':''}</button>
+    return `<button class="pin ${v>0?'rise':v<0?'fall':''}" style="--x:${x}%;--y:${y}%" data-go="${id}">${name}<strong>${number(q.price)}</strong>${change(v,id)}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</button>
       <button tabindex="-1" aria-label="${name}" data-go="${id}" class="dot ${v>0?'rise':v<0?'fall':''}" style="left:${px}%;top:${py}%"></button>`
   }).join('')+'<small class="europe">欧洲 · 暂无报价</small>'
   for(const [key,title,ids] of [['amer','美洲',usItems],['pac','亚太',asiaItems]]){
@@ -300,7 +300,7 @@ async function market(p,rev){
     const ci=keys.indexOf(k)
     const selected=ci!==-1
     const box=`<input type="checkbox" style="accent-color:${colors[ci]||'auto'}" aria-label="对比 ${name}" data-key="${k}" ${selected?'checked':''}>`
-    const label=`${box}<button class="asset" data-id="${k}">${name}</button><small>${date}${q.dataStatus==='stale'?' · 上期':''}</small>`
+    const label=`${box}<button class="asset" data-id="${k}">${name}</button><small>${date}${q.dataStatus==='stale'?' · 上期':q.marketStatus==='closed'?' · 休市':''}</small>`
     entries.push([k,label,number(value,formatPrice(value,k).split('.')[1]?.length??2)+' '+a.unit,change(delta,k),...Object.values(q.returns).map(v=>date===q.asOf?change(v,k):'—')])
   }
   const observed=keys.flatMap(k=>rows[k]?.pts.map(a=>a[0])||[]).sort()
@@ -334,12 +334,24 @@ async function market(p,rev){
     const pts=rows[k].pts
     const base=pts.find(([d])=>d===origin)?.[1]
     const points=multi?(base?pts.filter(([d])=>d>=origin).map(([d,v])=>[d,100*(v/base-1)]):[]):pts
+    if(multi){
+      const entry=entries.find(r=>r[0]===k)
+      entry[3]=points.length>1?change(points.at(-1)[1],k):'—'
+    }
     lines.push({name:assets[k].name,points,color:colors[keys.indexOf(k)]})
   }
+  if(multi&&origin)p.coverage.textContent='共同起点 '+origin+' · 截至 '+observed.at(-1)+' · 日度观测'
   if(id==='rates'&&rows.DGS2&&rows.DGS10){
     const two=new Map(rows.DGS2.pts)
     const points=rows.DGS10.pts.filter(([d])=>two.has(d)).map(([d,v])=>[d,100*(v-two.get(d))])
     plot(p.plot,[{name:'10 年 − 2 年利差',points}],'BP','spread')
+    if(lines.length){
+      const extra=document.createElement('div')
+      extra.className='plot secondary'
+      p.body.prepend(extra)
+      plot(extra,lines,'收益率 / 利率 %')
+      observer.observe(extra)
+    }
   }else if(valid.length)plot(p.plot,lines,multi?'累计涨跌 %':id==='fx'?'汇率':assets[valid[0]].unit,id==='crypto'?'area':'line')
   else p.plot.textContent=keys.length?'区间内不足两个观测点，仅展示明细':'勾选下方资产查看走势'
   if(id==='crypto'){
@@ -357,11 +369,12 @@ async function market(p,rev){
 function other(p){
   const {id,body,start,end}=p
   const inRange=d=>d>=start.value&&d<=end.value
+  const periodDate=d=>d.replace(/^(\d{4})-?Q([1-4])$/,(_,y,q)=>y+'-'+String(q*3).padStart(2,'0')).slice(0,7)+'-01'
   p.coverage.textContent=start.value+' 至 '+end.value
   if(id==='news'){
     const news=(snapshot.news||[]).filter(n=>n.url?.startsWith('https://')&&inRange(beijing(n.published)))
     const min=Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)
-    const items=news.filter(n=>Date.parse(n.published)>=min&&(p.category.value==='全部'||(p.category.value==='高影响'?n.importance==='high':/突发|快讯/.test(n.title+n.category)))&&(!p.topic.value||p.topic.value===n.category))
+    const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
     const bins=Array(24).fill(0)
     items.forEach(n=>bins[new Date(Date.parse(n.published)+8*3600000).getUTCHours()]++)
     body.innerHTML=items.length?'<div class="hist">'+bins.map((v,i)=>`<i title="${i} 时 · ${v} 条" style="height:${v/Math.max(...bins)*100}%"></i>`).join('')+'</div><div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)} ↗</a><small>${esc(n.source)} · ${esc(n.category)} · ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':'该区间暂无符合条件的快讯'
@@ -376,8 +389,9 @@ function other(p){
   }
   if(id==='macro'){
     const rows=(p.category.value==='中国'?macroCnOrder:macroUsOrder).map(k=>snapshot.macro?.[k]).filter(Boolean)
-    const data=rows.map(m=>[m,(m.history||[]).filter(([d])=>inRange(d.length===7?d+'-01':d))]).filter(([,h])=>h.length)
+    const data=rows.map(m=>[m,(m.history||[]).filter(([d])=>inRange(periodDate(d)))]).filter(([,h])=>h.length)
     const pair=data.find(([m])=>m.id===p.macro)||data[0]
+    if(pair)p.coverage.textContent='实际覆盖 '+pair[1][0][0]+' 至 '+pair[1].at(-1)[0]+' · 按统计期'
     if(pair)plot(p.plot,[{name:pair[0].name,points:pair[1]}],pair[0].unit,'bar')
     table(p,['指标 / 统计期','实际','前值','预期','公布日','走势'],data.map(([m,h])=>[m.id,`<button class="asset macro-asset" data-macro-id="${m.id}">${esc(m.name)}</button><small>${esc(h.at(-1)[0])}</small>`,formatMacroValue({...m,value:h.at(-1)[1]}),formatMacroValue({...m,value:h.at(-2)?.[1]}),'—','—',`<button data-series="${m.id}">查看走势</button>`]))
     all('[data-series]',body).forEach(b=>b.onclick=()=>{p.macro=b.dataset.series;update(p)})
@@ -398,6 +412,8 @@ async function update(p){
   p.controller?.abort()
   p.result=null
   if(!p.aside.hidden)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
+  const extra=p.body.querySelector('.secondary')
+  if(extra)observer.unobserve(extra)
   p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()
   p.coverage.textContent='正在载入…'
   if(p.id==='rates')renderMarkets({})
@@ -447,6 +463,10 @@ news.topic=document.createElement('select')
 news.topic.setAttribute('aria-label','快讯主题')
 news.category.after(news.topic)
 news.topic.onchange=()=>update(news)
+news.category.innerHTML='<option>全部</option><option>突发</option>'
+news.topic.insertAdjacentHTML('afterend','<label><input type="checkbox">高影响</label>')
+news.high=news.el.querySelector('label input')
+news.high.onchange=()=>update(news)
 async function navigate(hash,remember=false){
   const [id,key]=hash.slice(1).split('/')
   const stock=['us','asia'].includes(id)
@@ -484,6 +504,8 @@ document.addEventListener('click',e=>{
 window.onpopstate=e=>e.state?.y!=null?scrollTo(0,e.state.y):navigate(location.hash||'#overview')
 function render(data){
   const initialLoad=!snapshot
+  const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
+  data.quotes=Object.fromEntries(freshQuotes)
   if(snapshot?.updated===data.updated)return
   snapshot=data
   historyCache.clear()
@@ -519,5 +541,5 @@ refresh()
 setInterval(refresh,60000)
 window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
-new MutationObserver(()=>Object.values(panels).forEach(p=>p.plot.redraw?.())).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
-matchMedia('(prefers-color-scheme: dark)').onchange=()=>Object.values(panels).forEach(p=>p.plot.redraw?.())
+new MutationObserver(()=>all('.plot').forEach(el=>el.redraw?.())).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
+matchMedia('(prefers-color-scheme: dark)').onchange=()=>all('.plot').forEach(el=>el.redraw?.())

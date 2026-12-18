@@ -159,8 +159,8 @@ document.addEventListener('click',event=>{
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
     '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
   const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
-  panel.querySelector('h2').textContent=q.name+' · '+formatPrice(q.price,key)+unit
-  panel.querySelector('p').textContent=q.source+" · "+(q.marketStatus==="24/7"?"全天交易":"日度观测 · 开闭市状态未知")+" · 报价时刻未提供 · 观测日 "+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
+  panel.querySelector('h2').textContent=q.name+' · 最新 '+formatPrice(q.price,key)+unit
+  panel.querySelector('p').textContent=q.source+" · "+(q.marketStatus==="24/7"?"全天交易":q.marketStatus==="closed"?"休市":q.marketStatus==="open"?"盘中":"日度观测 · 开闭市状态未知")+" · 报价时刻未提供 · 观测日 "+q.asOf+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
   if (q.sourceUrl && q.sourceUrl.startsWith('https://')) {
     const link=document.createElement('a')
     link.href=q.sourceUrl
