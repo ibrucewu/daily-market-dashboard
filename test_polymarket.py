@@ -50,6 +50,13 @@ class PredictionTests(unittest.TestCase):
         self.assertEqual([r['slug'] for r in rows], ['fed-rates', 'cpi', 'fed2'])
         self.assertEqual(rows[0]['probability'], .8)
 
+    def test_expanded_macro_coverage(self):
+        fed = [event(market(volume24hr=10+i), slug=f'fed-{i}') for i in range(6)]
+        macro = [event(market(question='Will US inflation rise?'), slug=f'cpi-{i}') for i in range(20)]
+        rows = load_predictions(lambda url: json.dumps(macro if 'inflation' in url else fed), NOW, [])
+        self.assertEqual(len(set(row['slug'] for row in rows)), 16)
+        self.assertEqual(sum(row['slug'].startswith('fed-') for row in rows), 6)
+
     def test_fallback_bounded_and_no_resurrection_after_close(self):
         rows = load_predictions(lambda _: json.dumps([event(market())]), NOW, [])
         old = rows + [dict(rows[0], slug='../x'), dict(rows[0], end=NOW.isoformat())]

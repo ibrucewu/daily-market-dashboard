@@ -269,5 +269,27 @@ function contractTitle(question) {
       return '美联储会在'+steps.join('、')+'吗？'
     }
   }
+  const bond=text.match(/^will the (\d+)-year treasury yield (hit|dip below) (\d+(?:\.\d+)?%) before (\d{4})\?$/)
+  if(bond)return `${bond[1]} 年期美债收益率会在 ${bond[4]} 年前${bond[2]==='hit'?'触及':'跌破'} ${bond[3]} 吗？`
+
+  const macro=text.replaceAll('’',"'").match(/^will (?:the )?([a-z]+)(?:'s)? (.+?) be (between -?\d+(?:\.\d+)?% and -?\d+(?:\.\d+)?%|(?:less than or equal to|greater than or equal to|above|below) -?\d+(?:\.\d+)?%)\?$/)
+  if(macro){
+    const [,country,indicator,condition]=macro
+    const region=new Map([['china','中国'],['uk','英国'],['japan','日本'],['mexico','墨西哥'],['argentina','阿根廷'],['us','美国'],['canada','加拿大'],['brazil','巴西'],['germany','德国'],['india','印度']]).get(country)
+    const annual=indicator.match(/^(?:(\d{4}) )?((?:annual )?inflation|annual gdp growth|unemployment rate)(?: in (\d{4}))?$/)
+    const monthly=indicator.match(/^(?:([a-z]+) (unemployment rate|inflation)|monthly inflation in ([a-z]+))(?: (\d{4}))?$/)
+    const quarter=indicator.match(/^q([1-4]) gdp growth \(annualized\)$/)
+    let subject
+    if(annual&&!(annual[1]&&annual[3])){
+      const year=annual[1]||annual[3]
+      subject=(year?year+' 年':'')+({'annual inflation':'年度通胀率',inflation:'通胀率','annual gdp growth':'全年 GDP 增速','unemployment rate':'失业率'})[annual[2]]
+    }else if(monthly&&month(monthly[1]||monthly[3])){
+      subject=(monthly[4]?monthly[4]+' 年 ':'')+month(monthly[1]||monthly[3])+' 月'+(monthly[3]?'环比通胀率':monthly[2]==='inflation'?'通胀率':'失业率')
+    }else if(quarter)subject='第 '+quarter[1]+' 季度 GDP 年化增速'
+    const target=condition.replace(/^between (.+) and (.+)$/,'介于 $1 和 $2 之间')
+      .replace('less than or equal to','不高于').replace('greater than or equal to','不低于')
+      .replace('above','高于').replace('below','低于')
+    if(region&&subject)return region+' '+subject.replace('年年度','年').replace('年全年','年')+'是否'+target+'？'
+  }
   return question
 }

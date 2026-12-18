@@ -31,18 +31,15 @@ function describe(p){
   el.classList.toggle('solo',!!key)
   if(!key){focus.replaceChildren();return}
   const item=assets[key]
-  const row=snapshot.us?.[key]||snapshot.asia?.[key]
-  const stamp=row?.quoteTime
-  const sector=p.id==='stocks'?(usItems.some(([k])=>k===key)?'美国股市':'亚太股市'):el.querySelector('h2').textContent
   const name=key==='DOW'?'道琼斯工业平均指数':item.name
-  focus.innerHTML=`<div class="trail"><button data-home>← 返回总览</button> / ${sector} / ${item.name}</div>
-    <h3>${name} <small>${esc(key==='DOW'?'DJI':q?.symbol||key)}</small></h3>`
+  focus.innerHTML=`<div class="trail"><button data-home>← 返回总览</button></div>
+    <h3>${esc(name)}</h3>`
   if(!q){focus.insertAdjacentHTML('beforeend','<p>该资产暂无可核实报价</p>');return}
   const v=q.change
-  const diff=Number.isFinite(v)&&!isRate(key)?(v>0?'+':'')+price(key,v):''
+  const diff=Number.isFinite(v)&&!isRate(key)?(v>0?'+':v<0?'-':'')+price(key,Math.abs(v)):''
   focus.insertAdjacentHTML('beforeend',`<div class="headline"><strong>${price(key,q.price)} <small>${item.unit}</small></strong>
     <span class="${v>0?'up':v<0?'down':''}">${diff}</span> ${change(q.returns['1D'],key)} <small>${p.id==='stocks'?'较前收':'日变动'}</small></div>
-    <div class="meta">${p.id==='stocks'?'交易日':'观测日'} ${esc(stamp||q.asOf)}${stamp?' 当地':''}${q.marketStatus==='closed'?' · 休市':q.marketStatus==='open'?' · 盘中':''}${q.dataStatus==='stale'?' · 沿用上期':''} · <button class="asset" data-id="${key}">${esc(q.source)} ↗</button> · 抓取于 ${time(q.fetchedAt).slice(0,-3)} 北京时间</div>
+    ${q.dataStatus==='stale'?`<small>沿用上期 · ${esc(q.asOf)}</small>`:''}
     <div class="metrics">${[['7D','近7日'],['1M','近1月'],['3M','近3月'],['YTD','年初至今']].map(([r,n])=>`<span>${n} ${change(q.returns[r],key)}</span>`).join('')}</div>`)
 }
 const limitText='最多对比5项，请先移除一项'
@@ -68,18 +65,7 @@ function quoteTable(p,items,rows,common){
   }
   entries.sort(([a],[b])=>Number(keys.includes(b))-Number(keys.includes(a)))
   table(p,['对比　名称','最新价','日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
-  const trs=()=>all('tbody tr',p.body)
-  function collapse(){trs().forEach((r,i)=>r.hidden=i>=5&&!p.expanded)}
-  collapse()
-  if(entries.length>5){
-    const btn=document.createElement('button')
-    btn.className='expand'
-    const set=()=>btn.textContent=p.expanded?'收起 ↑':'展开全部 '+entries.length+' 项 ↓'
-    set();btn.onclick=()=>{p.expanded=!p.expanded;collapse();set()}
-    p.body.append(btn)
-    all('thead button',p.body).forEach(b=>b.addEventListener('click',collapse))
-  }
-  for(const tr of trs()){
+  for(const tr of all('tbody tr',p.body)){
     const k=tr.dataset.key,i=keys.indexOf(k)
     if(i>=0){tr.classList.add('picked');tr.style.setProperty('--series','var(--c'+i+')')}
     tr.onmouseenter=()=>{p.plot.active=k;p.plot.redraw?.()}
@@ -97,8 +83,8 @@ function marketPlot(p,rows,lines){
   const dates=points.length?[...points[0].keys()].filter(d=>points.every(s=>s.has(d))):[]
   const first=dates[0],last=dates.at(-1)
   if(first&&last){
-    p.coverage.textContent=(multi?'共同区间 ':'区间 ')+first+' — '+last
-    if(!multi&&keys.length===1&&last!==snapshot.quotes[keys[0]]?.asOf)p.coverage.textContent+=' · 期末 '+price(keys[0],points[0].get(last))+' '+assets[keys[0]].unit
+    p.coverage.textContent=multi||p.range.value==='custom'?(multi?'共同区间 ':'区间 ')+first+' — '+last:''
+    if(!multi&&keys.length===1&&last!==snapshot.quotes[keys[0]]?.asOf)p.coverage.textContent+=(p.coverage.textContent?' · ':last+' ')+'期末 '+price(keys[0],points[0].get(last))+' '+assets[keys[0]].unit
   }
   if(!keys.length){
     p.plot.innerHTML='选择资产查看走势　<button data-restore>恢复默认</button>'

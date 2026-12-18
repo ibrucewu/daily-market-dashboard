@@ -85,9 +85,20 @@ with sync_playwright() as pw:
                     canvas=panel.locator('canvas').first
                     if canvas.is_visible():
                         canvas.hover()
-                        assert panel.locator('output').first.is_visible()
+                        tip=panel.locator('output').first
+                        assert tip.is_visible() and tip.locator('time').count()==1
+                        assert tip.locator('strong').count()>=1
+                        assert tip.bounding_box()['x']+tip.bounding_box()['width']<=width
+                        assert '收益率 / 利率' not in tip.inner_text()
+                        if section=='rates' and panel.locator('.secondary canvas').count():
+                            panel.locator('.secondary canvas').hover()
+                            assert panel.locator('.secondary output strong').first.inner_text().endswith('%')
+                            page.screenshot(path=out/f'{width}-hover.png')
                     panel.screenshot(style='header{position:static!important}',path=out/f'{width}-{section}.png')
             page.locator('#settings').click()
+            page.locator('#haptic').uncheck()
+            assert not page.evaluate("JSON.parse(localStorage.getItem('atlas-haptic'))")
+            page.locator('#haptic').check()
             page.locator('#clickTone').uncheck()
             page.locator('#snapPages').uncheck()
             assert page.evaluate("getComputedStyle(document.documentElement).scrollSnapType==='none'")
@@ -98,6 +109,7 @@ with sync_playwright() as pw:
         print('Checking data',width,flush=True)
         keys = page.evaluate('Object.keys(snapshot.quotes).sort()')
         visible = page.locator('tbody input[data-key]').evaluate_all('els=>els.map(e=>e.dataset.key).sort()')
+        assert not page.locator('tbody tr[hidden],button.expand,.focus .meta,.focus h3 small').count()
         assert keys == visible, set(keys)-set(visible)
         if page.evaluate('!!snapshot.briefing && Date.now()-Date.parse(snapshot.briefing.generatedAt)<25*3600000'):
             assert page.locator('#briefing').is_visible()
