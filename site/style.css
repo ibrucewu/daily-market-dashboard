@@ -429,7 +429,7 @@ output{border-radius:9px;max-width:100%;font-size:13px}
 }
 
 /* A shared reading stop for the briefing and the two gauges. */
-.insights{grid-column:1/-1;min-width:0;scroll-margin-top:var(--offset)}
+.insights{grid-column:1/-1;min-height:calc(100svh - var(--offset) - 24px);min-width:0;scroll-margin-top:var(--offset)}
 .insights:not(:has(section:not([hidden],.concealed))){display:none}
 .insights section{padding-block:16px}
 .insights #briefing-summary{font-size:14px}
@@ -466,4 +466,21 @@ output{border-radius:9px;max-width:100%;font-size:13px}
   .segments{gap:1px;padding:2px}
   .tools .segments button{flex:1;min-height:39px;padding:4px 6px}
   .tools .periods{width:100%;order:5}
+}
+@media(max-width:760px){
+  #briefing:has(.brief-more:not([open])) #briefing-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .tools .periods button{padding-inline:3px;flex:auto;min-height:44px}
+  #edit{white-space:nowrap}
+}
+@media(max-width:360px){
+  .tools .periods button{font-size:12px;padding-inline:2px}
+  .insights .sentiment-card{padding:6px}
+  .insights .sentiment-foot small{font-size:10px}
+  .insights .sentiment-hist b,.insights .sentiment-hist small{font-size:12px}
+}
+@media(max-width:380px){
+  #stocks .regions button{font-size:12px;padding-inline:4px}
+  #stocks .tools :is(.ai,[data-compare]){font-size:12px;padding-inline:5px}
+  #stocks.solo .headline{gap:4px}
+  #stocks.solo .meta{line-height:1.5}
 }

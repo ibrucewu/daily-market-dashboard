@@ -730,7 +730,7 @@ function other(p){
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
-    p.range.hidden=!!p.linked
+    p.el.querySelector('.periods').hidden=!!p.linked
     p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const min=p.linked?-Infinity:Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)

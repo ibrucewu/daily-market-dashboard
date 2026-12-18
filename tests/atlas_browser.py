@@ -48,6 +48,14 @@ with sync_playwright() as pw:
             page.evaluate("document.querySelector('.insights').scrollIntoView()")
             page.wait_for_timeout(100)
             page.screenshot(path=out/f'{width}-{mode}-insights.png')
+            if page.locator('#briefing').is_visible():
+                assert page.locator('#briefing h2').bounding_box()['y'] >= 0
+                for button in page.locator('.sentiment-asset').all():
+                    rect=button.bounding_box()
+                    assert rect['y']+rect['height']<=height,rect
+                page.locator('.brief-more summary').click()
+                assert page.locator('#briefing-meta').is_visible()
+                page.locator('.brief-more summary').click()
             for section in ['briefing','sentiment']:
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
@@ -63,6 +71,10 @@ with sync_playwright() as pw:
                 assert not page.locator('.components:visible').count()
                 assert action.evaluate('el=>document.activeElement===el')
             page.evaluate('scrollTo(0,0)')
+        for region in ['美国','中国']:
+            page.locator(f'#macro .regions button[value="{region}"]').click()
+            assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
+        assert not page.locator('#news .range').is_visible()
         ends=page.locator('#predictions time').evaluate_all('els=>els.map(el=>el.dateTime)')
         assert ends==sorted(ends)
         assert page.locator('#alerts').bounding_box()['width'] >= page.locator('main').bounding_box()['width']*.85
