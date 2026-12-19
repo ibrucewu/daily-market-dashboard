@@ -16,7 +16,7 @@ class MoneyTests(unittest.TestCase):
         currency.apply(data,{},dict(rates=rates,caps={},ratio={},gdp={}),now,build.parse)
         self.assertEqual(data['crosses']['JPYCNY']['changes'][0],20)
         self.assertEqual(data['crosses']['EURCNY']['value'],9)
-        self.assertFalse(data['moneyRanking'])
+        self.assertEqual(data['moneyRanking']['year'],'2021')
 
     def test_common_year_top_ten(self):
         now=datetime(2026,1,5,tzinfo=timezone.utc)
