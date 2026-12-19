@@ -375,7 +375,7 @@ dialog form .dismiss{width:40px;height:40px;padding:0;border-radius:50%}
 
 main>section:not(#stocks){grid-column:1/-1}
 main:not(.editing)>section:not(#overview,#stocks,#news,#calendar){
-  padding-block:clamp(20px,4vh,44px);min-height:calc(100svh - var(--offset) - 24px)
+  min-height:calc(100svh - var(--offset) - 24px)
 }
 @media(prefers-reduced-motion:no-preference){
   html.snap-pages:not(:has(main.editing,dialog[open],select:open)){scroll-snap-type:y proximity}
@@ -397,17 +397,12 @@ output{border-radius:9px;max-width:100%;font-size:13px}
 .gauge:hover circle{r:11px}
 .hist i:hover{background:var(--accent)}
 .spark:hover{background:var(--action-tint);transform:scale(1.07)}
-#predictions td{height:66px}
 #predictions td:first-child{width:42%;font-weight:550}
 #predictions .chance{display:inline-flex;align-items:center;gap:12px;font-weight:650}
-#predictions meter{width:clamp(70px,9vw,160px)}
-#predictions tr:hover meter{filter:saturate(1.7)}
 #predictions time{color:var(--muted)}
 @media(max-width:760px){
   #news select,select{min-height:44px}
-  #predictions meter{display:none}
   #predictions td:first-child{max-width:46vw;min-width:130px}
-  #predictions td{padding-block:10px}
   #curve text{font-size:clamp(11px,3vw,14px)}
   .tiles>div{flex-basis:130px;padding:9px}
   dialog form .dismiss{width:44px;height:44px}
@@ -587,7 +582,7 @@ main section h2{letter-spacing:.01em}
 
 .focus h3{display:flex;align-items:center;gap:10px}
 .focus h3 img{flex:none}
-main:not(.editing)>section#alerts{min-height:0;padding-block:20px}
+main:not(.editing)>section#alerts{min-height:0}
 #alerts{display:flex;flex-direction:column}
 #alerts .body{display:contents}
 #alerts .plot{order:1}
@@ -678,4 +673,33 @@ main:not(.editing)>section#alerts{min-height:0;padding-block:20px}
  .compare-price>div{min-width:62px;text-align:right}
  .compare-price>div small{font-size:10px}
  .market-panel>.plot .legend>b:not(:only-child){font-size:11px}
+}
+
+/* Shared geometry for module cards and financial lists. */
+main{--panel-pad:clamp(16px,1.5vw,24px);--row:64px;--row-long:72px}
+main section:not(#overview){padding:var(--panel-pad)}
+main section:not(#overview)>.head .tools{padding-block:0}
+.scroll :is(th,td){height:var(--row);padding-block:6px;vertical-align:middle}
+:is(#macro,#predictions) .scroll td,.scroll tr:has(td:first-child>small) td{height:var(--row-long)}
+.feed article,#calendar details,.components article.comp-row{min-height:var(--row-long)}
+.feed article,dialog article{align-items:center}
+#calendar details{padding:0}
+#calendar summary{align-content:center;min-height:calc(var(--row-long) - 1px)}
+dialog article{min-height:var(--row)}
+#predictions .chance{display:inline-grid;grid-template-columns:clamp(74px,10vw,176px) 5ch;gap:10px}
+.prob-track{height:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--accent) 13%,var(--paper))}
+.prob-track i{display:block;height:100%;background:var(--active);border-radius:inherit}
+#pins .dot{width:54px;height:24px;box-shadow:none}
+#pins .dot-tag{gap:1px;border-radius:5px;background:color-mix(in srgb,var(--paper) 82%,transparent)}
+#pins .dot-tag :is(em,b){font-size:9px;line-height:10px}
+#mapTip{white-space:normal}
+@media(max-width:767px){
+ main{--panel-pad:12px}
+ #predictions .chance{grid-template-columns:42px 5ch;gap:6px}
+}
+@media(min-width:1200px){
+ #stocks.market-panel{--chart-h:clamp(240px,30svh,360px)}
+ #stocks .focus{height:118px}
+ #stocks .focus h3{margin:0}
+ #stocks .focus .metrics{margin:0}
 }

@@ -238,6 +238,20 @@ function contractTitle(question) {
   const bond=text.match(/^will the (\d+)-year treasury yield (hit|dip below) (\d+(?:\.\d+)?%) before (\d{4})\?$/)
   if(bond)return `${bond[1]} 年期美债收益率会在 ${bond[4]} 年前${bond[2]==='hit'?'触及':'跌破'} ${bond[3]} 吗？`
 
+  const normalized=text.replaceAll('’',"'")
+  const inflation=normalized.match(/^will inflation reach more than (\d+(?:\.\d+)?%) in (\d{4})\?$/)
+  if(inflation)return inflation[2]+' 年通胀率会超过 '+inflation[1]+' 吗？'
+  const growth=normalized.match(/^will world gdp growth be (-?\d+(?:\.\d+)?%) in (\d{4})\?$/)
+  if(growth)return growth[2]+' 年全球 GDP 增速会是 '+growth[1]+' 吗？'
+  const canada=normalized.match(/^will canada's gdp growth rate mom in ([a-z]+) (\d{4}) be between (-?\d+(?:\.\d+)?%) and (-?\d+(?:\.\d+)?%)\?$/)
+  if(canada && month(canada[1]))return '加拿大 '+canada[2]+' 年 '+month(canada[1])+' 月 GDP 环比增速会在 '+canada[3]+' 至 '+canada[4]+' 之间吗？'
+  const jobs=normalized.match(/^will india's unemployment rate increase in ([a-z]+)\?$/)
+  if(jobs && month(jobs[1]))return '印度 '+month(jobs[1])+' 月失业率会上升吗？'
+  const uk=normalized.match(/^will uk annual inflation be between (-?\d+(?:\.\d+)?%) and (-?\d+(?:\.\d+)?%) in ([a-z]+)\?$/)
+  if(uk && month(uk[3]))return '英国 '+month(uk[3])+' 月同比通胀率会在 '+uk[1]+' 至 '+uk[2]+' 之间吗？'
+  const monthlyRate=normalized.match(/^will canada's monthly inflation be (-?\d+(?:\.\d+)?%) or higher in ([a-z]+)\?$/)
+  if(monthlyRate && month(monthlyRate[2]))return '加拿大 '+month(monthlyRate[2])+' 月环比通胀率会达到或超过 '+monthlyRate[1]+' 吗？'
+
   const macro=text.replaceAll('’',"'").match(/^will (?:the )?([a-z]+)(?:'s)? (.+?) be (between -?\d+(?:\.\d+)?% and -?\d+(?:\.\d+)?%|(?:less than or equal to|greater than or equal to|above|below) -?\d+(?:\.\d+)?%)\?$/)
   if(macro){
     const [,country,indicator,condition]=macro
