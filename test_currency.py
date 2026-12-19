@@ -17,3 +17,17 @@ class MoneyTests(unittest.TestCase):
         self.assertEqual(data['crosses']['JPYCNY']['changes'][0],20)
         self.assertEqual(data['crosses']['EURCNY']['value'],9)
         self.assertFalse(data['moneyRanking'])
+
+    def test_common_year_top_ten(self):
+        now=datetime(2026,1,5,tzinfo=timezone.utc)
+        keys=[(country,'2024') for country in currency.CODES]
+        ratio=dict.fromkeys(keys,100)
+        gdp={k:1000-i for i,k in enumerate(keys)}
+        gdp['USA','2025']=99999
+        ranking=currency.rank(dict(ratio=ratio,gdp=gdp),now)
+        self.assertEqual(ranking['year'],'2024')
+        self.assertEqual(len(ranking['usd']),10)
+        self.assertEqual(list(ranking['usd'].values()),list(range(1000,990,-1)))
+        self.assertNotIn('CNY',ranking['usd'])
+        del ratio['JPN','2024']
+        self.assertIsNone(currency.rank(dict(ratio=ratio,gdp=gdp),now))

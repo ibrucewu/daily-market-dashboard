@@ -31,6 +31,14 @@ with sync_playwright() as pw:
                     rows.nth(3).locator('input').click()
                     page.wait_for_selector(f'#{module} tbody input[data-key="{before[3]}"]')
                     assert order()==before
+        page.locator('#stocks thead button').nth(1).click()
+        market_rows=page.locator('#stocks tbody tr')
+        sorted_keys=market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
+        for _ in range(2):
+            market_rows.nth(2).locator('input').click()
+            page.wait_for_selector('#stocks tbody input')
+            assert market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==sorted_keys
+        page.reload(wait_until='networkidle')
         page.evaluate('scrollTo(0,0)')
         for mode in ['light','dark']:
             page.evaluate('theme',mode)

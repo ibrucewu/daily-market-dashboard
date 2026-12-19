@@ -2,7 +2,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-WB = 'https://api.worldbank.org/v2/country/all/indicator/{}?format=json&date=2022:2026&per_page=2000'
+WB = 'https://api.worldbank.org/v2/country/all/indicator/{}?format=json&date={start}:{end}&per_page=2000'
 ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml'
 M3 = 'https://data-api.ecb.europa.eu/service/data/BSI/M.U2.Y.V.M30.X.1.U2.2300.Z01.E?format=csvdata&startPeriod=2022-01'
 CAPS = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,binancecoin,dogecoin,ripple'
@@ -25,16 +25,24 @@ QAT:QAR NGA:NGN PER:PEN KAZ:KZT UKR:UAH
 
 def daily(raw, now):
     rates = {}
+    annual_usd = {}
     for cube in ET.fromstring(raw).iter():
         d = cube.get('time')
-        if not d or not (now.date()-timedelta(days=420)).isoformat() <= d <= now.date().isoformat():
+        if not d or not str(now.year-4) <= d <= now.date().isoformat():
             continue
         row = {p.get('currency'):float(p.get('rate')) for p in cube}
         row['EUR'] = 1
+        if row.get('USD',0)>0:
+            for code,value in row.items():
+                if value>0 and math.isfinite(value):
+                    annual_usd.setdefault((code,d[:4]),[]).append(value/row['USD'])
+        if d < (now.date()-timedelta(days=420)).isoformat():
+            continue
         if row.get('CNY',0)>0:
             for code, value in row.items():
                 if value>0 and math.isfinite(value):
                     rates.setdefault(code,{})[d] = row['CNY']/value
+    rates['_annual']={k:sum(v)/len(v) for k,v in annual_usd.items() if len(v)>=225}
     return rates
 
 
@@ -56,12 +64,18 @@ def collect(fetch,now):
                 continue
         print('Unavailable currency source',url)
         return {}
+    def wb(series):
+        return WB.format(series,start=now.year-4,end=now.year)
     jobs={
         'rates':(ECB,lambda raw:daily(raw,now)),
         'caps':(CAPS,lambda raw:{r['symbol'].upper():r['market_cap'] for r in json.loads(raw)
                                if r.get('market_cap',0)>0 and r['symbol'].upper() in {'BTC','ETH','BNB','SOL','XRP','DOGE'}}),
-        'ratio':(WB.format('FM.LBL.BMNY.GD.ZS'),annual),
-        'gdp':(WB.format('NY.GDP.MKTP.CD'),annual),
+        'euro':(M3,lambda raw:{r['TIME_PERIOD'][:4]:float(r['OBS_VALUE'])*10**int(r['UNIT_MULT'])
+                               for r in csv.DictReader(raw.splitlines()) if r['TIME_PERIOD'].endswith('-12') and r['OBS_VALUE']}),
+        'local':(wb('FM.LBL.BMNY.CN'),annual),
+        'fx':(wb('PA.NUS.FCRF'),annual),
+        'ratio':(wb('FM.LBL.BMNY.GD.ZS'),annual),
+        'gdp':(wb('NY.GDP.MKTP.CD'),annual),
     }
     with ThreadPoolExecutor(max_workers=8) as pool:
         return dict(zip(jobs,pool.map(read,jobs.values())))
@@ -69,9 +83,14 @@ def collect(fetch,now):
 
 def apply(data, previous, feeds, now, parse):
     data['caps']=feeds['caps']
+    if not data['caps'] and previous.get('capsAsOf','')>= (now-timedelta(days=1)).isoformat():
+        data['caps']=previous.get('caps',{})
+        data['capsAsOf']=previous['capsAsOf']
+    elif data['caps']:
+        data['capsAsOf']=now.isoformat()
     ranking=rank(feeds,now)
     old=previous.get('moneyRanking') or {}
-    if old.get('year','')>=(ranking or {}).get('year','') and len(old.get('usd',{}))==10 and not ranking:
+    if old.get('year','')>(ranking or {}).get('year','') and len(old.get('usd',{}))==10:
         ranking=old
     data['moneyRanking']=ranking
     rates=feeds['rates']
@@ -112,7 +131,15 @@ def rank(feeds, now):
         amounts={}
         for region,code in CODES.items():
             key=region,year
-            if key in feeds['ratio'] and key in feeds['gdp']:
+            fx=feeds.get('fx',{}).get(key) or feeds.get('rates',{}).get('_annual',{}).get((code,year))
+            volume=feeds.get('local',{}).get(key)
+            if code=='USD':
+                fx=1
+            if code=='EUR':
+                volume=feeds.get('euro',{}).get(year) or volume
+            if volume and fx:
+                amounts[code]=volume/fx
+            elif key in feeds['ratio'] and key in feeds['gdp']:
                 amounts[code]=feeds['ratio'][key]*feeds['gdp'][key]/100
         if len(amounts)>=20 and set('USD EUR JPY GBP INR CAD KRW AUD BRL'.split())<=amounts.keys():
             ordered=sorted(amounts,key=amounts.get,reverse=True)
@@ -130,24 +157,23 @@ def bulk(raw):
     return {(r['Country Code'],k):float(v) for r in csv.DictReader(lines[start:])
             if r['Country Code'] in CODES for k,v in r.items() if k and k.startswith('202') and v}
 
-
-def probe():
-    from urllib.request import urlopen
-    urls=['https://api.worldbank.org/v2/en/indicator/'+key+'?downloadformat=csv' for key in ('FM.LBL.BMNY.CN','FM.LBL.BMNY.GD.ZS','PA.NUS.FCRF')]
-    urls += ['https://api.worldbank.org/v2/country/'+countries+'/indicator/FM.LBL.BMNY.CN?format=json&per_page=2000&date=2022:2025' for countries in ('USA',';'.join(CODES))]
-    urls += ['https://api.worldbank.org/v2/country/all/indicator/FM.LBL.BMNY.CN?format=json&per_page=2000&MRV=3','https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL']
+def coverage(fetch):
     def check(url):
         try:
-            raw=urlopen(url,timeout=85).read()
             if 'downloadformat' in url:
-                m=bulk(raw)
-            elif 'worldbank' in url:
-                m=annual(raw)
-            else:
-                print('M2',raw[-100:])
+                from urllib.request import urlopen
+                vals=bulk(urlopen(url,timeout=75).read())
+                print('Extra WB',url,[(k,v) for k,v in vals.items() if k[0] in ('CAN','IND','RUS','CHE','VNM','SGP')])
                 return
-            print('Monetary table',url[:65],len(m),[(k,v) for k,v in m.items() if k[1]=='2024'])
+            s=fetch(url)
+            if 'bankofcanada' in url:
+                print('Bank series',[(k,v['label']) for k,v in json.loads(s)['series'].items() if 'M2' in v['label'] or 'M3' in v['label']][:30])
+            else:
+                print('Extra source',url,s[:80],s[-135:])
         except Exception as e:
-            print('Monetary unavailable',url[:65],str(e)[:90])
+            print('Extra failed',url,str(e)[:70])
+    urls=['https://fred.stlouisfed.org/graph/fredgraph.csv?id='+key for key in ['MABMM301CAM189S','MABMM301INM189S','MABMM301RUM189S','MABMM301CHM189S','MABMM301CAM189N','MABMM301INM189N']]
+    urls+=['https://api.worldbank.org/v2/en/indicator/'+k+'?downloadformat=csv' for k in ['FM.LBL.BMNY.GD.ZS','FM.LBL.BMNY.CN','NY.GDP.MKTP.CD']]
+    urls+=['https://www.bankofcanada.ca/valet/lists/series/json','https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_MONAGG,4.0/CAN+IND+CHE.M.....?startPeriod=2023-01&format=csvfile']
     with ThreadPoolExecutor(max_workers=7) as pool:
         list(pool.map(check,urls))

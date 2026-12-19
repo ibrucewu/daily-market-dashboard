@@ -219,7 +219,7 @@ if __name__ == '__main__':
         print('No readable previous snapshot')
     now = datetime.now(BJ)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        pool.submit(currency.probe)
+        pool.submit(currency.coverage, download)
         feeds = pool.submit(currency.collect, download, now)
         data = build_dashboard(previous, download, now)
         currency.apply(data, previous, feeds.result(), now, parse)

@@ -669,7 +669,7 @@ function initPanel(el){
   applyRange(p)
   p.range.onchange=()=>{p.dates.hidden=p.range.value!=='custom';applyRange(p);update(p)}
   p.dates.onchange=()=>update(p)
-  if(p.category)p.category.onchange=()=>{if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
+  if(p.category)p.category.onchange=()=>{p.sortBy=null;if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
   if(lists[id]){
     head.insertAdjacentHTML('beforebegin','<div class="focus" hidden></div>')
     p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
@@ -707,16 +707,23 @@ function table(p,labels,entries){
   p.body.append(box)
   all('thead button',box).forEach((b,i)=>b.onclick=()=>{
     const dir=b.dataset.dir==='1'?-1:1
-    if(lists[p.id])p.sortBy={i,dir}
+
     b.dataset.dir=dir
     const rows=all('tbody tr',box)
     const get=r=>r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
     rows.sort((a,b)=>dir*(i&&!a.cells[i].querySelector('time')&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
+    if(lists[p.id])p.sortBy={i,dir,order:rows.map(r=>r.dataset.key)}
     box.querySelector('tbody').append(...rows)
   })
   if(p.sortBy){
     const b=all('thead button',box)[p.sortBy.i]
-    if(b){b.dataset.dir=-p.sortBy.dir;b.onclick()}
+    if(b){
+      b.dataset.dir=p.sortBy.dir
+      const order=new Map(p.sortBy.order.map((k,i)=>[k,i]))
+      const rows=all('tbody tr',box)
+      rows.sort((a,b)=>(order.get(a.dataset.key)??Infinity)-(order.get(b.dataset.key)??Infinity))
+      box.querySelector('tbody').append(...rows)
+    }
   }
 }
 function periodChanges(k,q,r,h){
@@ -1097,6 +1104,10 @@ function render(data){
     lists.fx.splice(0,lists.fx.length,...data.fxOrder.map(k=>[k,data.quotes[k].symbol,'元']))
     for(const [k,name] of lists.fx)assets[k]={name,unit:'元'}
     const overseas=panels.chart.groups[1]
+    if(!assets[overseas.key]){
+      overseas.key='SP500'
+      panels.chart.keys=panels.chart.groups.filter(g=>g.enabled).map(g=>g.key)
+    }
     overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='元'),...lists.fx]
   }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
