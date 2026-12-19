@@ -133,6 +133,12 @@ function marketPlot(p,rows,lines){
 }
 function openFinder(p){
   const dlg=$('#finder'),query=$('#query'),list=$('#matches')
+  dlg.classList.toggle('search-page',!p)
+  async function openResult(hash){
+    dlg.close()
+    await navigate(hash,true)
+    await refresh()
+  }
   const renderList=()=>{
     const term=query.value.trim().toLowerCase()
     const match=s=>s.toLowerCase().includes(term)
@@ -149,14 +155,15 @@ function openFinder(p){
       const on=p?.keys.includes(k)
       option((on?'✓ ':'')+assets[k].name+'　'+q.symbol,()=>{
         if(p){changeKeys(p,on?p.keys.filter(v=>v!==k):[...p.keys,k]);renderList();query.focus()}
-        else {dlg.close();navigate('#'+marketOf(k)+'/'+k,true)}
+        else openResult('#'+marketOf(k)+'/'+k)
       },!!p&&!on&&p.keys.length>=5)
     }
     if(p?.keys.length>=5)list.prepend(limitText)
     if(!p){
       for(const id of defaults){
         const name=$('#'+id+' h2')?.textContent||'总览'
-        if(match(name))option(name,()=>{dlg.close();navigate('#'+id,true)})
+        if(id==='calendar' && matchMedia('(max-width:767px)').matches)continue
+        if(match(name))option(name,()=>openResult('#'+id))
       }
       for(const n of snapshot.news||[])if(match(n.title)&&n.url?.startsWith('https://'))option(n.title,()=>window.open(n.url,'_blank','noopener'))
     }
@@ -227,7 +234,56 @@ function initReader(){
   const nav=$('nav'), marker=document.createComment('desktop navigation')
   nav.before(marker)
   const mobile=matchMedia('(max-width:767px)')
+  const original=Array.from(nav.children)
+  const storageKey='atlas-mobile-tab-order'
+  const editor=$('#tabEditor')
+  function applyOrder(saved){
+    const keys=Array.isArray(saved)?saved:[]
+    const sorted=new Set(keys.map(hash=>original.find(link=>link.hash===hash)).filter(Boolean))
+    nav.append(...new Set([...sorted,...original]))
+  }
+  function openTabEditor(){
+    let draft=Array.from(nav.children).filter(link=>link.offsetWidth)
+    function draw(){
+      const rows=draft.map((link,index)=>{
+        const row=document.createElement('div')
+        const name=document.createElement('span')
+        name.textContent=link.textContent
+        row.append(name)
+        for(const step of [-1,1]){
+          const button=document.createElement('button')
+          button.textContent=step<0?'←':'→'
+          button.setAttribute('aria-label',link.textContent+(step<0?'左移':'右移'))
+          button.disabled=!draft[index+step]
+          button.onclick=()=>{
+            draft.splice(index,1)
+            draft.splice(index+step,0,link)
+            draw()
+          }
+          row.append(button)
+        }
+        return row
+      })
+      $('#tabChoices').replaceChildren(...rows)
+    }
+    $('#tabCancel').onclick=()=>editor.close()
+    $('#tabReset').onclick=()=>{draft=original.filter(link=>draft.includes(link));draw()}
+    $('#tabDone').onclick=()=>{
+      const hashes=draft.map(link=>link.hash)
+      save(storageKey,hashes)
+      applyOrder(hashes)
+      editor.close()
+      mark($('.mobile-current').id)
+    }
+    draw()
+    editor.showModal()
+  }
+  const desktopEdit=$('#edit').onclick
   function placeNavigation(){
+    $('#edit').onclick=mobile.matches?openTabEditor:desktopEdit
+    $('#edit').textContent=mobile.matches?'编辑导航':'编辑布局'
+    applyOrder(mobile.matches?read(storageKey,[]):[])
+    if(editor.open)editor.close()
     if(mobile.matches)document.body.append(nav)
     else marker.after(nav)
   }
