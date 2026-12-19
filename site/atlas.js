@@ -707,10 +707,9 @@ function table(p,labels,entries){
   p.body.append(box)
   all('thead button',box).forEach((b,i)=>b.onclick=()=>{
     const dir=b.dataset.dir==='1'?-1:1
-
     b.dataset.dir=dir
     const rows=all('tbody tr',box)
-    const get=r=>r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
+    const get=r=>r.cells[i].querySelector('[data-value]')?.dataset.value || r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
     rows.sort((a,b)=>dir*(i&&!a.cells[i].querySelector('time')&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
     if(lists[p.id])p.sortBy={i,dir,order:rows.map(r=>r.dataset.key)}
     box.querySelector('tbody').append(...rows)
@@ -868,12 +867,18 @@ async function market(p,rev){
     const g=snapshot.crypto?.global
     if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
   }
+  if(id==='crypto'&&snapshot.capsAsOf){
+    const note=document.createElement('p')
+    note.className='meta'
+    note.textContent='市值来源 CoinGecko · 抓取于 '+time(snapshot.capsAsOf)+'（北京）'
+    p.body.append(note)
+  }
   if(id==='fx'){
     const ranking=snapshot.moneyRanking
     const note=document.createElement('p')
     note.className='meta'
     note.textContent=ranking
-      ? ranking.year+' 年广义货币规模前十 · 按美元折算 · 覆盖 '+ranking.count+' 个货币区 · 1 单位外币兑人民币'
+      ? ranking.year+' 年广义货币规模（美元） · '+ranking.count+' 个有数据的货币区中前十 · 1 单位外币兑人民币'
       : '广义货币排名暂缺 · 1 单位外币兑人民币'
     p.body.append(note)
   }

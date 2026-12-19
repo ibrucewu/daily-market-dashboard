@@ -63,7 +63,7 @@ function quoteTable(p,items,rows,common){
     const val=idx>=0&&keys.length>1&&!isRate(k)?common.get(k):r.delta
     const fixed=['7D','1M','YTD','WTD','14D','3M','6M','1Y'].map(t=>change(q.returns[t],k))
     const size=p.id==='fx'?snapshot.moneyRanking?.usd[q.symbol.slice(0,3)]:snapshot.caps?.[k]
-    const extra=showSize?[size?formatUsdCompact(size):'—']:[]
+    const extra=showSize?[size?`<span data-value="${size}">${formatUsdCompact(size)}</span>`:'—']:[]
     entries.push([k,label,detail,...extra,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),esc(stamp||q.asOf),...fixed.slice(3)])
   }
   table(p,['对比　名称','最新价',...(showSize?[p.id==='fx'?'广义货币（美元）':'市值（美元）']:[]),'日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
