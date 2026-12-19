@@ -712,8 +712,15 @@ dialog article{min-height:var(--row)}
  #mobileNav,#calendar,nav a[href="#calendar"],#modules [data-module="calendar"]{display:none!important}
  header nav,header nav.open{display:flex;position:fixed;inset:auto 0 0;z-index:50;background:var(--paper);border-top:1px solid var(--line);align-items:center;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-radius:0}
  header nav a{flex:1;text-align:center;font-size:11px;padding:4px 0}
- header nav a::before{display:block;font:20px/24px system-ui;content:var(--nav-icon)}
- nav a[href="#overview"]{--nav-icon:"⌂"} nav a[href="#stocks"]{--nav-icon:"▥"} nav a[href="#macro"]{--nav-icon:"▤"} nav a[href="#news"]{--nav-icon:"☷"} nav a[href="#sentiment"]{--nav-icon:"◴"} nav a[href="#alerts"]{--nav-icon:"◇"}
+ header nav a::before{content:"";display:block;width:24px;height:24px;margin:0 auto 2px;background-image:url(nav-badges.png);background-size:144px 24px;background-position:var(--badge-x) center;background-repeat:no-repeat;image-rendering:pixelated;filter:saturate(.65)}
+ header nav a.active{background:color-mix(in srgb,var(--accent) 15%,var(--paper));border-radius:8px}
+ header nav a.active::before{filter:none}
+ nav a[href="#overview"]{--badge-x:0px}
+ nav a[href="#stocks"]{--badge-x:-24px}
+ nav a[href="#macro"]{--badge-x:-48px}
+ nav a[href="#news"]{--badge-x:-72px}
+ nav a[href="#sentiment"]{--badge-x:-96px}
+ nav a[href="#alerts"]{--badge-x:-120px}
  #toTop{bottom:calc(66px + env(safe-area-inset-bottom))}
  main,main section,.market-panel,.plot,.legend,.scroll{min-width:0;max-width:100%;box-sizing:border-box}
  .plot{overflow:clip}.plot canvas{display:block;width:100%;max-width:100%}
