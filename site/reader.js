@@ -46,10 +46,11 @@ const limitText='最多对比5项，请先移除一项'
 function changeKeys(p,keys){
   p.keys=keys
   if(p.id==='stocks'&&keys.some(k=>!stockList(p).some(([id])=>id===k)))p.category.value='全部'
-  update(p)
+  return update(p)
 }
 function quoteTable(p,items,rows,common){
   const keys=p.keys
+  const showSize=p.id==='fx'&&snapshot.moneyRanking||p.id==='crypto'&&Object.keys(snapshot.caps||{}).length
   const entries=[]
   for(const [k,name] of items){
     const q=snapshot.quotes[k]
@@ -61,10 +62,11 @@ function quoteTable(p,items,rows,common){
     const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit}</small>${q.dataStatus==='stale'?' · 上期':''}</button>`
     const val=idx>=0&&keys.length>1&&!isRate(k)?common.get(k):r.delta
     const fixed=['7D','1M','YTD','WTD','14D','3M','6M','1Y'].map(t=>change(q.returns[t],k))
-    entries.push([k,label,detail,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),esc(stamp||q.asOf),...fixed.slice(3)])
+    const size=p.id==='fx'?snapshot.moneyRanking?.usd[q.symbol.slice(0,3)]:snapshot.caps?.[k]
+    const extra=showSize?[size?`<span data-value="${size}">${formatUsdCompact(size)}</span>`:'—']:[]
+    entries.push([k,label,detail,...extra,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),esc(stamp||q.asOf),...fixed.slice(3)])
   }
-  entries.sort(([a],[b])=>Number(keys.includes(b))-Number(keys.includes(a)))
-  table(p,['对比　名称','最新价','日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
+  table(p,['对比　名称','最新价',...(showSize?[p.id==='fx'?'广义货币（美元）':'市值（美元）']:[]),'日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
   for(const tr of all('tbody tr',p.body)){
     const k=tr.dataset.key,i=keys.indexOf(k)
     if(i>=0){tr.classList.add('picked');tr.style.setProperty('--series','var(--c'+i+')')}
@@ -72,7 +74,17 @@ function quoteTable(p,items,rows,common){
     tr.onmouseleave=()=>{p.plot.active=null;p.plot.redraw?.()}
     tr.querySelector('input').onchange=e=>{
       if(e.target.checked&&keys.length>=5){e.target.checked=false;notify(limitText);return}
-      changeKeys(p,e.target.checked?[...keys,k]:keys.filter(id=>id!==k))
+      const y=tr.getBoundingClientRect().top,left=tr.closest('.scroll').scrollLeft
+      const before=scrollY
+      changeKeys(p,e.target.checked?[...keys,k]:keys.filter(id=>id!==k)).then(()=>{
+        const input=p.body.querySelector('input[data-key="'+k+'"]')
+        if(!input)return
+        input.closest('.scroll').scrollLeft=left
+        if(Math.abs(scrollY-before)<5){
+          input.focus({preventScroll:true})
+          window.scrollBy({top:input.closest('tr').getBoundingClientRect().top-y,behavior:'instant'})
+        }
+      })
     }
   }
 }
@@ -113,7 +125,9 @@ function openFinder(p){
       const b=document.createElement('button');b.textContent=name;b.disabled=disabled
       b.onclick=run;list.append(b)
     }
-    for(const [k,q] of Object.entries(snapshot.quotes)){
+    for(const [k] of (lists[p?.id]||Object.values(lists).flat())){
+      const q=snapshot.quotes[k]
+      if(!q)continue
       if(p&&marketOf(k)!==p.id||!match([k,q.symbol,q.name,assets[k].name,...aliases[k]||[]].join(' ')))continue
       const on=p?.keys.includes(k)
       option((on?'✓ ':'')+assets[k].name+'　'+q.symbol,()=>{

@@ -113,6 +113,30 @@ def validate(key, row, now):
     return row
 
 
+# Verified FRED histories from the last complete Pages release before the outage.
+ARCHIVE = json.loads(Path(__file__).with_name('fred-50312326353.json').read_text())
+
+
+def cached_history(key, row):
+    end = date.fromisoformat(row['date'])
+    points = {}
+    history = row.get('history')
+    if not isinstance(history, list) or len(history) < 2:
+        history = ARCHIVE.get(key, [])
+    for entry in history:
+        if not isinstance(entry, list) or len(entry) != 2:
+            continue
+        stamp, value = entry
+        try:
+            day = date.fromisoformat(stamp)
+        except (TypeError, ValueError):
+            continue
+        if end - 420*DAY <= day < end and valid_value(key, value):
+            points[day.isoformat()] = value
+    points[row['date']] = row['value']
+    return [[stamp, points[stamp]] for stamp in sorted(points)]
+
+
 def snapshot(previous, fetch, now):
     rows = {}
     def update(key):
@@ -132,7 +156,7 @@ def snapshot(previous, fetch, now):
                 raise ValueError
             rows[key] = fresh
         except Exception as error:
-            rows[key] = dict(old, status='fallback') if old else None
+            rows[key] = dict(old, status='fallback', history=cached_history(key,old)) if old else None
             print(key, type(error).__name__, 'fallback' if old else 'missing')
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(update, IDS))
@@ -187,11 +211,16 @@ def build_dashboard(previous, fetch, now):
 
 
 if __name__ == '__main__':
+    import currency
     try:
         previous = json.loads(download(PREVIOUS))
     except (OSError, ValueError):
         previous = {}
         print('No readable previous snapshot')
-    data = build_dashboard(previous, download, datetime.now(BJ))
+    now = datetime.now(BJ)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        feeds = pool.submit(currency.collect, download, now)
+        data = build_dashboard(previous, download, now)
+        currency.apply(data, previous, feeds.result(), now, parse)
     v3.publish(data, previous)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))

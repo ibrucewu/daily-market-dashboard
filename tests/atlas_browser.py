@@ -18,6 +18,28 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')
+        for module in ('stocks','rates','crypto','oil','fx'):
+            rows=page.locator(f'#{module} tbody tr[data-key]')
+            order=lambda: rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
+            before=order()
+            assert before, (module, errors)
+            assert rows.locator('input:checked').evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==before[:3]
+            if module=='fx':
+                assert all(name.endswith('/CNY') for name in rows.locator('[data-single]').all_inner_texts())
+            if len(before)>3:
+                for _ in range(2):
+                    rows.nth(3).locator('input').click()
+                    page.wait_for_selector(f'#{module} tbody input[data-key="{before[3]}"]')
+                    assert order()==before
+        page.locator('#stocks thead button').nth(1).click()
+        market_rows=page.locator('#stocks tbody tr')
+        sorted_keys=market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
+        for _ in range(2):
+            market_rows.nth(2).locator('input').click()
+            page.wait_for_selector('#stocks tbody input')
+            assert market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==sorted_keys
+        page.reload(wait_until='networkidle')
+        page.evaluate('scrollTo(0,0)')
         for mode in ['light','dark']:
             page.evaluate('theme',mode)
             page.evaluate('document.fonts.ready')
@@ -91,6 +113,19 @@ with sync_playwright() as pw:
         page.locator('#toTop').click()
         page.wait_for_function('scrollY===0')
         assert page.locator('#toTop').is_hidden()
+        tabs=page.locator('#rates .rate-tabs button')
+        assert tabs.count()==11
+        for tab in tabs.all():
+            if tab.is_disabled():
+                continue
+            key=tab.get_attribute('value')
+            tab.click()
+            page.wait_for_selector(f'#rates input[data-key="{key}"]:checked')
+            assert tab.get_attribute('aria-pressed')=='true'
+            assert tab.inner_text() in page.locator('#rates .focus h3').inner_text()
+        page.locator('#rates .rate-tabs button[value=DGS10]').click()
+        page.wait_for_selector('#rates input[data-key=DGS10]:checked')
+        page.goto(url,wait_until='networkidle')
         for region in ['美国','中国']:
             page.locator(f'#macro .regions button[value="{region}"]').click()
             assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
@@ -112,7 +147,7 @@ with sync_playwright() as pw:
                         assert '收益率 / 利率' not in tip.inner_text()
                         if section=='rates' and panel.locator('.secondary canvas').count():
                             panel.locator('.secondary canvas').hover()
-                            assert panel.locator('.secondary output strong').first.inner_text().endswith('%')
+                            assert panel.locator('.secondary output strong').first.inner_text().endswith('BP')
                             page.screenshot(path=out/f'{width}-hover.png')
                     panel.screenshot(style='header{position:static!important}',path=out/f'{width}-{section}.png')
             page.locator('#settings').click()

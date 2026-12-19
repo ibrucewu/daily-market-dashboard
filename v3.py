@@ -134,7 +134,7 @@ def publish(data, previous):
             continue
         quotes[key]=quote(key,row)
         write('assets/'+key,quotes[key])
-        write('assets/'+key+'/history',row.pop('history',[]))
+        write('assets/'+key+'/history',row.get('history',[]))
     asia_rows = data.get('asia') or {}
     for key, row in asia_rows.items():
         if not row or key not in ASIA_META:
@@ -165,6 +165,15 @@ def publish(data, previous):
         quotes[key] = commodity_quote(key, row)
         write('assets/' + key, quotes[key])
         write('assets/' + key + '/history', row.pop('history', []))
+    for key,row in data.get('crosses',{}).items():
+        symbol=('USD' if key=='DEXCHUS' else key[:3])+'/CNY'
+        q=quote(key,row)
+        if row['source'].startswith('https://www.ecb.europa.eu/'):
+            q.update(symbol=symbol,name=symbol,assetType='fx',currency='CNY',unit='元',
+                     source='欧洲央行 · 同日参考汇率折算',sourceUrl=row['source'],timezone='Europe/Frankfurt')
+        quotes[key]=q
+        write('assets/'+key,q)
+        write('assets/'+key+'/history',row['history'])
     data['quotes']=quotes
     for key in ('quotes','predictions','alerts','calendar'):
         write(key,data[key])

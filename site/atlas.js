@@ -8,7 +8,7 @@ const beijing=t=>iso(+new Date(t)+8*3600000)
 const today=()=>beijing(Date.now())
 const shift=(s,n)=>iso(Date.parse(s)+n*day)
 
-const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10}
+const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10.slice()}
 const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:unit||'%'}]))
 const panels={}
 const main=$('main')
@@ -530,7 +530,7 @@ function plot(host,lines,unit,mode='line'){
       const value=unit.startsWith('价格')?price(key,v):
         (unit.startsWith('区间')&&v>0?'+':'')+number(v,2)+(suffix==='%'?'%':suffix==='BP'?' BP':'')
       const fresh=panels[host.closest('section')?.id]?.range.value!=='custom' &&
-        snapshot.quotes[key]?.dataStatus!=='stale' && Date.parse(d)>=Date.now()-4*day
+        !name.includes('含上期数据') && snapshot.quotes[key]?.dataStatus!=='stale' && Date.parse(d)>=Date.now()-4*day
       return [{name,d,value,fresh,i,px:x(xIndex.get(d)),py:y(v)}]
     }).sort((a,b)=>a.py-b.py)
     let prev=-12
@@ -662,23 +662,42 @@ function initPanel(el){
   p.aside=el.querySelector('aside')
   ;[p.start,p.end]=all('input',p.dates)
   if(id!=='calendar')p.start.max=p.end.max=today()
-  if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>利差走势</span>')
+  if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>走势区间</span>')
   if(id==='chart'||id==='predictions'){p.dates.childNodes[1].textContent='截至 ';p.start.hidden=true}
   if(id==='alerts')head.querySelector('.tools').hidden=true
   if(id==='chart')initComparison(p)
   applyRange(p)
   p.range.onchange=()=>{p.dates.hidden=p.range.value!=='custom';applyRange(p);update(p)}
   p.dates.onchange=()=>update(p)
-  if(p.category)p.category.onchange=()=>{if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
+  if(p.category)p.category.onchange=()=>{p.sortBy=null;if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
   if(lists[id]){
     head.insertAdjacentHTML('beforebegin','<div class="focus" hidden></div>')
     p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
+  }
+  if(id==='rates'){
+    const tabs=document.createElement('div')
+    tabs.className='segments rate-tabs'
+    tabs.setAttribute('role','group')
+    tabs.setAttribute('aria-label','美债期限与政策利率')
+    for(const [key,name] of lists.rates){
+      const b=document.createElement('button')
+      b.value=key
+      b.textContent=name
+      b.onclick=()=>{
+        const period=p.range.value==='custom'?'start='+p.start.value+'&end='+p.end.value:'range='+p.range.value
+        navigate('#rates/'+key+'?'+period,true)
+      }
+      tabs.append(b)
+    }
+    el.querySelector('.focus').before(tabs)
+    p.rateTabs=tabs
   }
   p.ai.onclick=()=>summary(p)
   observer.observe(p.plot)
 }
 function stockList(p){
-  return p.category.value==='亚太'?asiaItems:p.category.value==='美洲'?usItems:lists.stocks
+  const region=p.category.value==='亚太'?asiaItems:p.category.value==='美洲'?usItems:lists.stocks
+  return lists.stocks.filter(item=>region.includes(item)&&snapshot?.quotes[item[0]])
 }
 function table(p,labels,entries){
   const box=document.createElement('div')
@@ -690,10 +709,21 @@ function table(p,labels,entries){
     const dir=b.dataset.dir==='1'?-1:1
     b.dataset.dir=dir
     const rows=all('tbody tr',box)
-    const get=r=>r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
+    const get=r=>r.cells[i].querySelector('[data-value]')?.dataset.value || r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
     rows.sort((a,b)=>dir*(i&&!a.cells[i].querySelector('time')&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
+    if(lists[p.id])p.sortBy={i,dir,order:rows.map(r=>r.dataset.key)}
     box.querySelector('tbody').append(...rows)
   })
+  if(p.sortBy){
+    const b=all('thead button',box)[p.sortBy.i]
+    if(b){
+      b.dataset.dir=p.sortBy.dir
+      const order=new Map(p.sortBy.order.map((k,i)=>[k,i]))
+      const rows=all('tbody tr',box)
+      rows.sort((a,b)=>(order.get(a.dataset.key)??Infinity)-(order.get(b.dataset.key)??Infinity))
+      box.querySelector('tbody').append(...rows)
+    }
+  }
 }
 function periodChanges(k,q,r,h){
     const d=new Date(r.date)
@@ -816,21 +846,41 @@ async function market(p,rev){
   const common=marketPlot(p,rows,lines)
   if(results.includes(null))p.coverage.insertAdjacentHTML('beforeend',' 历史加载失败 <button class="retry">重试</button>')
   if(activePanel===p&&keys.length&&p.range.value!=='custom')related(p,start,end)
-  if(id==='rates'&&rows.DGS2&&rows.DGS10){
-    const two=new Map(rows.DGS2.pts)
-    const points=rows.DGS10.pts.filter(([d])=>two.has(d)).map(([d,v])=>[d,100*(v-two.get(d))])
-    plot(p.plot,[{name:'10 年 − 2 年利差',points}],'BP','spread')
-    if(lines.length){
-      const extra=document.createElement('div')
-      extra.className='plot secondary'
-      p.body.prepend(extra)
-      plot(extra,lines,'收益率 / 利率 %')
+  if(id==='rates'){
+    if(lines.length)plot(p.plot,lines,'收益率 / 利率 %')
+    const two=new Map(rows.DGS2?.pts||[])
+    const points=(rows.DGS10?.pts||[]).filter(([d])=>two.has(d)).map(([d,v])=>[d,100*(v-two.get(d))])
+    const extra=document.createElement('div')
+    extra.className='plot secondary'
+    p.body.prepend(extra)
+    const label='10 年 − 2 年利差'
+    if(points.length>=2){
+      const stale=[rows.DGS2,rows.DGS10].some(r=>r.status==='fallback')
+      plot(extra,[{name:label+(stale?'（含上期数据）':''),points}],'BP','spread')
       observer.observe(extra)
+    }else{
+      const last=points.length?points[0][0]+' · '+number(points[0][1])+' BP · ':''
+      extra.textContent=label+' · '+last+'同日观测不足两期，暂无趋势线。'
     }
   }
   if(id==='crypto'){
     const g=snapshot.crypto?.global
     if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
+  }
+  if(id==='crypto'&&snapshot.capsAsOf){
+    const note=document.createElement('p')
+    note.className='meta'
+    note.textContent='市值来源 CoinGecko · 抓取于 '+time(snapshot.capsAsOf)+'（北京）'
+    p.body.append(note)
+  }
+  if(id==='fx'){
+    const ranking=snapshot.moneyRanking
+    const note=document.createElement('p')
+    note.className='meta'
+    note.textContent=ranking
+      ? ranking.year+' 年广义货币规模（美元） · '+ranking.count+' 个有数据的货币区中前十 · 1 单位外币兑人民币'
+      : '广义货币排名暂缺 · 1 单位外币兑人民币'
+    p.body.append(note)
   }
   quoteTable(p,items,rows,common)
 }
@@ -927,6 +977,10 @@ async function update(p){
   p.syncSegments?.forEach(sync=>sync())
   p.syncTopic?.()
   const rev=++p.revision
+  if(p.rateTabs)for(const b of p.rateTabs.children){
+    b.disabled=!Number.isFinite(snapshot.quotes[b.value]?.price)
+    b.setAttribute('aria-pressed',p.keys.includes(b.value))
+  }
   describe(p)
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
   p.controller?.abort()
@@ -1049,9 +1103,28 @@ document.addEventListener('click',e=>{
 window.onpopstate=e=>navigate(location.hash||'#overview',false,e.state)
 function render(data){
   const initialLoad=!snapshot
+  if(snapshot?.updated===data.updated)return
+  if(data.fxOrder?.length){
+    for(const [k] of lists.fx)if(k!=='DEXCHUS')delete assets[k]
+    lists.fx.splice(0,lists.fx.length,...data.fxOrder.map(k=>[k,data.quotes[k].symbol,'元']))
+    for(const [k,name] of lists.fx)assets[k]={name,unit:'元'}
+    const overseas=panels.chart.groups[1]
+    if(!assets[overseas.key]){
+      overseas.key='SP500'
+      panels.chart.keys=panels.chart.groups.filter(g=>g.enabled).map(g=>g.key)
+    }
+    overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='元'),...lists.fx]
+  }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
   data={...data,quotes:Object.fromEntries(freshQuotes)}
-  if(snapshot?.updated===data.updated)return
+  const priority='SP500 NASDAQ DOW NASDAQ100 NIKKEI CSI300 SHANGHAI HSI VIX KOSPI RUSSELL SOX SHENZHEN CHINEXT STAR50 SPY QQQ SMH TOPIX KOSDAQ CN_SEMI KR_SEMI DGS10 DGS2 DGS30 DFF DFEDTARU DFEDTARL DGS3MO DGS5 DGS1 DGS6MO DGS1MO XAUUSD DCOILWTICO DCOILBRENTEU XAGUSD GOLD_FUT BTC ETH BNB XRP SOL DOGE'.split(' ')
+  const rank=k=>priority.includes(k)?priority.indexOf(k):999
+  for(const [id,list] of Object.entries(lists)){
+    if(id!=='fx')list.sort(([a],[b])=>(data.caps?.[b]||0)-(data.caps?.[a]||0)||rank(a)-rank(b))
+    initial[id]=list.filter(([k])=>data.quotes[k]).slice(0,3).map(([k])=>k)
+    if(initialLoad)panels[id].keys=initial[id].slice()
+    else if(id==='fx')panels.fx.keys=panels.fx.keys.filter(k=>assets[k])
+  }
   readNews(data)
   snapshot=data
   historyCache.clear()
