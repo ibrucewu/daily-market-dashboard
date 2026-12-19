@@ -16,9 +16,9 @@ function masthead(){
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
     btn.title=(q?.asOf||'暂无报价')+' · 缺少同源滚动 24 小时基准'
-    btn.innerHTML=`<span>${{BTC:'₿　BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
+    btn.innerHTML=`<span>${{BTC:'BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
       <strong>${price(k,q?.price)}<small>${{BTC:'USDT',XAUUSD:'美元/盎司',DEXCHUS:'元'}[k]}</small></strong>
-      <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div><small>24h —<br>缺少基准</small>`
+      <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div>`
     if(q)seriesFor(k).then(pts=>btn.insertAdjacentHTML('beforeend',spark(pts?.slice(-22),q.dataStatus!=='stale')))
   }
 }

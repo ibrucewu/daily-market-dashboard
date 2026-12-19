@@ -31,6 +31,10 @@ with sync_playwright() as pw:
                 return Math.abs(gr.width - map.width) < 1 && Math.abs(gr.height - map.height) < 1 && Math.abs(ratio - 1) < 0.01;
             }""")
             assert page.locator('#cards button:visible').count()==3
+            assert page.evaluate("""() => {
+                const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
+                return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;
+            }""")
             first='#stocks h2' if width>=1200 else '.insights'
             assert page.locator(first).bounding_box()['y'] < height
             assert page.evaluate("""() => {
@@ -140,6 +144,8 @@ with sync_playwright() as pw:
         L = page.locator
         page.set_default_timeout(6000)
         if width == 1440 and len(keys)>=5:
+            assert L("#cards").evaluate("el=>el.getBoundingClientRect().bottom") <= height
+            L("#stocks").evaluate("el=>el.scrollIntoView()")
             box = L('#stocks tbody tr').nth(2).bounding_box()
             assert box['y']+box['height']<=height,box
         if 'DOW' not in keys:
