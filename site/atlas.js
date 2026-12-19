@@ -1140,7 +1140,7 @@ for(const p of Object.values(panels)){
 news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],header a,.again,.retry')
+  const b=e.target.closest('[data-go],header a,.site-nav a,.again,.retry')
   if(!b||!snapshot)return
   e.preventDefault()
   const p=panels[b.closest('section')?.id]
