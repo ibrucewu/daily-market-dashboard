@@ -42,3 +42,18 @@ class Tests(unittest.TestCase):
             self.assertEqual(rows[key]['changes'][0],2)
         yen = snapshot({},lambda url:fixture(url).replace('5.1','151'),NOW)['rows']
         self.assertEqual(yen['DEXJPUS']['value'],151)
+
+class HistoryTests(unittest.TestCase):
+    def test_recover_legacy_snapshot(self):
+        from build import cached_history
+        row = {'date':'2026-12-17','value':4.81}
+        recovered = cached_history('DGS2',row)
+        self.assertEqual(recovered[-1], ['2026-12-17',4.81])
+        self.assertGreater(len(recovered),250)
+        self.assertEqual(recovered,cached_history('DGS2',dict(row,history=recovered)))
+
+    def test_reject_invalid_history(self):
+        from build import cached_history
+        row = dict(date='2026-12-17',value=4.81,history=[
+            ['2026-12-15',4.7], ['2026-12-19',4.8], ['bad',2], ['2026-12-16',999]])
+        self.assertEqual(cached_history('DGS2',row),[['2026-12-15',4.7],['2026-12-17',4.81]])

@@ -530,7 +530,7 @@ function plot(host,lines,unit,mode='line'){
       const value=unit.startsWith('价格')?price(key,v):
         (unit.startsWith('区间')&&v>0?'+':'')+number(v,2)+(suffix==='%'?'%':suffix==='BP'?' BP':'')
       const fresh=panels[host.closest('section')?.id]?.range.value!=='custom' &&
-        snapshot.quotes[key]?.dataStatus!=='stale' && Date.parse(d)>=Date.now()-4*day
+        !name.includes('含上期数据') && snapshot.quotes[key]?.dataStatus!=='stale' && Date.parse(d)>=Date.now()-4*day
       return [{name,d,value,fresh,i,px:x(xIndex.get(d)),py:y(v)}]
     }).sort((a,b)=>a.py-b.py)
     let prev=-12
@@ -662,7 +662,7 @@ function initPanel(el){
   p.aside=el.querySelector('aside')
   ;[p.start,p.end]=all('input',p.dates)
   if(id!=='calendar')p.start.max=p.end.max=today()
-  if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>利差走势</span>')
+  if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>走势区间</span>')
   if(id==='chart'||id==='predictions'){p.dates.childNodes[1].textContent='截至 ';p.start.hidden=true}
   if(id==='alerts')head.querySelector('.tools').hidden=true
   if(id==='chart')initComparison(p)
@@ -673,6 +673,24 @@ function initPanel(el){
   if(lists[id]){
     head.insertAdjacentHTML('beforebegin','<div class="focus" hidden></div>')
     p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
+  }
+  if(id==='rates'){
+    const tabs=document.createElement('div')
+    tabs.className='segments rate-tabs'
+    tabs.setAttribute('role','group')
+    tabs.setAttribute('aria-label','美债期限与政策利率')
+    for(const [key,name] of lists.rates){
+      const b=document.createElement('button')
+      b.value=key
+      b.textContent=name
+      b.onclick=()=>{
+        const period=p.range.value==='custom'?'start='+p.start.value+'&end='+p.end.value:'range='+p.range.value
+        navigate('#rates/'+key+'?'+period,true)
+      }
+      tabs.append(b)
+    }
+    el.querySelector('.focus').before(tabs)
+    p.rateTabs=tabs
   }
   p.ai.onclick=()=>summary(p)
   observer.observe(p.plot)
@@ -816,16 +834,21 @@ async function market(p,rev){
   const common=marketPlot(p,rows,lines)
   if(results.includes(null))p.coverage.insertAdjacentHTML('beforeend',' 历史加载失败 <button class="retry">重试</button>')
   if(activePanel===p&&keys.length&&p.range.value!=='custom')related(p,start,end)
-  if(id==='rates'&&rows.DGS2&&rows.DGS10){
-    const two=new Map(rows.DGS2.pts)
-    const points=rows.DGS10.pts.filter(([d])=>two.has(d)).map(([d,v])=>[d,100*(v-two.get(d))])
-    plot(p.plot,[{name:'10 年 − 2 年利差',points}],'BP','spread')
-    if(lines.length){
-      const extra=document.createElement('div')
-      extra.className='plot secondary'
-      p.body.prepend(extra)
-      plot(extra,lines,'收益率 / 利率 %')
+  if(id==='rates'){
+    if(lines.length)plot(p.plot,lines,'收益率 / 利率 %')
+    const two=new Map(rows.DGS2?.pts||[])
+    const points=(rows.DGS10?.pts||[]).filter(([d])=>two.has(d)).map(([d,v])=>[d,100*(v-two.get(d))])
+    const extra=document.createElement('div')
+    extra.className='plot secondary'
+    p.body.prepend(extra)
+    const label='10 年 − 2 年利差'
+    if(points.length>=2){
+      const stale=[rows.DGS2,rows.DGS10].some(r=>r.status==='fallback')
+      plot(extra,[{name:label+(stale?'（含上期数据）':''),points}],'BP','spread')
       observer.observe(extra)
+    }else{
+      const last=points.length?points[0][0]+' · '+number(points[0][1])+' BP · ':''
+      extra.textContent=label+' · '+last+'同日观测不足两期，暂无趋势线。'
     }
   }
   if(id==='crypto'){
@@ -927,6 +950,10 @@ async function update(p){
   p.syncSegments?.forEach(sync=>sync())
   p.syncTopic?.()
   const rev=++p.revision
+  if(p.rateTabs)for(const b of p.rateTabs.children){
+    b.disabled=!Number.isFinite(snapshot.quotes[b.value]?.price)
+    b.setAttribute('aria-pressed',p.keys.includes(b.value))
+  }
   describe(p)
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
   p.controller?.abort()

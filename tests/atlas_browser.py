@@ -91,6 +91,19 @@ with sync_playwright() as pw:
         page.locator('#toTop').click()
         page.wait_for_function('scrollY===0')
         assert page.locator('#toTop').is_hidden()
+        tabs=page.locator('#rates .rate-tabs button')
+        assert tabs.count()==11
+        for tab in tabs.all():
+            if tab.is_disabled():
+                continue
+            key=tab.get_attribute('value')
+            tab.click()
+            page.wait_for_selector(f'#rates input[data-key="{key}"]:checked')
+            assert tab.get_attribute('aria-pressed')=='true'
+            assert tab.inner_text() in page.locator('#rates .focus h3').inner_text()
+        page.locator('#rates .rate-tabs button[value=DGS10]').click()
+        page.wait_for_selector('#rates input[data-key=DGS10]:checked')
+        page.goto(url,wait_until='networkidle')
         for region in ['美国','中国']:
             page.locator(f'#macro .regions button[value="{region}"]').click()
             assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
@@ -112,7 +125,7 @@ with sync_playwright() as pw:
                         assert '收益率 / 利率' not in tip.inner_text()
                         if section=='rates' and panel.locator('.secondary canvas').count():
                             panel.locator('.secondary canvas').hover()
-                            assert panel.locator('.secondary output strong').first.inner_text().endswith('%')
+                            assert panel.locator('.secondary output strong').first.inner_text().endswith('BP')
                             page.screenshot(path=out/f'{width}-hover.png')
                     panel.screenshot(style='header{position:static!important}',path=out/f'{width}-{section}.png')
             page.locator('#settings').click()

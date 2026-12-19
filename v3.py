@@ -134,7 +134,7 @@ def publish(data, previous):
             continue
         quotes[key]=quote(key,row)
         write('assets/'+key,quotes[key])
-        write('assets/'+key+'/history',row.pop('history',[]))
+        write('assets/'+key+'/history',row.get('history',[]))
     asia_rows = data.get('asia') or {}
     for key, row in asia_rows.items():
         if not row or key not in ASIA_META:
