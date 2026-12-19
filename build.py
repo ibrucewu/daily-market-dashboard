@@ -211,6 +211,8 @@ def build_dashboard(previous, fetch, now):
 
 
 if __name__ == '__main__':
+    import currency
+    currency.sources(download)
     try:
         previous = json.loads(download(PREVIOUS))
     except (OSError, ValueError):
