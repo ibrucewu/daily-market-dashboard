@@ -261,8 +261,8 @@ function drawGlobe(){
   // 1. Atmospheric outer Fresnel glow (Cobe halo, bottom naturally cropped ~1/3 by #map)
   ctx.save()
   const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.12)
-  halo.addColorStop(0,dark?'rgba(255,148,72,0.18)':'rgba(196,164,124,0.22)')
-  halo.addColorStop(0.55,dark?'rgba(255,148,72,0.06)':'rgba(196,164,124,0.07)')
+  halo.addColorStop(0,dark?'rgba(139,96,255,0.18)':'rgba(144,122,225,0.22)')
+  halo.addColorStop(0.55,dark?'rgba(139,96,255,0.06)':'rgba(144,122,225,0.07)')
   halo.addColorStop(1,'rgba(0,0,0,0)')
   ctx.fillStyle=halo
   ctx.beginPath()
@@ -277,15 +277,15 @@ function drawGlobe(){
   ctx.clip()
   const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
   if(dark){
-    baseGrad.addColorStop(0,'#3b322a')
-    baseGrad.addColorStop(0.42,'#241e19')
-    baseGrad.addColorStop(0.78,'#15120f')
-    baseGrad.addColorStop(1,'#0b0907')
+    baseGrad.addColorStop(0,'#343769')
+    baseGrad.addColorStop(0.42,'#171e47')
+    baseGrad.addColorStop(0.78,'#0b1028')
+    baseGrad.addColorStop(1,'#050717')
   }else{
     baseGrad.addColorStop(0,'#ffffff')
-    baseGrad.addColorStop(0.42,'#f7f1e6')
-    baseGrad.addColorStop(0.78,'#e5d9c7')
-    baseGrad.addColorStop(1,'#cbbba3')
+    baseGrad.addColorStop(0.42,'#f0eeff')
+    baseGrad.addColorStop(0.78,'#dcd9fc')
+    baseGrad.addColorStop(1,'#b9b7e9')
   }
   ctx.fillStyle=baseGrad
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
@@ -318,15 +318,15 @@ function drawGlobe(){
   ctx.globalAlpha=1
   const rim=ctx.createRadialGradient(cx,cy,R*0.66,cx,cy,R)
   rim.addColorStop(0,'rgba(0,0,0,0)')
-  rim.addColorStop(0.8,dark?'rgba(255,152,78,0.06)':'rgba(116,86,55,0.05)')
-  rim.addColorStop(0.95,dark?'rgba(255,168,104,0.28)':'rgba(255,255,255,0.65)')
-  rim.addColorStop(1,dark?'rgba(255,190,135,0.42)':'rgba(140,112,82,0.34)')
+  rim.addColorStop(0.8,dark?'rgba(122,119,255,0.06)':'rgba(92,76,172,0.05)')
+  rim.addColorStop(0.95,dark?'rgba(103,168,255,0.28)':'rgba(255,255,255,0.65)')
+  rim.addColorStop(1,dark?'rgba(105,207,255,0.42)':'rgba(102,87,181,0.34)')
   ctx.fillStyle=rim
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
 
   // Subtle top-left specular crescent
   const spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.44,R*0.02,cx-R*0.36,cy-R*0.38,R*0.58)
-  spec.addColorStop(0,dark?'rgba(255,232,205,0.16)':'rgba(255,255,255,0.58)')
+  spec.addColorStop(0,dark?'rgba(202,189,255,0.16)':'rgba(255,255,255,0.58)')
   spec.addColorStop(1,'rgba(255,255,255,0)')
   ctx.fillStyle=spec
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
@@ -336,7 +336,7 @@ function drawGlobe(){
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx,cy,R,0,Math.PI*2)
-  ctx.strokeStyle=dark?'rgba(255,175,112,0.28)':'rgba(116,86,55,0.22)'
+  ctx.strokeStyle=dark?'rgba(181,164,255,0.28)':'rgba(92,76,172,0.22)'
   ctx.lineWidth=1
   ctx.stroke()
   ctx.restore()
