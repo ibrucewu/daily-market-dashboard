@@ -184,6 +184,7 @@ function visibility(ids,show=null){
   $('#modules').replaceChildren()
   for(const id of defaults){
     const label=document.createElement('label'),box=document.createElement('input')
+    label.dataset.module=id
     box.type='checkbox';box.checked=!hiddenIds.includes(id)
     box.onchange=()=>visibility(box.checked?hiddenIds.filter(k=>k!==id):[...hiddenIds,id])
     label.append(box,$('#'+id+' h2')?.textContent||'总览')
