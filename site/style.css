@@ -710,17 +710,9 @@ dialog article{min-height:var(--row)}
  header{padding-top:env(safe-area-inset-top)}
  header .top{min-height:48px}
  #mobileNav,#calendar,nav a[href="#calendar"],#modules [data-module="calendar"]{display:none!important}
- header nav,header nav.open{display:flex;position:fixed;inset:auto 0 0;z-index:50;background:var(--paper);border-top:1px solid var(--line);align-items:center;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-radius:0}
- header nav a{flex:1;text-align:center;font-size:11px;padding:4px 0}
- header nav a::before{content:"";display:block;width:24px;height:24px;margin:0 auto 2px;background-image:url(nav-badges.png);background-size:144px 24px;background-position:var(--badge-x) center;background-repeat:no-repeat;image-rendering:pixelated;filter:saturate(.65)}
- header nav a.active{background:color-mix(in srgb,var(--accent) 15%,var(--paper));border-radius:8px}
- header nav a.active::before{filter:none}
- nav a[href="#overview"]{--badge-x:0px}
- nav a[href="#stocks"]{--badge-x:-24px}
- nav a[href="#macro"]{--badge-x:-48px}
- nav a[href="#news"]{--badge-x:-72px}
- nav a[href="#sentiment"]{--badge-x:-96px}
- nav a[href="#alerts"]{--badge-x:-120px}
+ nav.site-nav,nav.site-nav.open{display:flex;position:fixed;inset:auto 0 0;z-index:50;background:var(--paper);border-top:1px solid var(--line);align-items:center;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-radius:0}
+ nav.site-nav a{flex:1;text-align:center;font-size:11px;padding:4px 0}
+ nav.site-nav a.active{background:color-mix(in srgb,var(--accent) 15%,var(--paper));border-radius:8px}
  #toTop{bottom:calc(66px + env(safe-area-inset-bottom))}
  main,main section,.market-panel,.plot,.legend,.scroll{min-width:0;max-width:100%;box-sizing:border-box}
  .plot{overflow:clip}.plot canvas{display:block;width:100%;max-width:100%}
@@ -734,16 +726,29 @@ dialog article{min-height:var(--row)}
  #predictions td:nth-child(2)::before{content:"发生概率"} #predictions td:nth-child(3)::before{content:"截止时间"} #predictions td:nth-child(4)::before{content:"24 小时变化"}
 }
 
-header nav{min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
-header nav a{white-space:nowrap;flex:none}
+nav.site-nav{min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+nav.site-nav a{white-space:nowrap;flex:none}
 .scroll th{border-block-color:var(--line)}
 .plot{max-width:100%;min-width:0;overflow:clip}
 .spark path,#curve polyline{stroke-width:1;stroke-dasharray:1 2;vector-effect:non-scaling-stroke}
 @media(max-width:767px){
  main:not(.editing) section:not(.mobile-current){display:none!important}
  main:not(.editing) :is(.rail,.insights):not(:has(.mobile-current)){display:none!important}
- header nav a{flex:0 0 64px}
+ nav.site-nav a{flex:0 0 64px}
  html.snap-pages{scroll-snap-type:none!important}
- header nav a:is([href="#chart"],[href="#briefing"],[href="#rates"],[href="#cnrates"],[href="#oil"],[href="#fx"],[href="#crypto"],[href="#predictions"])::before{background:var(--tab-image) center/contain no-repeat}
- nav [href="#chart"]{--tab-image:url(equity.svg)}nav [href="#briefing"]{--tab-image:url(bull.svg)}nav [href="#rates"],nav [href="#cnrates"]{--tab-image:url(bank.svg)}nav [href="#oil"]{--tab-image:url(barrel.svg)}nav [href="#fx"]{--tab-image:url(cash.svg)}nav [href="#crypto"]{--tab-image:url(coin.svg)}nav [href="#predictions"]{--tab-image:url(gold.svg)}
+}
+
+.site-nav img{display:none}
+@media(max-width:767px){
+ body>nav.site-nav{transform:translateZ(0);isolation:isolate;overflow-y:hidden}
+ nav.site-nav img{display:block;margin:0 auto 2px;image-rendering:pixelated;opacity:.82}
+ nav.site-nav .active img{opacity:1}
+ main{width:100%;background:var(--paper)}
+ main section:not(#overview),main .insights section{border:0;border-radius:0;box-shadow:none;padding:12px;background:var(--paper)}
+ main .insights,main .rail{width:100%;min-width:0}
+ #rates .rate-tabs{display:flex;flex-flow:row nowrap;max-width:100%;min-width:0;overflow-x:auto;justify-content:flex-start;margin:10px 0 16px;gap:5px}
+ #rates .rate-tabs button{flex:0 0 auto;padding:0 10px;height:32px}
+ main section.market-panel>.plot{height:auto;min-height:0;overflow:visible}
+ main section.market-panel:not(#overview):not(#stocks)>.plot canvas{height:var(--chart-h)}
+ .plot .legend{max-width:100%}
 }

@@ -224,6 +224,15 @@ function mark(id){
   if(box.left<rail.left || box.right>rail.right)nav.scrollLeft+=box.left-rail.left-(rail.width-box.width)/2
 }
 function initReader(){
+  const nav=$('nav'), marker=document.createComment('desktop navigation')
+  nav.before(marker)
+  const mobile=matchMedia('(max-width:767px)')
+  function placeNavigation(){
+    if(mobile.matches)document.body.append(nav)
+    else marker.after(nav)
+  }
+  placeNavigation()
+  mobile.addEventListener('change',placeNavigation)
   $('#overview').classList.add('mobile-current')
   visibility(read(hideKey(),[]))
   $('#search').onclick=()=>{if(snapshot)openFinder()}
