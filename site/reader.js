@@ -249,11 +249,13 @@ function initReader(){
         const row=document.createElement('div')
         const name=document.createElement('span')
         name.textContent=link.textContent
+        const icon=link.querySelector("img")
+        if(icon)row.append(icon.cloneNode())
         row.append(name)
         for(const step of [-1,1]){
           const button=document.createElement('button')
-          button.textContent=step<0?'←':'→'
-          button.setAttribute('aria-label',link.textContent+(step<0?'左移':'右移'))
+          button.textContent=step<0?'↑':'↓'
+          button.setAttribute('aria-label',link.textContent+(step<0?'上移':'下移'))
           button.disabled=!draft[index+step]
           button.onclick=()=>{
             draft.splice(index,1)
@@ -280,6 +282,7 @@ function initReader(){
   }
   const desktopEdit=$('#edit').onclick
   function placeNavigation(){
+    $(".brief-more").open=mobile.matches
     $('#edit').onclick=mobile.matches?openTabEditor:desktopEdit
     $('#edit').textContent=mobile.matches?'编辑导航':'编辑布局'
     applyOrder(mobile.matches?read(storageKey,[]):[])

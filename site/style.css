@@ -765,3 +765,9 @@ nav.site-nav a{white-space:nowrap;flex:none}
  #finder.search-page #query{font-size:16px;flex:none}
  #finder.search-page #matches{max-height:none;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
 }
+
+@media(max-width:767px){
+ body,header{background:var(--paper)}
+ header .top{border-bottom:0}
+ #tabChoices img{width:24px;height:24px;flex:none;image-rendering:pixelated}
+}
