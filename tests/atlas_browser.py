@@ -40,6 +40,34 @@ with sync_playwright() as pw:
             assert market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==sorted_keys
         page.reload(wait_until='networkidle')
         page.evaluate('scrollTo(0,0)')
+        assert page.locator('h1').inner_text()=='全球行情'
+        assert page.locator('#pins details').count()==0
+        assert page.evaluate("""()=>{
+          globeState.paused=true
+          const seen=new Set()
+          for(let i=0;i<24;i++){
+            syncGlobe(i/24)
+            for(const item of globeState.items)if(item.vis>.5)seen.add(item.id)
+          }
+          syncGlobe(0)
+          globeState.paused=false
+          return lists.stocks.every(([key])=>!snapshot.quotes[key]||seen.has(key))
+        }""")
+        sizes=page.evaluate("""async()=>{
+          const p=panels.stocks, sizes=[]
+          for(const group of ['全部','美洲','亚太','全部']){
+            p.category.value=group
+            const keys=stockList(p).slice(0,3).map(a=>a[0])
+            for(const selection of [keys.slice(0,1),keys]){
+              await changeKeys(p,selection)
+              const c=p.plot.querySelector('canvas')
+              sizes.push([p.plot.offsetTop,p.plot.offsetHeight,c?.offsetHeight])
+            }
+          }
+          return sizes
+        }""")
+        assert len(set(tuple(s[:2]) for s in sizes))==1 and len({s[2] for s in sizes if s[2]})==1,sizes
+        print('Stable plot',width,sizes[0],flush=True)
         for mode in ['light','dark']:
             page.evaluate('theme',mode)
             page.evaluate('document.fonts.ready')

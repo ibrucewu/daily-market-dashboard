@@ -12,14 +12,25 @@ function spark(pts,live){
 }
 function masthead(){
   const d=today()
-  $('#date').innerHTML=`<strong>${d.slice(-2)}</strong>${new Date(d).toLocaleString('en-US',{month:'short',timeZone:'UTC'}).toUpperCase()}<small>${d.slice(0,4)}</small>`
+  $('#date').textContent=new Date(d).toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'UTC'})
+  const changes=lists.stocks.map(([k])=>snapshot.quotes[k]?.returns?.['1D']).filter(Number.isFinite)
+  const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length
+  $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b><span>${changes.length-up-down} 平</span>`:''
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
     btn.title=(q?.asOf||'暂无报价')+' · 缺少同源滚动 24 小时基准'
     btn.innerHTML=`<span>${{BTC:'BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
       <strong>${price(k,q?.price)}<small>${{BTC:'USDT',XAUUSD:'美元/盎司',DEXCHUS:'元'}[k]}</small></strong>
       <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div>`
-    if(q)seriesFor(k).then(pts=>btn.insertAdjacentHTML('beforeend',spark(pts?.slice(-22),q.dataStatus!=='stale')))
+    const trend=document.createElement('div')
+    trend.className='card-trend'
+    trend.textContent=q?'加载中…':'暂无走势'
+    btn.append(trend)
+    if(q)seriesFor(k).then(pts=>{
+      const recent=pts?.filter(([d])=>d<q.asOf).slice(-21)||[]
+      recent.push([q.asOf,q.price])
+      trend.innerHTML=spark(recent,q.dataStatus!=='stale')||'历史数据不足'
+    })
   }
 }
 function describe(p){
@@ -27,9 +38,15 @@ function describe(p){
   const q=snapshot.quotes[key],el=p.el
   const focus=el.querySelector('.focus')
   if(!focus)return
-  focus.hidden=!key
+  focus.hidden=false
   el.classList.toggle('solo',!!key)
-  if(!key){focus.replaceChildren();return}
+  if(!key){
+    focus.innerHTML=p.keys.map(k=>{
+      const quote=snapshot.quotes[k]
+      return `<div class="compare-price"><strong>${esc(assets[k].name)}</strong><span>${price(k,quote?.price)} <small>${esc(assets[k].unit)}</small></span><div>${change(quote?.returns['1D'],k)} <small>${quote?.dataStatus==='stale'?'上期':'日变动'}</small></div></div>`
+    }).join('')||'勾选下方资产查看走势'
+    return
+  }
   const item=assets[key]
   const name=key==='DOW'?'道琼斯工业平均指数':item.name
   const icon=({stocks:'equity',crypto:'coin',fx:'cash',rates:'bank',oil:/OIL|WTI|BRENT/.test(key)?'barrel':'gold'})[p.id]
