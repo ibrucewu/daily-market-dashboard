@@ -11,6 +11,7 @@ def sources(fetch):
     def read(url):
         try:
             data=fetch(url)
+            if url==M3:print("M3 sample",data[:680])
             print('Currency feed', url, len(data),data[:80])
             if url.startswith('https://api.worldbank'):
                 rows=json.loads(data)[1]
@@ -19,4 +20,4 @@ def sources(fetch):
         except Exception as e:
             print('Currency feed',url,type(e).__name__,str(e)[:80])
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return list(pool.map(read,[WB.format('FM.LBL.BMNY.GD.ZS'),WB.format('NY.GDP.MKTP.CD'),ECB,M3,CAPS]))
+        return list(pool.map(read,[WB.format('FM.LBL.BMNY.GD.ZS'),WB.format('FM.LBL.BMNY.CN'),WB.format('FM.LBL.BMNY.GD.ZS').replace('2022:2026','2024'),M3]))
