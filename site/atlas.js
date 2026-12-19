@@ -124,19 +124,25 @@ arrange(startingOrder())
 
 matchMedia('(max-width:767px)').onchange=()=>{if(snapshot)renderMap()}
 // (id, name, latDeg, lonDeg, timezone, sessions[[startMin, endMin]], labelPos)
-// Markets sharing an exchange fan out in screen space around its projected location.
-const pins=[...usItems,...asiaItems].map(([id,name],i)=>{
-  const us=i<usItems.length
-  const market=us?['America/New_York',[[570,960]]]:
-    id==='HSI'?['Asia/Hong_Kong',[[570,720],[780,960]]]:
-    ['KOSPI','KOSDAQ','KR_SEMI'].includes(id)?['Asia/Seoul',[[540,930]]]:
-    ['TOPIX','NIKKEI'].includes(id)?['Asia/Tokyo',[[540,690],[750,930]]]:
-    ['Asia/Shanghai',[[570,690],[780,900]]]
-  const label=({NASDAQ:'纳指综合',NASDAQ100:'纳指100',SOX:'费城半导体',VIX:'VIX',TOPIX:'TOPIX ETF',KR_SEMI:'韩国半导体',CN_SEMI:'中证半导体'})[id]||name
-  return [id,label,us?40:35,us?-77:125,...market,us?i:i-usItems.length]
-})
+// Anchor the status lights at trading centres. Same-city indices share a light.
+const venues=[
+  [31.23,121.47,'Asia/Shanghai',[[570,690],[780,900]],['SHANGHAI','STAR50','CSI300','CN_SEMI']],
+  [22.54,114.06,'Asia/Shanghai',[[570,690],[780,900]],['SHENZHEN','CHINEXT']],
+  [22.28,114.16,'Asia/Hong_Kong',[[570,720],[780,960]],['HSI']],
+  [37.56,126.98,'Asia/Seoul',[[540,930]],['KOSPI','KOSDAQ','KR_SEMI']],
+  [35.68,139.69,'Asia/Tokyo',[[540,690],[750,930]],['NIKKEI','TOPIX']],
+  [41.88,-87.63,'America/Chicago',[[510,900]],['VIX']],
+  [40.71,-74.01,'America/New_York',[[570,960]],['SP500','NASDAQ','DOW','NASDAQ100','RUSSELL','SPY','QQQ','SMH']],
+  [39.95,-75.16,'America/New_York',[[570,960]],['SOX']]
+]
+const pins=venues.flatMap(([lat,lon,tz,hours,keys])=>keys.map(id=>{
+  const name=assets[id].name
+  const short=({NASDAQ:'纳指综合',NASDAQ100:'纳指100',SOX:'费城半导体',VIX:'VIX',TOPIX:'TOPIX ETF',KR_SEMI:'韩国半导体',CN_SEMI:'中证半导体'})[id]||name
+  const left=lon>0?lon<125:['VIX','SP500','DOW','RUSSELL','SOX'].includes(id)
+  return [id,short,lat,lon,tz,hours,left]
+}))
 const DEG=Math.PI/180
-const INITIAL_LON=128*DEG
+const INITIAL_LON=112*DEG
 const INITIAL_TILT=16*DEG
 function isMarketOpen(pin,quote){
   if(quote?.marketStatus==='open')return true
@@ -344,13 +350,30 @@ function drawGlobe(){
   ctx.restore()
 
   // 5. Project live market pins onto exact 3D spherical surface coordinates
+  const lights=new Map()
   for(const item of globeState.items){
     const [ax,ay,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
-    const dx=Math.min(94,R*.57),dy=Math.min(52,R*.32)
-    const sx=ax+(item.slot%3-1)*dx
-    const sy=ay+R*.14+(Math.floor(item.slot/3)-1.5)*dy+Math.abs(item.slot%3-1)*dy*.22
-    const edge=Math.min(R-Math.hypot(sx-cx,sy-cy),sx-34,w-sx-34,sy-20,h-sy-20)
-    const vis=Math.max(0,Math.min(1,(z-.28)*4,edge/18))
+    const asia=item.lonRad>0
+    const [mx,my,depth]=project3D(.866,.5,(asia?120:-80)*DEG,rotLon,cosT,sinT,cx,cy,R)
+    const side=item.left?-1:1
+    const dx=Math.min(88,R*.46)
+    const dy=Math.min(32,Math.max(25,R*.16))
+    const sx=mx+side*dx
+    const sy=Math.max(16+3*dy,Math.min(h-16-3*dy,my))+(item.slot-(item.count-1)/2)*dy
+    const edge=Math.min(sx-28,w-sx-28,sy-11,h-sy-11)
+    const vis=Math.max(0,Math.min(1,(z-.12)*5,(depth-.28)*4,edge/14))
+    if(vis>0){
+      ctx.save()
+      ctx.globalAlpha=vis*.38
+      ctx.strokeStyle=style.getPropertyValue('--muted')
+      ctx.lineWidth=.8
+      ctx.beginPath()
+      ctx.moveTo(ax,ay)
+      ctx.lineTo(sx-side*24,sy)
+      ctx.stroke()
+      ctx.restore()
+      lights.set(item.lonRad,{ax,ay,vis,open:item.open})
+    }
     item.dot.inert=vis<=.2
     item.sx=sx;item.sy=sy;item.z=z;item.vis=vis
     const scale=(0.68+0.32*vis).toFixed(3)
@@ -364,6 +387,18 @@ function drawGlobe(){
       else showMapTip(item)
     }
   }
+  ctx.save()
+  for(const {ax,ay,vis,open} of lights.values()){
+    ctx.globalAlpha=vis
+    ctx.fillStyle=style.getPropertyValue(open?'--up':'--down')
+    ctx.strokeStyle=style.getPropertyValue('--paper')
+    ctx.lineWidth=1.3
+    ctx.beginPath()
+    ctx.arc(ax,ay,3.6,0,2*Math.PI)
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 function syncGlobe(phase){
   const norm=((phase%1)+1)%1
@@ -465,7 +500,8 @@ function renderMap(){
     if(!dot)return null
     const open=isMarketOpen(pin,quotes[id])
     const latRad=lat*DEG
-    const item={id,name,slot:pin[6],cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
+    const column=live.filter(p=>(p[3]>0)===(lon>0)&&p[6]===pin[6])
+    const item={id,name:assets[id].name,left:pin[6],slot:column.indexOf(pin),count:column.length,cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
     dot.addEventListener('mouseenter',()=>{globeState.paused=true;showMapTip(item)})
     dot.addEventListener('mouseleave',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
     dot.addEventListener('focus',()=>{globeState.paused=true;showMapTip(item)})
@@ -914,7 +950,7 @@ function other(p){
       const close=new Date(Date.parse(e.end)+8*3600000).toISOString().slice(0,16).replace('T',' ')
       const pct=number(e.probability*100,1)+'%'
       return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,
-        `<span class="chance"><meter min="0" max="1" value="${e.probability}"></meter>${pct}</span>`,
+        `<span class="chance"><span class="prob-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,e.probability*100))}%"></i></span>${pct}</span>`,
         `<time datetime="${new Date(e.end).toISOString()}">${close}</time>`,
         change(Number.isFinite(e.change)?e.change*100:null,'probability')]
     }))

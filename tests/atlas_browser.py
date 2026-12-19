@@ -42,6 +42,15 @@ with sync_playwright() as pw:
         page.evaluate('scrollTo(0,0)')
         assert page.locator('h1').inner_text()=='全球行情'
         assert page.locator('#pins details').count()==0
+        assert page.evaluate('''()=>{
+          const panels=[...document.querySelectorAll('main section:not(#overview)')]
+          return panels.every(el=>{
+            const css=getComputedStyle(el)
+            return new Set([css.paddingLeft,css.paddingRight,css.paddingTop,css.paddingBottom]).size===1
+          }) && [...document.querySelectorAll('.scroll tr')].every(r=>
+            !r.offsetHeight || r.offsetHeight >= (r.closest('#macro tbody,#predictions tbody')?72:64)
+          ) && getComputedStyle(document.querySelector('.dot-tag em')).fontSize==='9px'
+        }''')
         assert page.evaluate("""()=>{
           globeState.paused=true
           const seen=new Set()
