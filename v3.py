@@ -141,14 +141,14 @@ def publish(data, previous):
             continue
         quotes[key] = asia_quote(key, row)
         write('assets/' + key, quotes[key])
-        write('assets/' + key + '/history', row.pop('history', []))
+        write('assets/' + key + '/history', row.get('history', []))
     us_rows = data.get('us') or {}
     for key, row in us_rows.items():
         if not row or key not in US_META:
             continue
         quotes[key] = us_quote(key, row)
         write('assets/' + key, quotes[key])
-        write('assets/' + key + '/history', row.pop('history', []))
+        write('assets/' + key + '/history', row.get('history', []))
     crypto_data = data.get('crypto') or {}
     crypto_rows = crypto_data.get('rows') if isinstance(crypto_data, dict) else {}
     crypto_rows = crypto_rows or {}
@@ -157,14 +157,19 @@ def publish(data, previous):
             continue
         quotes[key] = crypto_quote(key, row)
         write('assets/' + key, quotes[key])
-        write('assets/' + key + '/history', row.pop('history', []))
+        write('assets/' + key + '/history', row.get('history', []))
     commodity_rows = data.get('commodities') or {}
     for key, row in commodity_rows.items():
         if not row or key not in COMMODITIES_META:
             continue
+        if key in ('XAUUSD','XAGUSD') and len(row.get('history',[]))<2:
+            archive=json.loads(Path(__file__).with_name('metals-50312326353.json').read_text())
+            end=date.fromisoformat(row['date'])
+            row['history']=[[d,v] for d,v in archive[key] if 0<(end-date.fromisoformat(d)).days<=420]
+            row['history'].append([row['date'],row['value']])
         quotes[key] = commodity_quote(key, row)
         write('assets/' + key, quotes[key])
-        write('assets/' + key + '/history', row.pop('history', []))
+        write('assets/' + key + '/history', row.get('history', []))
     for key,row in data.get('crosses',{}).items():
         symbol=('USD' if key=='DEXCHUS' else key[:3])+'/CNY'
         q=quote(key,row)

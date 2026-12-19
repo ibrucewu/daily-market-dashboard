@@ -28,7 +28,7 @@ function theme(mode){
 }
 theme(read('atlas-theme','light'))
 document.addEventListener('click',e=>{
-  all('#pins details[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})
+
   const b=e.target.closest('button[data-mode]')
   if(b){theme(b.dataset.mode);save('atlas-theme',b.dataset.mode)}
   if(e.target.closest('#themes label'))return
@@ -124,15 +124,17 @@ arrange(startingOrder())
 
 matchMedia('(max-width:767px)').onchange=()=>{if(snapshot)renderMap()}
 // (id, name, latDeg, lonDeg, timezone, sessions[[startMin, endMin]], labelPos)
-const pins=[
- ['SP500','标普500',40.0,-91.0,'America/New_York',[[570,960]],'left'],
- ['NASDAQ','纳斯达克',43.5,-72.0,'America/New_York',[[570,960]],'top'],
- ['DOW','道琼斯',32.5,-75.5,'America/New_York',[[570,960]],'bottom'],
- ['SHANGHAI','上证指数',31.0,120.5,'Asia/Shanghai',[[570,690],[780,900]],'left'],
- ['HSI','恒生指数',18.0,113.0,'Asia/Hong_Kong',[[570,720],[780,960]],'left'],
- ['KOSPI','韩国',40.0,128.5,'Asia/Seoul',[[540,930]],'top'],
- ['NIKKEI','日经225',33.5,141.5,'Asia/Tokyo',[[540,690],[750,930]],'bottom'],
-]
+// Markets sharing an exchange fan out in screen space around its projected location.
+const pins=[...usItems,...asiaItems].map(([id,name],i)=>{
+  const us=i<usItems.length
+  const market=us?['America/New_York',[[570,960]]]:
+    id==='HSI'?['Asia/Hong_Kong',[[570,720],[780,960]]]:
+    ['KOSPI','KOSDAQ','KR_SEMI'].includes(id)?['Asia/Seoul',[[540,930]]]:
+    ['TOPIX','NIKKEI'].includes(id)?['Asia/Tokyo',[[540,690],[750,930]]]:
+    ['Asia/Shanghai',[[570,690],[780,900]]]
+  const label=({NASDAQ:'纳指综合',NASDAQ100:'纳指100',SOX:'费城半导体',VIX:'VIX',TOPIX:'TOPIX ETF',KR_SEMI:'韩国半导体',CN_SEMI:'中证半导体'})[id]||name
+  return [id,label,us?40:35,us?-77:125,...market,us?i:i-usItems.length]
+})
 const DEG=Math.PI/180
 const INITIAL_LON=128*DEG
 const INITIAL_TILT=16*DEG
@@ -343,10 +345,13 @@ function drawGlobe(){
 
   // 5. Project live market pins onto exact 3D spherical surface coordinates
   for(const item of globeState.items){
-    const [sx,sy,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
-    const zVis=z<=0.02?0:z>=0.24?1:(z-0.02)/0.22
-    const yVis=sy>h-14||sy<8?0:sy>h-30?(h-14-sy)/16:1
-    const vis=zVis*yVis
+    const [ax,ay,z]=project3D(item.cosLat,item.sinLat,item.lonRad,rotLon,cosT,sinT,cx,cy,R)
+    const dx=Math.min(94,R*.57),dy=Math.min(52,R*.32)
+    const sx=ax+(item.slot%3-1)*dx
+    const sy=ay+R*.14+(Math.floor(item.slot/3)-1.5)*dy+Math.abs(item.slot%3-1)*dy*.22
+    const edge=Math.min(R-Math.hypot(sx-cx,sy-cy),sx-34,w-sx-34,sy-20,h-sy-20)
+    const vis=Math.max(0,Math.min(1,(z-.28)*4,edge/18))
+    item.dot.inert=vis<=.2
     item.sx=sx;item.sy=sy;item.z=z;item.vis=vis
     const scale=(0.68+0.32*vis).toFixed(3)
     item.dot.style.left=sx.toFixed(2)+'px'
@@ -447,12 +452,12 @@ function renderMap(){
   const quotes=snapshot.quotes
   const live=pins.filter(([id])=>Number.isFinite(quotes[id]?.price))
   $('#pins').innerHTML=live.map(pin=>{
-    const [id,name,,,,,pos]=pin
+    const [id,name]=pin
     const q=quotes[id]
     const open=isMarketOpen(pin,q)
     const v=q.returns?.['1D']
     const pct=Number.isFinite(v)?`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v.toFixed(2)}%</b>`:'<b>—</b>'
-    return `<button class="dot ${open?'open':'closed'}" data-go="${id}" data-pos="${pos||'top'}" aria-label="${esc(name)}（${open?'开市中':'已闭市'}） ${number(q.price)}"><span class="dot-tag"><em>${esc(name)}</em>${pct}</span></button>`
+    return `<button class="dot ${open?'open':'closed'}" data-go="${id}" aria-label="${esc(name)}（${open?'开市中':'已闭市'}） ${number(q.price)}"><span class="dot-tag"><em>${esc(name)}</em>${pct}</span></button>`
   }).join('')
   globeState.items=live.map(pin=>{
     const [id,name,lat,lon]=pin
@@ -460,7 +465,7 @@ function renderMap(){
     if(!dot)return null
     const open=isMarketOpen(pin,quotes[id])
     const latRad=lat*DEG
-    const item={id,name,cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
+    const item={id,name,slot:pin[6],cosLat:Math.cos(latRad),sinLat:Math.sin(latRad),lonRad:lon*DEG,open,sx:0,sy:0,z:0,vis:0,dot}
     dot.addEventListener('mouseenter',()=>{globeState.paused=true;showMapTip(item)})
     dot.addEventListener('mouseleave',()=>{globeState.paused=false;if(globeState.activeId===id)hideMapTip()})
     dot.addEventListener('focus',()=>{globeState.paused=true;showMapTip(item)})
@@ -469,10 +474,6 @@ function renderMap(){
   }).filter(Boolean)
   drawGlobe()
   if(!globeState.raf&&!reduceMotion.matches)globeState.raf=requestAnimationFrame(tickGlobe)
-  for(const [key,title,ids] of [['amer','美洲',usItems],['pac','亚太',asiaItems]]){
-    const others=ids.filter(([k])=>quotes[k]&&!pins.map(a=>a[0]).includes(k))
-    if(others.length)$('#pins').insertAdjacentHTML('beforeend',`<details class="${key}"><summary>${title} +${others.length}</summary><div>${others.map(([k,n])=>`<button data-go="${k}">${n} ${number(quotes[k].price)} ${change(quotes[k].returns['1D'],k)}</button>`).join('')}</div></details>`)
-  }
   $('#cards').innerHTML=['BTC','XAUUSD','DEXCHUS'].map(k=>`<button class="quote" data-go="${k}"></button>`).join('')
   masthead()
 }
@@ -671,7 +672,8 @@ function initPanel(el){
   p.dates.onchange=()=>update(p)
   if(p.category)p.category.onchange=()=>{p.sortBy=null;if(id==='stocks')p.keys=stockList(p).slice(0,3).map(a=>a[0]);update(p)}
   if(lists[id]){
-    head.insertAdjacentHTML('beforebegin','<div class="focus" hidden></div>')
+    el.classList.add('market-panel')
+    head.insertAdjacentHTML('afterend','<div class="focus" hidden></div>')
     p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
   }
   if(id==='rates'){
@@ -1227,7 +1229,7 @@ async function refresh(){
     if(!response.ok||!data.quotes||!Number.isFinite(Date.parse(data.updated))||Date.parse(data.updated)<Date.parse(snapshot?.updated))throw Error()
     render(data)
     save('atlas-data',data)
-    $('#status').textContent=(Date.now()-Date.parse(data.updated)>day?'快照陈旧 · ':'数据截至 ')+time(data.updated).slice(-8,-3)+' GMT+8'
+    $('#status').textContent=(Date.now()-Date.parse(data.updated)>day?'快照陈旧 · ':'数据截至 ')+time(data.updated).slice(-8,-3)+' 北京时间'
   }catch{
     if(snapshot)$('#status').textContent='刷新失败 · 沿用 '+time(snapshot.updated)
     else{$('#loading').innerHTML='行情加载失败 <button>重试</button>';$('#loading button').onclick=refresh}
