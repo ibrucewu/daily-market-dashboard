@@ -83,6 +83,14 @@ with sync_playwright() as pw:
             page.locator('#news .topics button').nth(1).click()
             assert page.locator('#news .topics button').nth(1).get_attribute('aria-pressed')=='true'
             page.locator('#news .topics button').first.click()
+        assert page.locator('#alerts .signals article:visible').count()==3
+        assert not page.locator('#alerts .tools').is_visible()
+        page.evaluate('scrollTo(0, innerHeight)')
+        page.wait_for_selector('#toTop',state='hidden')
+        page.evaluate('scrollTo(0, 2*innerHeight)')
+        page.locator('#toTop').click()
+        page.wait_for_function('scrollY===0')
+        assert page.locator('#toTop').is_hidden()
         for region in ['美国','中国']:
             page.locator(f'#macro .regions button[value="{region}"]').click()
             assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
@@ -155,6 +163,8 @@ with sync_playwright() as pw:
         page.goto(url+'#stocks/DOW',wait_until='networkidle')
         page.reload(wait_until='networkidle')
         page.wait_for_selector('#stocks.solo .headline')
+        page.wait_for_function("document.querySelector('#stocks .focus img')?.naturalWidth>0")
+        assert not page.locator('[data-home]').count()
         for mode in ['light','dark']:
             page.evaluate('theme',mode)
             page.wait_for_timeout(150)

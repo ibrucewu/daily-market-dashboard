@@ -664,6 +664,7 @@ function initPanel(el){
   if(id!=='calendar')p.start.max=p.end.max=today()
   if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>利差走势</span>')
   if(id==='chart'||id==='predictions'){p.dates.childNodes[1].textContent='截至 ';p.start.hidden=true}
+  if(id==='alerts')head.querySelector('.tools').hidden=true
   if(id==='chart')initComparison(p)
   applyRange(p)
   p.range.onchange=()=>{p.dates.hidden=p.range.value!=='custom';applyRange(p);update(p)}
@@ -880,11 +881,19 @@ function other(p){
     const evidence=(a.evidence||[]).filter(e=>inRange(e.date))
     const status=end.value===today()&&Date.now()-Date.parse(snapshot.updated)<day&&({monitoring:'监测中',triggered:'已触发',reversed:'已逆转'})[a.oil]||'待核实'
     if(evidence.length)plot(p.plot,[...['DCOILWTICO','DCOILBRENTEU'].map(k=>({name:assets[k].name,points:evidence.map(e=>[e.date,e.values[k].drawdown])})),{name:'20% 阈值',points:evidence.map(e=>[e.date,20])}],'回撤 %')
-    body.innerHTML=`<h3>原油持续回撤 · ${status}</h3>WTI 与布伦特连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。
-    <h3>美联储快速降息 · 待核实</h3>单次至少 50 BP 或连续会议累计至少 75 BP。缺少逐次<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">会议决议</a>。
-    <h3>主要央行同步宽松 · 待核实</h3>60 天内至少三家实质宽松。缺少美欧英日中完整政策记录。<p>信号不代表市场必然见底。</p>`
+    body.innerHTML=`<div class="signals">
+      <article><h3>原油持续回撤 <span data-state="${status}">${status}</span></h3>
+        <p>WTI 与布伦特连续 5 个有效交易日均较各自 90 日高位回撤至少 20%。</p>
+        <div class="oil-events"></div></article>
+      <article><h3>美联储快速降息 <span>待核实</span></h3>
+        <p>单次降息至少 50 BP，或连续会议累计降息至少 75 BP。</p>
+        <small>缺少逐次<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">会议决议</a>。</small></article>
+      <article><h3>主要央行同步宽松 <span>待核实</span></h3>
+        <p>60 天内至少三家主要央行实施实质性宽松。</p>
+        <small>美、欧、英、日、中政策记录尚不完整。</small></article>
+    </div><small>信号不代表市场必然见底。</small>`
     if(evidence.length)table(p,['观测日','WTI 回撤','布伦特回撤'],evidence.map(e=>[e.date,esc(e.date),number(e.values.DCOILWTICO.drawdown)+'%',number(e.values.DCOILBRENTEU.drawdown)+'%']))
-    for(const h of snapshot.alertHistory||[])if(inRange(h.date))body.insertAdjacentHTML('beforeend',`<p>${esc(h.date)} 原油 · ${{triggered:'触发',monitoring:'监测中',reversed:'逆转'}[h.status]||'待核实'}</p>`)
+    for(const h of snapshot.alertHistory||[])if(inRange(h.date))body.querySelector('.oil-events').insertAdjacentHTML('beforeend',`<p>${esc(h.date)} 原油 · ${{triggered:'触发',monitoring:'监测中',reversed:'逆转'}[h.status]||'待核实'}</p>`)
   }
 }
 // Reuse the existing selection and change handlers for navigation and filters.

@@ -584,3 +584,26 @@ main section h2{letter-spacing:.01em}
  .head{flex-wrap:wrap}
 }
 .segments{background:color-mix(in srgb,var(--ink) 8%,var(--paper))}
+
+.focus h3{display:flex;align-items:center;gap:10px}
+.focus h3 img{flex:none}
+main:not(.editing)>section#alerts{min-height:0;padding-block:20px}
+#alerts{display:flex;flex-direction:column}
+#alerts .body{display:contents}
+#alerts .plot{order:1}
+#alerts .scroll{order:2}
+.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 12px}
+.signals article{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
+#alerts .signals h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:16px}
+.signals h3 span{font-size:12px;padding:4px 9px;border-radius:7px;background:var(--action-tint);color:var(--active)}
+.signals h3 [data-state="已触发"]{color:var(--up)}
+.signals small,.oil-events{margin-top:auto;color:var(--muted);font-size:13px}
+#toTop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:18;width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--active);color:var(--inverse);box-shadow:0 4px 18px #15153233}
+#toTop:hover{filter:brightness(1.1)}
+@media(prefers-reduced-motion:no-preference){
+ #toTop{animation:appear-up .2s ease-out}
+ #toTop svg{animation:float-up 1.8s ease-in-out infinite}
+}
+@keyframes appear-up{from{opacity:0;transform:translateY(10px)}}
+@keyframes float-up{50%{transform:translateY(-3px)}}
+@media(max-width:860px){.signals{grid-template-columns:1fr;gap:10px}.signals article{padding:14px;gap:8px}}

@@ -32,8 +32,8 @@ function describe(p){
   if(!key){focus.replaceChildren();return}
   const item=assets[key]
   const name=key==='DOW'?'道琼斯工业平均指数':item.name
-  focus.innerHTML=`<div class="trail"><button data-home>← 返回总览</button></div>
-    <h3>${esc(name)}</h3>`
+  const icon=({stocks:'equity',crypto:'coin',fx:'cash',rates:'bank',oil:/OIL|WTI|BRENT/.test(key)?'barrel':'gold'})[p.id]
+  focus.innerHTML=`<h3><img src="${icon}.svg" alt="" width="32" height="32">${esc(name)}</h3>`
   if(!q){focus.insertAdjacentHTML('beforeend','<p>该资产暂无可核实报价</p>');return}
   const v=q.change
   const diff=Number.isFinite(v)&&!isRate(key)?(v>0?'+':v<0?'-':'')+price(key,Math.abs(v)):''
@@ -196,7 +196,6 @@ function initReader(){
     const b=e.target.closest('button')
     if(!b)return
     const p=panels[b.closest('section')?.id]
-    if(b.hasAttribute('data-home'))navigate('#overview',true)
     if(b.dataset.single)navigate('#'+p.id+'/'+b.dataset.single,true)
     if(b.hasAttribute('data-compare'))openFinder(p)
     if(b.dataset.remove)changeKeys(p,p.keys.filter(k=>k!==b.dataset.remove))
@@ -276,3 +275,15 @@ async function navigate(hash,remember=false,state=null){
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#finder').open){e.preventDefault();$('#finder').close()}
 })
+
+const topButton=$('#toTop')
+function syncTopButton(){
+  topButton.hidden=scrollY<=innerHeight*1.5
+}
+window.addEventListener('scroll',syncTopButton,{passive:true})
+window.addEventListener('resize',syncTopButton)
+syncTopButton()
+topButton.onclick=()=>{
+  document.querySelector('.brand').focus({preventScroll:true})
+  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
