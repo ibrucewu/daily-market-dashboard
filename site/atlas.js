@@ -532,7 +532,7 @@ function plot(host,lines,unit,mode='line'){
   if(mode==='bar'||mode==='spread')values.push(0)
   const low=Math.min(...values),high=Math.max(...values)
   const pad=(high-low)*.1||.01
-  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="2.5" stroke-dasharray="${dash[i].join(' ')}"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
+  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="1" stroke-dasharray="1 2"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
@@ -610,7 +610,7 @@ function plot(host,lines,unit,mode='line'){
       ctx.globalAlpha=1
     }
     lines.forEach(({points},i)=>{
-      ctx.setLineDash(dash[i]);ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=host.active&&host.active===lines[i].key?3.6:2;ctx.lineJoin='round'
+      ctx.setLineDash([1,2]);ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=1;ctx.lineJoin='round'
       ctx.beginPath()
       let prev=-2
       points.forEach(([d,v],j)=>{
@@ -661,7 +661,7 @@ const observer=new ResizeObserver(items=>items.forEach(({target})=>target.redraw
 const ranges={
   stocks:[['近1月',30],['1日',1],['近7日',7],['5日',5],['3月',90],['1年',365]],
   crypto:[['近7日',7],['30日',30],['90日',90]],
-  rates:[['近3月',90],['1月',30],['1年',365]],
+  cnrates:[['近1年',365],['3年',1095]],rates:[['近3月',90],['1月',30],['1年',365]],
   macro:[['近3年',1095],['1年',365],['5年',1825],['10年',3650]],
   news:[['今日',0],['1小时','hour'],['24小时','24h'],['7日',6]],
   calendar:[['今日',0],['明日','tomorrow'],['本周','week'],['下周','next']],
@@ -684,7 +684,7 @@ function initPanel(el){
   const id=el.id
   const p=panels[id]={el,id,keys:[...(initial[id]||[])],revision:0}
   const options=ranges[id]||[['近1月',30],['1日',1],['7日',7],['3月',90],['1年',365]]
-  const filters={stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','高影响','突发']}
+  const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','高影响','突发']}
   const head=document.createElement('div')
   head.className='head'
   head.append(el.querySelector('h2'))
@@ -723,7 +723,8 @@ function initPanel(el){
       b.textContent=name
       b.onclick=()=>{
         const period=p.range.value==='custom'?'start='+p.start.value+'&end='+p.end.value:'range='+p.range.value
-        navigate('#rates/'+key+'?'+period,true)
+        history.replaceState(null,'','#rates/'+key+'?'+period)
+        changeKeys(p,[key])
       }
       tabs.append(b)
     }
@@ -850,6 +851,7 @@ async function market(p,rev){
   const list=items.filter(([k])=>Number.isFinite(quotes[k]?.price))
   const results=await Promise.all(list.map(([k])=>seriesFor(k)))
   if(p.revision!==rev)return
+  p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()
   const rows={},lines=[]
   let start=p.start.value,end=p.end.value
   if(p.range.value!=='custom'&&id!=='chart'){
@@ -927,6 +929,17 @@ function other(p){
   const inRange=d=>d>=start.value&&d<=end.value
   const periodDate=d=>d.replace(/^(\d{4})(?:[- ]?Q|年第(?:1-)?)([1-4])(?:季度)?$/,(_,y,q)=>y+'-'+String(q*3).padStart(2,'0')).slice(0,7)+'-01'
   p.coverage.textContent=start.value+' 至 '+end.value
+  if(id==='cnrates'){
+    const label=p.category.value
+    const bond=label==='10年国债'
+    const series=bond?snapshot.cnTreasury:(snapshot.macro?.[label==='M1同比'?'CN_M1':'CN_M2']?.history)
+    const points=(series||[]).filter(([date,value])=>inRange(date.length===7?date+'-01':date)&&Number.isFinite(value))
+    p.coverage.textContent=bond?'10 年期中国国债收益率 · 东方财富':'货币供应量同比 · 月度'
+    if(points.length){
+      plot(p.plot,[{name:label,points}],'%')
+      table(p,['观测期',label],points.slice().reverse().map(([date,value])=>[date,date,number(value,2)+'%']))
+    }else body.textContent='所选区间暂无已核实数据'
+  }
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
@@ -1029,9 +1042,9 @@ async function update(p){
   }
   const extra=p.body.querySelector('.secondary')
   if(extra)observer.unobserve(extra)
-  p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()
+  if(!lists[p.id] && p.id!=='chart'){p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()}
   p.coverage.textContent='正在载入…'
-  if(p.id==='rates')renderMarkets({})
+
   if(p.start.hidden)p.start.value=p.end.value
   if(!p.start.value||!p.end.value||p.start.value>p.end.value||(p.id!=='calendar'&&p.end.value>today())){
     p.coverage.textContent='请选择有效日期，起日不得晚于止日，历史不可选未来';return
@@ -1172,6 +1185,7 @@ function render(data){
   const bValid = b && b.headline && b.summary && Array.isArray(b.highlights) && b.highlights.length
     && Number.isFinite(Date.parse(b.generatedAt)) && now - Date.parse(b.generatedAt) < 25 * 3600 * 1000
   $('#briefing').hidden = !bValid
+  $('nav a[href="#briefing"]').hidden=!bValid
   if (bValid) {
     const sent = $('#briefing-sentiment')
     sent.textContent = b.sentiment || ''

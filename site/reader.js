@@ -3,7 +3,7 @@ const aliases={DOW:['道指','道琼斯','DJI','Dow Jones'],NASDAQ:['纳斯达�
 const marketOf=k=>Object.keys(lists).find(id=>lists[id].some(([code])=>k===code))
 const price=(k,v)=>number(v,formatPrice(v,k).split('.')[1]?.length??2)
 const palette=()=>Array.from({length:5},(_,i)=>getComputedStyle(main).getPropertyValue('--c'+i).trim())
-const dash=[[],[9,3],[3,3],[10,3,2,3],[1,3]]
+
 function spark(pts,live){
   if(!pts||pts.length<2)return ''
   const vals=pts.map(a=>a[1]),min=Math.min(...vals),span=Math.max(...vals)-min
@@ -216,9 +216,15 @@ function syncAnchor(){
   return top
 }
 function mark(id){
-  all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(lists[id]?'stocks':id)))
+  const nav=$('nav')
+  const active=nav.querySelector('a[href="#'+id+'"]')
+  if(!active)return
+  for(const link of nav.children)link.classList.toggle('active',link===active)
+  const box=active.getBoundingClientRect(), rail=nav.getBoundingClientRect()
+  if(box.left<rail.left || box.right>rail.right)nav.scrollLeft+=box.left-rail.left-(rail.width-box.width)/2
 }
 function initReader(){
+  $('#overview').classList.add('mobile-current')
   visibility(read(hideKey(),[]))
   $('#search').onclick=()=>{if(snapshot)openFinder()}
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}
@@ -228,7 +234,10 @@ function initReader(){
     const b=e.target.closest('button')
     if(!b)return
     const p=panels[b.closest('section')?.id]
-    if(b.dataset.single)navigate('#'+p.id+'/'+b.dataset.single,true)
+    if(b.dataset.single){
+      history.replaceState(null,'','#'+p.id+'/'+b.dataset.single)
+      changeKeys(p,[b.dataset.single])
+    }
     if(b.hasAttribute('data-compare'))openFinder(p)
     if(b.dataset.remove)changeKeys(p,p.keys.filter(k=>k!==b.dataset.remove))
     if(b.hasAttribute('data-restore')){
@@ -240,6 +249,7 @@ function initReader(){
   })
   history.scrollRestoration='manual'
   window.addEventListener('scroll',()=>{
+    if(matchMedia('(max-width:767px)').matches)return
     const top=$('header').offsetHeight+24
     const visible=all('main section').filter(s=>s.offsetHeight&&s.getBoundingClientRect().top<=top&&s.getBoundingClientRect().bottom>top)
     const target=visible.find(s=>location.hash.split('/')[0]==='#'+s.id)||visible[0]
@@ -262,6 +272,8 @@ async function navigate(hash,remember=false,state=null){
     history.replaceState(savedState(),'',location.href)
     history.pushState({},'',hash)
   }
+  if(matchMedia('(max-width:767px)').matches && el.id==='calendar')return navigate('#overview')
+  for(const section of all('main section'))section.classList.toggle('mobile-current',section===el)
   visibility(hiddenIds,el.id)
   const p=panels[el.id]
   if(state?.selection){

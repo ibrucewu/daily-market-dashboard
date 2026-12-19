@@ -733,3 +733,17 @@ dialog article{min-height:var(--row)}
  #predictions td::before{color:var(--muted);font-size:12px}
  #predictions td:nth-child(2)::before{content:"发生概率"} #predictions td:nth-child(3)::before{content:"截止时间"} #predictions td:nth-child(4)::before{content:"24 小时变化"}
 }
+
+header nav{min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+header nav a{white-space:nowrap;flex:none}
+.scroll th{border-block-color:var(--line)}
+.plot{max-width:100%;min-width:0;overflow:clip}
+.spark path,#curve polyline{stroke-width:1;stroke-dasharray:1 2;vector-effect:non-scaling-stroke}
+@media(max-width:767px){
+ main:not(.editing) section:not(.mobile-current){display:none!important}
+ main:not(.editing) :is(.rail,.insights):not(:has(.mobile-current)){display:none!important}
+ header nav a{flex:0 0 64px}
+ html.snap-pages{scroll-snap-type:none!important}
+ header nav a:is([href="#chart"],[href="#briefing"],[href="#rates"],[href="#cnrates"],[href="#oil"],[href="#fx"],[href="#crypto"],[href="#predictions"])::before{background:var(--tab-image) center/contain no-repeat}
+ nav [href="#chart"]{--tab-image:url(equity.svg)}nav [href="#briefing"]{--tab-image:url(bull.svg)}nav [href="#rates"],nav [href="#cnrates"]{--tab-image:url(bank.svg)}nav [href="#oil"]{--tab-image:url(barrel.svg)}nav [href="#fx"]{--tab-image:url(cash.svg)}nav [href="#crypto"]{--tab-image:url(coin.svg)}nav [href="#predictions"]{--tab-image:url(gold.svg)}
+}
