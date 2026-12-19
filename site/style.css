@@ -669,3 +669,13 @@ main:not(.editing)>section#alerts{min-height:0;padding-block:20px}
  .mast .sub{margin:8px 0;justify-content:space-between;gap:4px}
  #breadth{font-size:14px;gap:10px}
 }
+@media(max-width:767px){
+ .market-panel:not(.solo) .focus{flex-direction:column;justify-content:safe center;align-items:stretch;gap:0}
+ .compare-price{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;min-width:0;flex:0 0 32px;gap:8px;font-size:12px;border:0;padding:0}
+ .compare-price>strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .compare-price>span{font-size:14px}
+ .compare-price>span small{font-size:10px}
+ .compare-price>div{min-width:62px;text-align:right}
+ .compare-price>div small{font-size:10px}
+ .market-panel>.plot .legend>b:not(:only-child){font-size:11px}
+}

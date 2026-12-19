@@ -43,7 +43,7 @@ function describe(p){
   if(!key){
     focus.innerHTML=p.keys.map(k=>{
       const quote=snapshot.quotes[k]
-      return `<div class="compare-price"><strong>${esc(assets[k].name)}</strong><span>${price(k,quote?.price)} <small>${esc(assets[k].unit)}</small></span><div>${change(quote?.returns['1D'],k)} <small>${quote?.dataStatus==='stale'?'上期 · ':''}日变动</small></div></div>`
+      return `<div class="compare-price"><strong>${esc(assets[k].name)}</strong><span>${price(k,quote?.price)} <small>${esc(assets[k].unit)}</small></span><div>${change(quote?.returns['1D'],k)} <small>${quote?.dataStatus==='stale'?'上期':'日变动'}</small></div></div>`
     }).join('')||'勾选下方资产查看走势'
     return
   }
