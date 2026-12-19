@@ -18,6 +18,20 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')
+        for module in ('stocks','rates','crypto','oil','fx'):
+            rows=page.locator(f'#{module} tbody tr[data-key]')
+            order=lambda: rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
+            before=order()
+            assert before, (module, errors)
+            assert rows.locator('input:checked').evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==before[:3]
+            if module=='fx':
+                assert all(name.endswith('/CNY') for name in rows.locator('[data-single]').all_inner_texts())
+            if len(before)>3:
+                for _ in range(2):
+                    rows.nth(3).locator('input').click()
+                    page.wait_for_selector(f'#{module} tbody input[data-key="{before[3]}"]')
+                    assert order()==before
+        page.evaluate('scrollTo(0,0)')
         for mode in ['light','dark']:
             page.evaluate('theme',mode)
             page.evaluate('document.fonts.ready')

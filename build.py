@@ -212,12 +212,16 @@ def build_dashboard(previous, fetch, now):
 
 if __name__ == '__main__':
     import currency
-    currency.sources(download)
     try:
         previous = json.loads(download(PREVIOUS))
     except (OSError, ValueError):
         previous = {}
         print('No readable previous snapshot')
-    data = build_dashboard(previous, download, datetime.now(BJ))
+    now = datetime.now(BJ)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pool.submit(currency.probe)
+        feeds = pool.submit(currency.collect, download, now)
+        data = build_dashboard(previous, download, now)
+        currency.apply(data, previous, feeds.result(), now, parse)
     v3.publish(data, previous)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))

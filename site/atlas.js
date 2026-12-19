@@ -8,7 +8,7 @@ const beijing=t=>iso(+new Date(t)+8*3600000)
 const today=()=>beijing(Date.now())
 const shift=(s,n)=>iso(Date.parse(s)+n*day)
 
-const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10}
+const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10.slice()}
 const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:unit||'%'}]))
 const panels={}
 const main=$('main')
@@ -696,7 +696,8 @@ function initPanel(el){
   observer.observe(p.plot)
 }
 function stockList(p){
-  return p.category.value==='亚太'?asiaItems:p.category.value==='美洲'?usItems:lists.stocks
+  const region=p.category.value==='亚太'?asiaItems:p.category.value==='美洲'?usItems:lists.stocks
+  return lists.stocks.filter(item=>region.includes(item)&&snapshot?.quotes[item[0]])
 }
 function table(p,labels,entries){
   const box=document.createElement('div')
@@ -706,12 +707,17 @@ function table(p,labels,entries){
   p.body.append(box)
   all('thead button',box).forEach((b,i)=>b.onclick=()=>{
     const dir=b.dataset.dir==='1'?-1:1
+    if(lists[p.id])p.sortBy={i,dir}
     b.dataset.dir=dir
     const rows=all('tbody tr',box)
     const get=r=>r.cells[i].querySelector('time')?.dateTime || r.cells[i].textContent.replaceAll(',','')
     rows.sort((a,b)=>dir*(i&&!a.cells[i].querySelector('time')&&Number.isFinite(parseFloat(get(a)))&&Number.isFinite(parseFloat(get(b)))?parseFloat(get(a))-parseFloat(get(b)):get(a).localeCompare(get(b),'zh')))
     box.querySelector('tbody').append(...rows)
   })
+  if(p.sortBy){
+    const b=all('thead button',box)[p.sortBy.i]
+    if(b){b.dataset.dir=-p.sortBy.dir;b.onclick()}
+  }
 }
 function periodChanges(k,q,r,h){
     const d=new Date(r.date)
@@ -854,6 +860,15 @@ async function market(p,rev){
   if(id==='crypto'){
     const g=snapshot.crypto?.global
     if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
+  }
+  if(id==='fx'){
+    const ranking=snapshot.moneyRanking
+    const note=document.createElement('p')
+    note.className='meta'
+    note.textContent=ranking
+      ? ranking.year+' 年广义货币规模前十 · 按美元折算 · 覆盖 '+ranking.count+' 个货币区 · 1 单位外币兑人民币'
+      : '广义货币排名暂缺 · 1 单位外币兑人民币'
+    p.body.append(note)
   }
   quoteTable(p,items,rows,common)
 }
@@ -1076,9 +1091,24 @@ document.addEventListener('click',e=>{
 window.onpopstate=e=>navigate(location.hash||'#overview',false,e.state)
 function render(data){
   const initialLoad=!snapshot
+  if(snapshot?.updated===data.updated)return
+  if(data.fxOrder?.length){
+    for(const [k] of lists.fx)if(k!=='DEXCHUS')delete assets[k]
+    lists.fx.splice(0,lists.fx.length,...data.fxOrder.map(k=>[k,data.quotes[k].symbol,'元']))
+    for(const [k,name] of lists.fx)assets[k]={name,unit:'元'}
+    const overseas=panels.chart.groups[1]
+    overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='元'),...lists.fx]
+  }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
   data={...data,quotes:Object.fromEntries(freshQuotes)}
-  if(snapshot?.updated===data.updated)return
+  const priority='SP500 NASDAQ DOW NASDAQ100 NIKKEI CSI300 SHANGHAI HSI VIX KOSPI RUSSELL SOX SHENZHEN CHINEXT STAR50 SPY QQQ SMH TOPIX KOSDAQ CN_SEMI KR_SEMI DGS10 DGS2 DGS30 DFF DFEDTARU DFEDTARL DGS3MO DGS5 DGS1 DGS6MO DGS1MO XAUUSD DCOILWTICO DCOILBRENTEU XAGUSD GOLD_FUT BTC ETH BNB XRP SOL DOGE'.split(' ')
+  const rank=k=>priority.includes(k)?priority.indexOf(k):999
+  for(const [id,list] of Object.entries(lists)){
+    if(id!=='fx')list.sort(([a],[b])=>(data.caps?.[b]||0)-(data.caps?.[a]||0)||rank(a)-rank(b))
+    initial[id]=list.filter(([k])=>data.quotes[k]).slice(0,3).map(([k])=>k)
+    if(initialLoad)panels[id].keys=initial[id].slice()
+    else if(id==='fx')panels.fx.keys=panels.fx.keys.filter(k=>assets[k])
+  }
   readNews(data)
   snapshot=data
   historyCache.clear()

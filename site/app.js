@@ -7,10 +7,7 @@ function change(x, key) {
 }
 
 const groups = {
-  DEXCHUS: [
-    ['DEXUSEU','EUR/USD','美元'],['DEXJPUS','USD/JPY','日元'],
-    ['DEXUSUK','GBP/USD','美元'],['DEXSZUS','USD/CHF','瑞郎'],['DEXCHUS','USD/CNY','元'],['DEXKOUS','USD/KRW','韩元']
-  ],
+  DEXCHUS: [['DEXCHUS','USD/CNY','元']],
   DGS10: [
     ['DGS1MO','1个月'],['DGS3MO','3个月'],['DGS6MO','6个月'],['DGS1','1年'],
     ['DGS2','2年'],['DGS5','5年'],['DGS10','10年'],['DGS30','30年'],
@@ -50,6 +47,7 @@ const instruments = Object.values(groups).flat()
 const isRate = key => key.startsWith('DG') || key.startsWith('DF')
 function formatPrice(value, key) {
   if (!Number.isFinite(value)) return '—'
+  if (key.endsWith('CNY')) return value.toFixed(Math.abs(value)<0.1?6:4)
   if (key.startsWith('DEX')) return value.toFixed(4)
   if (cryptoItems.some(([k])=>k===key)) {
     if (value < 0.1) return value.toFixed(5)
@@ -194,7 +192,7 @@ document.addEventListener('click',event=>{
   }
   const key=event.target.closest('.asset')?.dataset.id
   const q=snapshot?.quotes?.[key]
-  const row=snapshot?.rows?.[key] || snapshot?.asia?.[key] || snapshot?.us?.[key] || snapshot?.crypto?.rows?.[key] || snapshot?.commodities?.[key]
+  const row=snapshot?.crosses?.[key] || snapshot?.rows?.[key] || snapshot?.asia?.[key] || snapshot?.us?.[key] || snapshot?.crypto?.rows?.[key] || snapshot?.commodities?.[key]
   if(!q || !row) return
   const panel=$('#detail')
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
