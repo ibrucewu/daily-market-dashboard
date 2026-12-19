@@ -222,5 +222,12 @@ if __name__ == '__main__':
         feeds = pool.submit(currency.collect, download, now)
         data = build_dashboard(previous, download, now)
         currency.apply(data, previous, feeds.result(), now, parse)
+    try:
+        url = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_TREASURYYIELD&columns=SOLAR_DATE,EMM00166462&sortColumns=SOLAR_DATE&sortTypes=-1&pageSize=1000'
+        rows = json.loads(download(url))['result']['data']
+        points = {str(row['SOLAR_DATE'])[:10]: float(row['EMM00166462']) for row in rows if row.get('EMM00166462') is not None}
+        data['cnTreasury'] = sorted((d, v) for d, v in points.items() if date.fromisoformat(d) <= now.date() and -5 < v < 25) or previous.get('cnTreasury', [])
+    except (ValueError, OSError, KeyError, TypeError):
+        data['cnTreasury'] = previous.get('cnTreasury', [])
     v3.publish(data, previous)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
