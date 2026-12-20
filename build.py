@@ -229,5 +229,7 @@ if __name__ == '__main__':
         data['cnTreasury'] = sorted((d, v) for d, v in points.items() if date.fromisoformat(d) <= now.date() and -5 < v < 25) or previous.get('cnTreasury', [])
     except (ValueError, OSError, KeyError, TypeError):
         data['cnTreasury'] = previous.get('cnTreasury', [])
+    from translations import localize
+    localize(data, previous)
     v3.publish(data, previous)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))

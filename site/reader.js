@@ -91,16 +91,15 @@ function quoteTable(p,items,rows,common){
     tr.onmouseleave=()=>{p.plot.active=null;p.plot.redraw?.()}
     tr.querySelector('input').onchange=e=>{
       if(e.target.checked&&keys.length>=5){e.target.checked=false;notify(limitText);return}
-      const y=tr.getBoundingClientRect().top,left=tr.closest('.scroll').scrollLeft
+      const left=tr.closest('.scroll').scrollLeft
       const before=scrollY
       changeKeys(p,e.target.checked?[...keys,k]:keys.filter(id=>id!==k)).then(()=>{
         const input=p.body.querySelector('input[data-key="'+k+'"]')
         if(!input)return
+        notify('调整成功')
         input.closest('.scroll').scrollLeft=left
-        if(Math.abs(scrollY-before)<5){
-          input.focus({preventScroll:true})
-          window.scrollBy({top:input.closest('tr').getBoundingClientRect().top-y,behavior:'instant'})
-        }
+        input.focus({preventScroll:true})
+        window.scrollTo({top:before,behavior:'instant'})
       })
     }
   }
@@ -165,7 +164,7 @@ function openFinder(p){
         if(id==='calendar' && matchMedia('(max-width:767px)').matches)continue
         if(match(name))option(name,()=>openResult('#'+id))
       }
-      for(const n of snapshot.news||[])if(match(n.title)&&n.url?.startsWith('https://'))option(n.title,()=>window.open(n.url,'_blank','noopener'))
+      for(const n of snapshot.news||[])if(match(n.titleZh||n.title)&&n.url?.startsWith('https://'))option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'))
     }
     if(!list.childNodes.length)list.textContent='未找到该资产'
   }
@@ -280,6 +279,51 @@ function initReader(){
     draw()
     editor.showModal()
   }
+  let hold, touched, dragging=false, moved=false, originX, originY, suppressClick=0
+  nav.addEventListener('touchstart',event=>{
+    if(!mobile.matches)return
+    touched=event.target.closest('a')
+    if(!touched)return
+    originX=event.touches[0].clientX
+    originY=event.touches[0].clientY
+    moved=false
+    hold=setTimeout(()=>{dragging=true;touched.classList.add('reordering')},450)
+  },{passive:true})
+  nav.addEventListener('touchmove',event=>{
+    const point=event.touches[0]
+    if(!dragging){
+      if(Math.hypot(point.clientX-originX,point.clientY-originY)>7)clearTimeout(hold)
+      return
+    }
+    event.preventDefault()
+    if(Math.abs(point.clientX-originX)<7 && !moved)return
+    moved=true
+    if(point.clientX<32)nav.scrollLeft-=18
+    if(point.clientX>innerWidth-32)nav.scrollLeft+=18
+    const target=document.elementFromPoint(point.clientX,point.clientY)?.closest('nav a')
+    if(target && target!==touched){
+      const after=target.compareDocumentPosition(touched)&Node.DOCUMENT_POSITION_PRECEDING
+      nav.insertBefore(touched,after?target.nextSibling:target)
+    }
+  },{passive:false})
+  function finishGesture(event){
+    clearTimeout(hold)
+    if(dragging){
+      suppressClick=Date.now()+700
+      touched.classList.remove('reordering')
+      if(event.type==='touchcancel')applyOrder(read(storageKey,[]))
+      else if(moved){save(storageKey,Array.from(nav.children,a=>a.hash));notify('调整成功')}
+      else openTabEditor()
+    }
+    dragging=false
+    touched=null
+  }
+  nav.addEventListener('touchend',finishGesture)
+  nav.addEventListener('touchcancel',finishGesture)
+  nav.addEventListener('contextmenu',event=>{if(mobile.matches)event.preventDefault()})
+  nav.addEventListener('click',event=>{
+    if(Date.now()<suppressClick){event.preventDefault();event.stopImmediatePropagation()}
+  },true)
   const desktopEdit=$('#edit').onclick
   function placeNavigation(){
     $(".brief-more").open=mobile.matches
