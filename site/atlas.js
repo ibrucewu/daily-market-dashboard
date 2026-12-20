@@ -532,7 +532,7 @@ function plot(host,lines,unit,mode='line'){
   if(mode==='bar'||mode==='spread')values.push(0)
   const low=Math.min(...values),high=Math.max(...values)
   const pad=(high-low)*.1||.01
-  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="1" stroke-dasharray="1 2"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
+  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="1"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
@@ -610,7 +610,7 @@ function plot(host,lines,unit,mode='line'){
       ctx.globalAlpha=1
     }
     lines.forEach(({points},i)=>{
-      ctx.setLineDash([1,2]);ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=1;ctx.lineJoin='round'
+      ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=1;ctx.lineJoin='round'
       ctx.beginPath()
       let prev=-2
       points.forEach(([d,v],j)=>{
@@ -824,8 +824,15 @@ function renderComparison(p,rows,changes){
         if(key===k)return
         group.key=key
         p.keys=p.groups.filter(g=>g.enabled).map(g=>g.key)
-        p.restoreTab=key
-        update(p)
+        const scrollTop=window.scrollY
+        const scrollLeft=tabs.scrollLeft
+        update(p).then(()=>{
+          const replacement=Array.from(p.body.querySelectorAll('.comparison button')).find(button=>button.value===key)
+          if(!replacement)return
+          replacement.parentElement.scrollLeft=scrollLeft
+          replacement.focus({preventScroll:true})
+          window.scrollTo({top:scrollTop,behavior:'instant'})
+        })
       }
       tabs.append(b)
     }
@@ -840,9 +847,9 @@ function renderComparison(p,rows,changes){
     p.body.append(column)
     const selected=tabs.querySelector('[aria-pressed=true]')
     tabs.scrollLeft=selected.offsetLeft-(tabs.clientWidth-selected.offsetWidth)/2
-    if(p.restoreTab===k)selected.focus({preventScroll:true})
+
   }
-  p.restoreTab=null
+
 }
 async function market(p,rev){
   const {id,keys}=p
@@ -924,6 +931,9 @@ async function market(p,rev){
   }
   quoteTable(p,items,rows,common)
 }
+function topicName(category){
+  return String(category||'快讯').split(/[·・]/).at(-1).trim().replace('政策','地缘')
+}
 function other(p){
   const {id,body,start,end}=p
   const inRange=d=>d>=start.value&&d<=end.value
@@ -948,9 +958,7 @@ function other(p){
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const min=p.linked?-Infinity:Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)
     const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
-    const bins=Array(24).fill(0)
-    items.forEach(n=>bins[new Date(Date.parse(n.published)+8*3600000).getUTCHours()]++)
-    body.innerHTML=items.length?'<div class="hist">'+bins.map((v,i)=>`<i title="${i} 时 · ${v} 条" style="height:${v/Math.max(...bins)*100}%"></i>`).join('')+'</div><div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'重磅 · ':''}${esc(n.source)} · ${esc(n.category)} · ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
+    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
   }
   if(id==='calendar'){
     body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
@@ -962,7 +970,7 @@ function other(p){
     table(p,['合约事件','发生概率','截止时间','24 小时变化'],items.map(e=>{
       const close=new Date(Date.parse(e.end)+8*3600000).toISOString().slice(0,16).replace('T',' ')
       const pct=number(e.probability*100,1)+'%'
-      return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(contractTitle(e.question))}</a>`,
+      return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(e.titleZh||contractTitle(e.question))}</a>`,
         `<span class="chance"><span class="prob-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,e.probability*100))}%"></i></span>${pct}</span>`,
         `<time datetime="${new Date(e.end).toISOString()}">${close}</time>`,
         change(Number.isFinite(e.change)?e.change*100:null,'probability')]
@@ -1093,9 +1101,9 @@ async function summary(p,retry=false){
   if(!retry&&!p.aside.hidden){
     p.ai.focus()
     p.controller?.abort()
-    p.aside.hidden=true;p.ai.textContent='✦ AI 总结';p.ai.setAttribute('aria-expanded',false);return
+    p.aside.hidden=true;if(p.id!=='news')p.ai.textContent='✦ AI 总结';p.ai.setAttribute('aria-expanded',false);return
   }
-  p.aside.hidden=false;p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
+  p.aside.hidden=false;if(p.id!=='news')p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
   requestAnimationFrame(()=>{if(p.aside.getBoundingClientRect().bottom>innerHeight)p.aside.scrollIntoView({block:'center'})})
   if(!summaryEndpoint){
     renderModuleSummary(p)
@@ -1137,6 +1145,10 @@ for(const p of Object.values(panels)){
   p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
   p.syncSegments.forEach(sync=>sync())
 }
+news.el.querySelector('.head h2').after(news.ai)
+news.ai.setAttribute('aria-label','AI 总结')
+news.ai.title='AI 总结'
+news.ai.innerHTML='<img src="ai-icon.svg" width="22" height="22" alt="">'
 news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
@@ -1252,7 +1264,7 @@ function render(data){
     observer.observe(history)
   }
   const prior=news.topic.value
-  news.topic.replaceChildren(new Option('全部主题',''),...[...new Set([...newsData,...(snapshot.news||[])].map(n=>n.category).filter(Boolean))].map(s=>new Option(s,s)))
+  news.topic.replaceChildren(new Option('全部',''),...[...new Set([...newsData,...(snapshot.news||[])].map(n=>n.category).filter(Boolean))].map(s=>new Option(topicName(s),s)))
   news.topic.value=prior
   if(news.topic.selectedIndex<0)news.topic.selectedIndex=0
   news.el.querySelector('.topics')?.remove()
