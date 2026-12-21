@@ -1,0 +1,35 @@
+name: Daily Brief preview
+on:
+  pull_request:
+    paths:
+      - 'site/daily-brief*'
+      - 'daily_brief.py'
+      - 'test_daily_brief.py'
+      - 'tests/daily_brief_browser.py'
+      - '.github/workflows/daily-brief-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unit tests (mock requests only)
+        run: python3 -m unittest test_daily_brief -v
+      - name: Browser and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python3 -m pip install playwright==1.51.0
+      - name: Verify desktop, mobile, themes and archive
+        run: CHROME="$(which google-chrome)" python3 tests/daily_brief_browser.py
+      - name: Upload the review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-brief-preview-screenshots
+          path: screenshots/daily-brief-*.png
+          retention-days: 14

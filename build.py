@@ -232,4 +232,7 @@ if __name__ == '__main__':
     from translations import localize
     localize(data, previous)
     v3.publish(data, previous)
+    from daily_brief import run as publish_daily_brief
+    publish_daily_brief(data, previous, now)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
+

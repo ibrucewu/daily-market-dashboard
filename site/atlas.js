@@ -1153,7 +1153,7 @@ news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-go],header a,#contents a,.site-nav a,.again,.retry')
-  if(!b||!snapshot)return
+  if(!b||!snapshot||b.hasAttribute('data-external'))return
   e.preventDefault()
   const p=panels[b.closest('section')?.id]
   if(b.matches('.again'))return summary(p,true)
@@ -1360,3 +1360,4 @@ new ResizeObserver(([entry])=>{
     renderMarkets(curveRows)
   }
 }).observe($('#curve'))
+

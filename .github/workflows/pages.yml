@@ -1,6 +1,12 @@
 name: Market daily
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "site/daily-brief*"
+      - "daily_brief.py"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
       reuse_published_data:
@@ -9,6 +15,7 @@ on:
         default: false
   schedule:
     - cron: '13,43 * * * *'
+    - cron: '30 23 * * *' # 07:30 Beijing, daily report
 permissions:
   contents: read
   actions: read
@@ -38,6 +45,8 @@ jobs:
         if: ${{ !inputs.reuse_published_data }}
         env:
           PREVIOUS_SNAPSHOT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/snapshot.json
+          DAILY_BRIEF_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAILY_BRIEF_ENABLED != 'false' }}
+          DAILY_BRIEF_API_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.DAILY_BRIEF_API_KEY || secrets.OPENAI_API_KEY || (vars.AI_PROVIDER == 'openai' && (!vars.AI_BASE_URL || vars.AI_BASE_URL == 'https://api.openai.com/v1') && secrets.AI_API_KEY)) || '' }}
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'deepseek' }}
           AI_MODEL: ${{ vars.AI_MODEL || 'deepseek-chat' }}
@@ -73,6 +82,7 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk
           python3 -m pip install playwright==1.51.0
           CHROME="$(which google-chrome)" python3 tests/atlas_browser.py
+          CHROME="$(which google-chrome)" python3 tests/daily_brief_browser.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request' && always()
         with:
@@ -93,3 +103,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/deploy-pages@v4
+
