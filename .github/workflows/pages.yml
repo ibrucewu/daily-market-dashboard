@@ -1,6 +1,12 @@
 name: Market daily
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "site/daily-brief*"
+      - "daily_brief.py"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
       reuse_published_data:
@@ -39,8 +45,8 @@ jobs:
         if: ${{ !inputs.reuse_published_data }}
         env:
           PREVIOUS_SNAPSHOT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/snapshot.json
-          DAILY_BRIEF_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAILY_BRIEF_ENABLED == 'true' }}
-          DAILY_BRIEF_API_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.DAILY_BRIEF_API_KEY || '' }}
+          DAILY_BRIEF_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAILY_BRIEF_ENABLED != 'false' }}
+          DAILY_BRIEF_API_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.DAILY_BRIEF_API_KEY || secrets.OPENAI_API_KEY || (vars.AI_PROVIDER == 'openai' && (!vars.AI_BASE_URL || vars.AI_BASE_URL == 'https://api.openai.com/v1') && secrets.AI_API_KEY)) || '' }}
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'deepseek' }}
           AI_MODEL: ${{ vars.AI_MODEL || 'deepseek-chat' }}

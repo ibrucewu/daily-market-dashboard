@@ -243,7 +243,15 @@ function initReader(){
   function applyOrder(saved){
     const keys=Array.isArray(saved)?saved:[]
     const sorted=new Set(keys.map(hash=>original.find(link=>link.hash===hash)).filter(Boolean))
-    nav.append(...new Set([...sorted,...original]))
+    const ordered=[...new Set([...sorted,...original])]
+    const brief=original.find(link=>link.hasAttribute('data-external'))
+    if(brief&&!keys.includes(brief.hash)){
+      const i=ordered.indexOf(brief)
+      if(i>=0)ordered.splice(i,1)
+      const overview=ordered.findIndex(link=>link.hash==='#overview')
+      ordered.splice(Math.max(0,overview+1),0,brief)
+    }
+    nav.append(...ordered)
   }
   function openTabEditor(){
     let draft=Array.from(nav.children).filter(link=>link.offsetWidth)
@@ -466,3 +474,4 @@ topButton.onclick=()=>{
   document.querySelector('.brand').focus({preventScroll:true})
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
+

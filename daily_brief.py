@@ -166,6 +166,30 @@ def validate_analysis(a):
     return a
 
 
+def rule_analysis(facts):
+    """No-key fallback: transparent, deterministic observations, not an AI response."""
+    def observed(rows):
+        valid = [r for r in rows if r.get("status") not in ("missing","stale","fallback")
+                 and r.get("changeUnit") != "BP" and number(r.get("change")) is not None]
+        if not valid:
+            return "可用涨跌幅不足，待核实。"
+        up = sum(r["change"] > 0 for r in valid)
+        down = sum(r["change"] < 0 for r in valid)
+        return f"已解析的有效观测中，{up}项上涨、{down}项下跌、{len(valid)-up-down}项持平。各市场交易时间不同。"
+    historical = sum(bool(a.get("historical")) for a in facts["alerts"])
+    return dict(theme="市场主题：全球市场数据快照与宏观信号观察。",
+                sentiment="规则摘要 · 未调用AI",
+                overview=observed(facts["stocks"])+" 当前资料不足以确认市场周期反转。",
+                stocks=observed(facts["stocks"]),
+                crypto=observed(facts["crypto"]),
+                fx="汇率和利率按来源的最近有效观测值展示；收益率变化使用基点。",
+                commodities=observed(facts["commodities"]),
+                prediction="预测合约报价反映市场预期，不代表已经实施的央行政策。",
+                events="本周事件以已取得的官方日历为准；缺失项不推断。",
+                conclusion=f"三项宏观条件中历史触发{historical}项；尚不能据此确认全球流动性全面转向或市场底部。",
+                regime={k:("已监测，未确认转向" if k=="全球流动性" else "待进一步分析") for k in DIMENSIONS})
+
+
 def run(data, previous, now, env=None, requester=request_analysis, root=Path("site/api/v1/daily-brief")):
     env=os.environ if env is None else env
     today=now.astimezone(BJ).date().isoformat()
@@ -173,15 +197,33 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
     archive=dict(previous.get("dailyBriefArchive") or {})
     attempt=previous.get("dailyBriefAttempt")
     key=env.get("DAILY_BRIEF_API_KEY")
-    if env.get("DAILY_BRIEF_ENABLED")=="true" and key and (now.hour,now.minute)>=(7,30) and today not in archive and attempt!=today:
+    enabled=env.get("DAILY_BRIEF_ENABLED")=="true"
+    due=(now.hour,now.minute)>=(7,30)
+    if enabled and (due or not archive) and today not in archive:
+        # A no-key install or first launch must never leave the new page blank.
+        facts=make_facts(data,now,archive)
+        archive[today]={**facts,"analysis":rule_analysis(facts),"model":None,"analysisMode":"rules"}
+    if enabled and key and due and attempt!=today and archive.get(today,{}).get("model")!=MODEL:
         attempt=today
         try:
-            facts=make_facts(data,now,archive)
+            # Today's provisional report is excluded from trend history to avoid duplicate dates.
+            history={d:v for d,v in archive.items() if d!=today}
+            facts=make_facts(data,now,history)
             analysis=validate_analysis(requester(facts,key))
-            archive[today]={**facts,"analysis":analysis,"model":MODEL}
+            archive[today]={**facts,"analysis":analysis,"model":MODEL,"analysisMode":"ai"}
             print("Daily Brief: generated",today)
         except Exception as exc:
+            # Keep the last valid AI report; a deterministic first-launch report remains
+            # available for days when there is no verified AI report.
+            old_ai = any(v.get("model")==MODEL for d,v in archive.items() if d!=today)
+            if old_ai and archive.get(today,{}).get("analysisMode")=="rules":
+                archive.pop(today,None)
             print("Daily Brief: previous valid report retained;",type(exc).__name__)
+    # If a paid attempt failed and a previous AI report exists, do not recreate a
+    # provisional rules report later that day or overwrite the prior valid report.
+    if enabled and key and due and attempt==today and archive.get(today,{}).get("analysisMode")=="rules":
+        if any(v.get("model")==MODEL for d,v in archive.items() if d!=today):
+            archive.pop(today,None)
     dates=sorted(archive,reverse=True)[:365]
     archive={d:archive[d] for d in dates}
     data["dailyBriefArchive"]=archive

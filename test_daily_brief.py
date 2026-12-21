@@ -55,8 +55,20 @@ class DailyBriefTest(unittest.TestCase):
             root=Path(tmp)
             def fail(*_): self.fail("unexpected network request")
             run({}, {}, NOW, {}, fail, root)
-            run({}, {}, NOW.replace(hour=6), ENV, fail, root)
-            self.assertIsNone(json.loads((root/"latest.json").read_text()))
+            early={}
+            run(early, {}, NOW.replace(hour=6), ENV, fail, root)
+            self.assertEqual(json.loads((root/"latest.json").read_text())["analysisMode"],"rules")
+            self.assertIsNone(early.get("dailyBriefAttempt"))
+
+    def test_no_key_rules_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            prev={}
+            run(prev,{},NOW,{"DAILY_BRIEF_ENABLED":"true"},root=root)
+            self.assertEqual(json.loads((root/"latest.json").read_text())["analysisMode"],"rules")
+            upgraded={}
+            run(upgraded,prev,NOW,ENV,lambda *_: ANALYSIS,root)
+            self.assertEqual(json.loads((root/"latest.json").read_text())["model"],"gpt-6-luna")
 
     def test_validate_and_preview(self):
         self.assertEqual(validate_analysis(ANALYSIS),ANALYSIS)

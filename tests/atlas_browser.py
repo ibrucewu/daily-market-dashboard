@@ -11,6 +11,63 @@ out.mkdir(exist_ok=True)
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory='site'))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
+def check_mobile(page, width, height, errors):
+    # Mobile uses a single active section. Never attempt clicks on hidden desktop
+    # panels: enter each named section through the actual bottom navigation.
+    nav=page.locator("body>nav.site-nav")
+    nav.wait_for(state="visible")
+    box=nav.bounding_box()
+    assert box and abs(box["y"]+box["height"]-height)<2
+    brief=nav.locator('a[data-external]')
+    assert brief.inner_text()=="简报"
+    assert brief.bounding_box()["x"]+brief.bounding_box()["width"]<=width
+    brief.click()
+    page.wait_for_url("**/daily-brief.html#daily-brief")
+    assert page.locator("h1").count()==0 or page.locator("h1").is_visible()
+    page.locator(".back").click()
+    page.wait_for_selector("#overview.mobile-current",state="visible")
+    def go(module):
+        nav.locator(f'a[href="#{module}"]').click()
+        page.wait_for_selector(f"#{module}.mobile-current",state="visible")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for module in ("stocks","rates","crypto","oil","fx"):
+        go(module)
+        rows=page.locator(f'#{module} tbody tr[data-key]')
+        order=lambda:rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
+        before=order()
+        assert before,(module,errors)
+        assert rows.locator('input:checked').evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==before[:3]
+        if len(before)>3:
+            for selected in (True,False):
+                rows.nth(3).locator("input").click()
+                page.wait_for_selector(f'#{module} tbody input[data-key="{before[3]}"]'+(':checked' if selected else ':not(:checked)'))
+                assert order()==before
+        if module=="fx":
+            assert all(n.endswith("/CNY") for n in rows.locator("[data-single]").all_inner_texts())
+        if module=="rates":
+            assert page.locator("#rates .rate-tabs button").count()==11
+    go("chart")
+    assert page.locator("#chart .comparison").count()==3
+    go("alerts")
+    assert page.locator("#alerts .signals article:visible").count()==3
+    go("predictions")
+    ends=page.locator("#predictions time").evaluate_all("els=>els.map(el=>el.dateTime)")
+    assert ends==sorted(ends)
+    go("macro")
+    for region in ("美国","中国"):
+        page.locator(f'#macro .regions button[value="{region}"]').click()
+        assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
+    go("overview")
+    assert page.locator("#cards button:visible").count()==3
+    for mode in ("light","dark"):
+        page.evaluate("theme",mode)
+        page.evaluate("document.fonts.ready")
+        page.screenshot(path=out/f"{width}-{mode}.png")
+        go("stocks")
+        page.screenshot(path=out/f"{width}-{mode}-markets.png")
+        go("overview")
+    assert not errors,errors
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'))
     for width, height in [(1440,900), (1280,800), (390,844), (320,760)]:
@@ -18,6 +75,10 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')
+        if width<600:
+            check_mobile(page,width,height,errors)
+            page.close()
+            continue
         for module in ('stocks','rates','crypto','oil','fx'):
             rows=page.locator(f'#{module} tbody tr[data-key]')
             order=lambda: rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
@@ -276,3 +337,4 @@ with sync_playwright() as pw:
         assert not errors, errors
         page.close()
 server.shutdown()
+
