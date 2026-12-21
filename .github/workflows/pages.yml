@@ -2,10 +2,16 @@ name: Market daily
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      reuse_published_data:
+        description: Publish static changes using the current deployment's market data
+        type: boolean
+        default: false
   schedule:
     - cron: '13,43 * * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: market-${{ github.ref }}
   cancel-in-progress: false
@@ -17,7 +23,19 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest -v
+      - name: Reuse the published snapshot and API for a static release
+        if: inputs.reuse_published_data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --branch main --workflow pages.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run_id" --name github-pages --dir "$RUNNER_TEMP/published"
+          mkdir "$RUNNER_TEMP/previous-site"
+          tar -xf "$RUNNER_TEMP/published/artifact.tar" -C "$RUNNER_TEMP/previous-site"
+          cp "$RUNNER_TEMP/previous-site/snapshot.json" site/
+          cp -R "$RUNNER_TEMP/previous-site/api" site/
       - run: python3 build.py
+        if: ${{ !inputs.reuse_published_data }}
         env:
           PREVIOUS_SNAPSHOT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/snapshot.json
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
