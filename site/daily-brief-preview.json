@@ -350,6 +350,54 @@
       "source": "FRED 数据入口",
       "url": "https://fred.stlouisfed.org/",
       "changeUnit": "BP"
+    },
+    {
+      "id": "CGB2",
+      "name": "中国2年期国债",
+      "value": 1.06,
+      "change": 0.81,
+      "unit": "%",
+      "changeUnit": "BP",
+      "date": "2026-12-18",
+      "status": "ok",
+      "source": "财政部-中国国债收益率曲线",
+      "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
+    },
+    {
+      "id": "CGB5",
+      "name": "中国5年期国债",
+      "value": 1.25,
+      "change": 2.5,
+      "unit": "%",
+      "changeUnit": "BP",
+      "date": "2026-12-18",
+      "status": "ok",
+      "source": "财政部-中国国债收益率曲线",
+      "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
+    },
+    {
+      "id": "CGB10",
+      "name": "中国10年期国债",
+      "value": 1.51,
+      "change": 1.46,
+      "unit": "%",
+      "changeUnit": "BP",
+      "date": "2026-12-18",
+      "status": "ok",
+      "source": "财政部-中国国债收益率曲线",
+      "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
+    },
+    {
+      "id": "CGB30",
+      "name": "中国30年期国债",
+      "value": 1.97,
+      "change": 1.65,
+      "unit": "%",
+      "changeUnit": "BP",
+      "date": "2026-12-18",
+      "status": "ok",
+      "source": "财政部-中国国债收益率曲线",
+      "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
     }
   ],
   "commodities": [
@@ -496,7 +544,7 @@
     "crypto": "BTC目前没有表现出与美股大盘一致的反弹强度。高美债收益率和紧缩预期仍可能限制加密资产的估值修复。ETH及加密市场总市值的最新报价本次未独立核实。",
     "fx": "美元指数虽然短期回落，但此前已经连续八周上涨。当前还不能认定美元进入趋势性下跌周期。",
     "commodities": "黄金目前同时受到高利率与避险需求影响，但近期利率因素占据上风。",
-    "prediction": "样例沿用原回答中的 CME FedWatch 数据，非 Polymarket 实时报价；正式日报仅使用现有 Polymarket 接口。",
+    "prediction": "市场预期并不等同于已经实施的政策。",
     "events": "本周最重要的是美国PCE数据。",
     "conclusion": "股市反弹，但宏观紧缩压力并未解除。现有证据不足以确认市场已经筑底，也不足以确认下跌仍处于上半场。",
     "regime": {
@@ -510,5 +558,5 @@
       "市场底部": "尚未确认"
     }
   },
-  "limitations": "仅用于排版验收。原回答的引用标记无法直接转换成原网页链接，样例仅展示来源入口；正式日报使用快照中的真实来源链接。"
+  "limitations": "仅用于排版验收，非实时行情。"
 }

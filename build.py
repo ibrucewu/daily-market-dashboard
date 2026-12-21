@@ -35,7 +35,7 @@ DAY = timedelta(days=1)
 
 BROWSER_UA_HOSTS = (
     'yahoo.com', 'eastmoney.com', 'binance.vision', 'coingecko.com', 'gateio.ws',
-    'federalreserve.gov', 'cnbc.com', 'awtmt.com', 'sina.com.cn',
+    'federalreserve.gov', 'cnbc.com', 'awtmt.com', 'sina.com.cn', 'chinabond.com.cn',
 )
 
 
@@ -233,6 +233,7 @@ if __name__ == '__main__':
     localize(data, previous)
     v3.publish(data, previous)
     from daily_brief import run as publish_daily_brief
-    publish_daily_brief(data, previous, now)
+    from china_bonds import load as load_china_bonds
+    publish_daily_brief(data, previous, now, bond_loader=lambda t: load_china_bonds(download, t))
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
 

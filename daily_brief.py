@@ -30,7 +30,8 @@ STOCKS = [
 FX = [("DXY", "美元指数 DXY"), ("DEXCHUS", "USD/CNY"),
       ("DEXJPUS", "USD/JPY"), ("DEXUSEU", "EUR/USD"),
       ("DGS2", "美国2年期国债"), ("DGS5", "美国5年期国债"),
-      ("DGS10", "美国10年期国债"), ("DGS30", "美国30年期国债")]
+      ("DGS10", "美国10年期国债"), ("DGS30", "美国30年期国债"),
+      *((f"CGB{n}", f"中国{n}年期国债") for n in (2, 5, 10, 30))]
 COMMODITIES = [("XAUUSD", "黄金现货"), ("XAGUSD", "白银现货"),
                ("DCOILBRENTEU", "Brent 原油现货"), ("DCOILWTICO", "WTI 原油现货"),
                ("COPPER", "铜")]
@@ -54,7 +55,7 @@ def row(quotes, key, label, market=None):
                   change=number(q.get("changePercent")), unit=q.get("unit") or "",
                   date=q.get("asOf"), status=q.get("dataStatus") or "missing",
                   source=q.get("source"), url=q.get("sourceUrl"))
-    if key.startswith("DGS"):
+    if key.startswith(("DGS", "CGB")):
         result.update(unit="%", change=number((q.get("returns") or {}).get("1D")),
                       changeUnit="BP")
         if q.get("previousClose") is not None and result["value"] is not None:
@@ -182,7 +183,7 @@ def rule_analysis(facts):
                 overview=observed(facts["stocks"])+" 当前资料不足以确认市场周期反转。",
                 stocks=observed(facts["stocks"]),
                 crypto=observed(facts["crypto"]),
-                fx="汇率和利率按来源的最近有效观测值展示；收益率变化使用基点。",
+                fx="汇率和利率展示最近有效观测值；美债和中国国债收益率变化使用基点。",
                 commodities=observed(facts["commodities"]),
                 prediction="预测合约报价反映市场预期，不代表已经实施的央行政策。",
                 events="本周事件以已取得的官方日历为准；缺失项不推断。",
@@ -190,7 +191,7 @@ def rule_analysis(facts):
                 regime={k:("已监测，未确认转向" if k=="全球流动性" else "待进一步分析") for k in DIMENSIONS})
 
 
-def run(data, previous, now, env=None, requester=request_analysis, root=Path("site/api/v1/daily-brief")):
+def run(data, previous, now, env=None, requester=request_analysis, root=Path("site/api/v1/daily-brief"), bond_loader=None):
     env=os.environ if env is None else env
     today=now.astimezone(BJ).date().isoformat()
     now=now.astimezone(BJ)
@@ -199,7 +200,13 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
     key=env.get("DAILY_BRIEF_API_KEY")
     enabled=env.get("DAILY_BRIEF_ENABLED")=="true"
     due=(now.hour,now.minute)>=(7,30)
-    if enabled and (due or not archive) and today not in archive:
+    old_today = archive.get(today, {})
+    add_bonds = old_today.get("analysisMode") == "rules" and not any(
+        r.get("id", "").startswith("CGB") for r in old_today.get("fx", []))
+    if enabled and bond_loader is not None and (due or not archive or add_bonds) and (
+            today not in archive or add_bonds or (due and key and attempt != today and old_today.get("model") != MODEL)):
+        data.setdefault("quotes", {}).update(bond_loader(now))
+    if enabled and ((due or not archive) and today not in archive or add_bonds):
         # A no-key install or first launch must never leave the new page blank.
         facts=make_facts(data,now,archive)
         archive[today]={**facts,"analysis":rule_analysis(facts),"model":None,"analysisMode":"rules"}

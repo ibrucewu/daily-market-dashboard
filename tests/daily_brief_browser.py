@@ -24,6 +24,12 @@ try:
             page.goto(url+"?preview=1")
             page.locator("#report").wait_for(state="visible")
             assert page.locator("#report section").count()==8
+            assert page.locator("#report a[href^='http'], #report .sources").count()==0
+            assert page.locator("#section-1 tbody tr").count()==14
+            assert page.locator("#section-3 tbody tr").count()==11
+            assert page.locator("#section-4 tbody tr").count()==5
+            assert page.locator("#section-2 table").count()==0
+            assert page.locator("#section-1 thead").inner_text().split()==["市场","指数","最新点位","涨跌幅"]
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.select_option("#theme",mode)
             page.screenshot(path=out/f"daily-brief-{w}-{mode}.png",full_page=True)
@@ -40,6 +46,12 @@ try:
             page.select_option("#archive","2026-12-21")
             page.locator("#report .meta").first.filter(has_text="2026-12-21").wait_for()
             assert page.locator("#report section").count()==8
+            assert page.locator("#report a[href^='http'], #report .sources").count()==0
+            assert page.locator("#section-1 tbody tr").count()==14
+            assert page.locator("#section-3 tbody tr").count()==11
+            assert page.locator("#section-4 tbody tr").count()==5
+            assert page.locator("#section-2 table").count()==0
+            assert page.locator("#section-1 thead").inner_text().split()==["市场","指数","最新点位","涨跌幅"]
             assert not errors,errors
             page.close()
         browser.close()

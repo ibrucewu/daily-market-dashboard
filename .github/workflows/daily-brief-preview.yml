@@ -7,6 +7,14 @@ on:
       - 'test_daily_brief.py'
       - 'tests/daily_brief_browser.py'
       - '.github/workflows/daily-brief-preview.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/daily-brief*'
+      - 'daily_brief.py'
+      - 'china_bonds.py'
+      - 'tests/daily_brief_browser.py'
+      - '.github/workflows/daily-brief-preview.yml'
   workflow_dispatch:
 permissions:
   contents: read
