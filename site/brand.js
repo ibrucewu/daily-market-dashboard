@@ -8,7 +8,6 @@
     const day = hour >= 6 && hour < 18;
     const stem = day ? 'bull-day' : 'bull-night';
     const icon = stem + '-180.png';
-    document.querySelector('.brand img').src = icon;
     document.querySelector('link[rel="icon"]').href = icon;
     document.querySelector('link[rel="apple-touch-icon"]').href = icon;
     document.querySelector('link[rel="manifest"]').href = stem + '.webmanifest';
