@@ -89,5 +89,12 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 - **启用需要人工确认**：在 Repository Settings → Secrets and variables → Actions 增加 secret `DAILY_BRIEF_API_KEY`（或已有 `OPENAI_API_KEY`，必须是 OpenAI API 项目密钥）。默认启用日报；没有密钥时生成明确标识的规则摘要，设置 variable `DAILY_BRIEF_ENABLED=false` 可关闭日报更新。PR 不调用该 API。现有 AI研判的配置和刷新机制不变。
 - 统一日报 JSON：`api/v1/daily-brief/latest.json`、`api/v1/daily-brief/index.json`、`api/v1/daily-brief/YYYY-MM-DD.json`。只保留最近365期，快照携带历史；若前次快照无法读取，不能保证恢复所有历史，建议下一阶段用持久化存储备份。失败保留最近有效日报并标注日期；当天失败不自动重复收费。
 - 目前现有接口不覆盖 DXY、铜、恒生科技、部分欧洲/台湾指数、五家央行会议/资产负债表和完整宏观日历：显示待核实，不能用模型补全。利率预测使用 Polymarket 合约报价，与 CME 不混用；历史图需至少两期同合约有效快照。样例转录了对话的原日报但未重新核实引用，链接至对应数据入口；正式数据链接来自采集快照。
-- 本地验收：`python3 -m unittest test_daily_brief -v`；`python3 -m http.server 8000 -d site`，访问 `http://localhost:8000/daily-brief.html?preview=1`。
+- 本地验收：`python3 -m unittest test_daily_brief -v`；简报浏览器预览：安装 Playwright 后运行 `CHROME=/usr/bin/chromium python3 tests/daily_brief_browser.py`，自动使用官网 URL 与本地模拟数据，生成 `screenshots/` 内桌面/H5 预览；本地 HTTP 仍可直接预览首页，简报域名锁会拒绝 localhost。线上排版样例仍可从官网直接打开 `?preview=1`。
 - ChatGPT 手动询问的日报只有在读取相同 URL 的 JSON 时才能与网页内容一致；本变更不会自动改变 ChatGPT 对话的行为。
+
+### 安全与维护（GitHub-only）
+
+- 简报的官方 origin 与路径集中定义在 `site/daily-brief.js` 开头；正式换域名时一起更新测试 URL、拦截链接及缓存版本号，不修改八模块渲染。禁止 iframe 与本地/其他域名运行原版页面。测试通过浏览器拦截官网 URL、使用本地 fixture，不开放生产环境的 localhost 或 URL 参数绕过。
+- 此机制只是前端复制阻碍，不是服务端鉴权；公开仓库、公开 Pages JSON、已下载数据仍可被读取或修改，未实施付费 Key 或加密存储。
+- Actions 固定到已核验的同版本 commit SHA，保留版本注释；更新依赖时核对官方 release 并跑 PR 测试。PR 不接收生产 AI 密钥，发布前检查已配置密钥未进入公开产物；不改变原有更新时段与限额。
+- 不启用代码混淆、禁用复制、强制分支审批或改变仓库可见性，保持正常开发、预览与部署。GitHub 管理员可在 Settings → Advanced Security 开启 Secret scanning、Push protection 和 Dependabot alerts；有凭据泄露应立即轮换。
