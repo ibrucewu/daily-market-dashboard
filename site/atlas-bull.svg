@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>
+    .horn{fill:#30134f}.tip{fill:#7950cd}
+    @media(prefers-color-scheme:dark){.horn{fill:#aa86fa}.tip{fill:#f3eaff}}
+  </style>
+  <g id="left">
+    <path class="horn" d="M3 3L0 23 10 36 30 40 33 27 15 23Z"/>
+    <path class="tip" d="M3 3L15 23 33 27 25 32 10 26Z"/>
+    <path fill="#512399" d="M0 42L23 39 29 53 12 54Z"/>
+    <path fill="#ab72ff" d="M0 42L23 39 22 47Z"/>
+  </g>
+  <use href="#left" transform="translate(100) scale(-1 1)"/>
+  <path fill="#7835dc" d="M34 19H66L82 35 77 60 70 79 58 92H42L30 79 23 60 18 35Z"/>
+  <path fill="#ae71ff" d="M34 19H66L57 45 55 73H45L43 45Z"/>
+  <g id="face">
+    <path fill="#5921ac" d="M18 35L43 45 24 61Z"/>
+    <path fill="#9c5af5" d="M23 60L28 51 41 53 45 73 30 79Z"/>
+    <path fill="#42197f" d="M23 60L38 72 30 79Z"/>
+    <path fill="#201331" d="M28 50L37 48 39 55Z"/>
+  </g>
+  <use href="#face" transform="translate(100) scale(-1 1)"/>
+  <path fill="#391560" d="M30 79L40 68H60L70 79 63 93 56 97H44L37 93Z"/>
+  <path fill="#e4caff" d="M30 79L40 68H60L70 79 62 89H38Z"/>
+  <path fill="#35164c" d="M35 78L42 76 45 83H39ZM65 78L58 76 55 83H61Z"/>
+</svg>
