@@ -2,3 +2,10 @@ __pycache__/
 site/snapshot.json
 site/api/
 screenshots/
+
+# Local-only credentials and development environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
