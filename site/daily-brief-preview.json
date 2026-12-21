@@ -13,7 +13,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "note": "连续第四日上涨趋势"
     },
     {
       "id": "SOX",
@@ -25,7 +26,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "note": "明显弱于美股大盘"
     },
     {
       "id": "DGS10",
@@ -37,7 +39,8 @@
       "status": "sample",
       "source": "FRED 数据入口",
       "url": "https://fred.stlouisfed.org/",
-      "changeUnit": "BP"
+      "changeUnit": "BP",
+      "note": "估值压力增加"
     },
     {
       "id": "DCOILBRENTEU",
@@ -48,7 +51,8 @@
       "date": "2026-12-21",
       "status": "sample",
       "source": "数据来源入口",
-      "url": "https://www.eia.gov/petroleum/"
+      "url": "https://www.eia.gov/petroleum/",
+      "note": "供应风险仍存"
     }
   ],
   "stocks": [
@@ -62,7 +66,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "displayValue": "盘中"
     },
     {
       "id": "NASDAQ",
@@ -74,7 +79,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "displayValue": "盘中"
     },
     {
       "id": "DOW",
@@ -86,7 +92,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "displayValue": "盘中"
     },
     {
       "id": "SOX",
@@ -98,7 +105,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "US"
+      "market": "US",
+      "displayValue": "盘中"
     },
     {
       "id": "SHANGHAI",
@@ -122,7 +130,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "CN"
+      "market": "CN",
+      "displayValue": "午盘"
     },
     {
       "id": "CHINEXT",
@@ -134,7 +143,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "CN"
+      "market": "CN",
+      "displayValue": "午盘"
     },
     {
       "id": "STAR50",
@@ -146,7 +156,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "CN"
+      "market": "CN",
+      "displayValue": "午盘"
     },
     {
       "id": "HSI",
@@ -170,7 +181,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "HK"
+      "market": "HK",
+      "displayValue": "午盘"
     },
     {
       "id": "NIKKEI",
@@ -206,7 +218,8 @@
       "status": "sample",
       "source": "行情来源入口（非原文）",
       "url": "https://finance.yahoo.com/",
-      "market": "TW"
+      "market": "TW",
+      "displayValue": "—"
     },
     {
       "id": "DAX",
@@ -464,12 +477,15 @@
     {
       "title": "美股提前收盘",
       "date": "2026-12-25T02:00:00+08:00",
-      "url": "https://www.nyse.com/markets/hours-calendars"
+      "url": "https://www.nyse.com/markets/hours-calendars",
+      "displayDate": "2026-12-24",
+      "timeLabel": "北京时间25日凌晨02:00"
     },
     {
       "title": "圣诞节 · 美股休市",
       "date": "2026-12-25",
-      "url": "https://www.nyse.com/markets/hours-calendars"
+      "url": "https://www.nyse.com/markets/hours-calendars",
+      "timeLabel": "美股休市"
     }
   ],
   "analysis": {
