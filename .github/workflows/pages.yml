@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/daily-brief*"
+      - "tools/daily-brief-build/**"
       - "daily_brief.py"
       - "config/daily-brief-approved.json"
       - ".github/workflows/pages.yml"
@@ -24,7 +25,30 @@ concurrency:
   group: market-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  prepare-brief:
+    # Isolate build tooling from production AI secret steps.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install locked build dependencies
+        run: npm ci --prefix tools/daily-brief-build --ignore-scripts --no-audit --no-fund
+      - name: Generate deployment-only Daily Brief script
+        run: node tools/daily-brief-build/obfuscate-brief.mjs site/daily-brief.js "$RUNNER_TEMP/brief-js/daily-brief.js"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: brief-js
+          path: ${{ runner.temp }}/brief-js/daily-brief.js
+          if-no-files-found: error
+          retention-days: 1
   build:
+    needs: prepare-brief
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -76,6 +100,27 @@ jobs:
           name: preview-snapshot
           path: site/snapshot.json
           retention-days: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: brief-js
+          path: ${{ runner.temp }}/brief-js
+      - name: Use the transformed script in public assets
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re
+          from pathlib import Path
+          script = (Path(os.environ['RUNNER_TEMP']) / 'brief-js' / 'daily-brief.js').read_bytes()
+          assert script, 'Missing transformed script'
+          source = Path('site/daily-brief.js')
+          assert source.read_bytes() != script, 'Untransformed script cannot be published'
+          source.write_bytes(script)
+          page = Path('site/daily-brief.html')
+          version = hashlib.sha256(script).hexdigest()[:12]
+          html, count = re.subn(r'src="daily-brief\.js(?:\?v=[^"]*)?"',
+                                'src="daily-brief.js?v=' + version + '"', page.read_text())
+          assert count == 1, 'Daily Brief script reference not found or ambiguous'
+          page.write_text(html)
+          PY
       - name: Check responsive layouts on the built snapshot
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: |
