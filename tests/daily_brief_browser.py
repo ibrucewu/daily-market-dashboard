@@ -1,6 +1,8 @@
 """Responsive and history navigation checks, no external API calls."""
 import json
 import os
+import mimetypes
+from urllib.parse import urlsplit
 from pathlib import Path
 from threading import Thread
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,12 +15,43 @@ fixture=json.loads(Path("site/daily-brief-preview.json").read_text())
 fixture["preview"]=False
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory="site"))
 Thread(target=server.serve_forever,daemon=True).start()
-url="http://127.0.0.1:"+str(server.server_port)+"/daily-brief.html"
+local_url="http://127.0.0.1:"+str(server.server_port)+"/daily-brief.html"
+url="https://ibrucewu.github.io/daily-market-dashboard/daily-brief.html"
+def official_fixture(route):
+    prefix="/daily-market-dashboard/"
+    path=urlsplit(route.request.url).path
+    if not path.startswith(prefix):
+        return route.fulfill(status=404)
+    f=Path("site") / path[len(prefix):]
+    if not f.is_file():
+        return route.fulfill(status=404)
+    route.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream")
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--no-sandbox"])
+        # Use the exact production URL with locally served fixtures, keeping
+        # the production whitelist strict (no localhost or query bypass).
+        context=browser.new_context()
+        context.route("https://ibrucewu.github.io/**",official_fixture)
+        blocked=context.new_page()
+        requests=[]
+        blocked.on("request",lambda request:requests.append(request.url))
+        for denied_url in [local_url,local_url+"?preview=1",Path("site/daily-brief.html").resolve().as_uri()]:
+            requests.clear()
+            blocked.goto(denied_url)
+            blocked.locator("#status").filter(has_text="未经授权的访问").wait_for()
+            assert blocked.locator("#report").is_hidden()
+            assert blocked.locator(".toolbar").is_hidden()
+            assert not any("daily-brief-preview.json" in u or "/api/v1/daily-brief/" in u for u in requests)
+        blocked.goto(local_url)
+        blocked.set_content('<iframe src="'+url+'?preview=1"></iframe>')
+        frame=blocked.frame_locator("iframe")
+        frame.locator("#status").filter(has_text="未经授权的访问").wait_for()
+        assert frame.locator("#report").is_hidden()
+        context.close()
         for w,h,mode in [(1440,1000,"light"),(390,844,"dark"),(320,700,"light")]:
             page=browser.new_page(viewport={"width":w,"height":h},color_scheme=mode)
+            page.route("https://ibrucewu.github.io/**",official_fixture)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(url+"?preview=1")
