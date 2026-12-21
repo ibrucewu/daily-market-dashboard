@@ -947,7 +947,6 @@ function other(p){
     p.coverage.textContent=bond?'10 年期中国国债收益率 · 东方财富':'货币供应量同比 · 月度'
     if(points.length){
       plot(p.plot,[{name:label,points}],'%')
-      table(p,['观测期',label],points.slice().reverse().map(([date,value])=>[date,date,number(value,2)+'%']))
     }else body.textContent='所选区间暂无已核实数据'
   }
   if(id==='news'){
