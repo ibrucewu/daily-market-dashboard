@@ -1212,8 +1212,7 @@ function render(data){
       ? '<h4>近期关注焦点</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
     const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
-    const who = (b.providerName || b.provider || 'AI') + (b.model ? ' (' + b.model + ')' : '')
-    $('#briefing-meta').textContent = `由 ${who} 生成 · 更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
+    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
   }
   $('#readBrief').hidden=!bValid
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
