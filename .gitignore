@@ -9,3 +9,6 @@ screenshots/
 !.env.example
 *.pem
 *.key
+
+# Build-only JS dependencies
+node_modules/
