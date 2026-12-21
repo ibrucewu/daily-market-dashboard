@@ -37,7 +37,7 @@ COMMODITIES = [("XAUUSD", "黄金现货"), ("XAGUSD", "白银现货"),
                ("COPPER", "铜")]
 FIELDS = ("theme", "sentiment", "overview", "stocks", "crypto", "fx", "commodities",
           "prediction", "events", "conclusion")
-DIMENSIONS = ("全球流动性", "美股", "A股", "半导体", "美元", "黄金", "BTC", "市场底部")
+DIMENSIONS = ("全球流动性", "美股", "A股", "半导体", "美元", "美债收益率", "中国国债", "黄金", "BTC", "市场底部")
 ANALYSIS_SCHEMA = {"type": "object", "properties": {
     **{key: {"type": "string"} for key in FIELDS},
     "regime": {"type": "object", "properties": {key: {"type": "string"} for key in DIMENSIONS},
@@ -66,6 +66,8 @@ def row(quotes, key, label, market=None):
         result["unit"] = "美元/桶"
     if market:
         result["market"] = market
+    if key in ("BTC","ETH"):
+        result.update(low=number(q.get("low")),high=number(q.get("high")))
     return result
 
 
@@ -131,11 +133,45 @@ def make_facts(data, now, archive):
                                    url="https://www.bls.gov/schedule/"))
         except (KeyError, TypeError, ValueError):
             continue
+    # Compare only observations on the same date. Never combine mixed-date
+    # yields into a fabricated curve, or use a synthetic intraday range.
+    def curve(prefix):
+        ids = [prefix+str(n) for n in (2,5,10,30)]
+        if prefix == "DGS":
+            histories = {}
+            for k in ids:
+                raw = (data.get("rows") or {}).get(k) or {}
+                h = {d:v for d,v in raw.get("history",[]) if number(v) is not None}
+                if raw.get("date") and number(raw.get("value")) is not None:
+                    h[raw["date"]] = raw["value"]
+                histories[k]=h
+            common=set.intersection(*(set(h) for h in histories.values()))
+            if common:
+                day=max(common)
+                return dict(date=day,rows=[dict(id=k,value=histories[k][day],date=day) for k in ids])
+        else:
+            rows=[r for r in fx if r["id"] in ids and r["value"] is not None]
+            if len(rows)==4 and len({r["date"] for r in rows})==1 and rows[0]["date"]:
+                return dict(date=rows[0]["date"],rows=rows)
+        return None
+    lower,upper=(q.get(k) or {} for k in ("DFEDTARL","DFEDTARU"))
+    policy=None
+    if lower.get("asOf") and lower["asOf"]==upper.get("asOf") and all(number(x.get("price")) is not None for x in (lower,upper)):
+        policy=dict(lower=lower["price"],upper=upper["price"],date=lower["asOf"],url=lower.get("sourceUrl"))
+    # Calendar events from the reviewed brief remain valid only in their own week.
+    reviewed_path=Path(__file__).with_name("config")/"daily-brief-approved.json"
+    if reviewed_path.exists():
+        approved=json.loads(reviewed_path.read_text())
+        for e in approved.get("events",[]):
+            if now.date().isoformat() <= e["date"][:10] <= end.isoformat() and not any(x["title"]==e["title"] for x in events):
+                events.append(e)
+    events.sort(key=lambda e:e["date"])
     lookup = {r["id"]:r for r in stocks+crypto+fx+commodities}
     return dict(version="4.0", date=now.date().isoformat(), generatedAt=now.isoformat(),
                 snapshotAt=data.get("updated"), core=[lookup[k] for k in ("SP500","SOX","DGS10","DCOILBRENTEU")],
                 stocks=stocks, crypto=crypto, fx=fx, commodities=commodities, goldDrawdown=drawdown,
                 predictions=predictions, predictionTrend=trend, alerts=alerts, events=events,
+                yieldCurves=dict(us=curve("DGS"),cn=curve("CGB")),policyRate=policy,fedWatch=[],
                 limitations="行情为各数据源最近有效观测值，并非同一时刻；上期数据及缺失项均标注。黄金回撤按现有年度日度序列计算；财经日历当前仅覆盖 BLS，非完整宏观日程。")
 
 
@@ -177,7 +213,7 @@ def rule_analysis(facts):
         up = sum(r["change"] > 0 for r in valid)
         down = sum(r["change"] < 0 for r in valid)
         return f"已解析的有效观测中，{up}项上涨、{down}项下跌、{len(valid)-up-down}项持平。各市场交易时间不同。"
-    historical = sum(bool(a.get("historical")) for a in facts["alerts"])
+    historical = sum(a.get("state")=="triggered" for a in facts["alerts"])
     return dict(theme="市场主题：全球市场数据快照与宏观信号观察。",
                 sentiment="规则摘要 · 未调用AI",
                 overview=observed(facts["stocks"])+" 当前资料不足以确认市场周期反转。",
@@ -187,11 +223,11 @@ def rule_analysis(facts):
                 commodities=observed(facts["commodities"]),
                 prediction="预测合约报价反映市场预期，不代表已经实施的央行政策。",
                 events="本周事件以已取得的官方日历为准；缺失项不推断。",
-                conclusion=f"三项宏观条件中历史触发{historical}项；尚不能据此确认全球流动性全面转向或市场底部。",
+                conclusion=f"三项宏观条件中当前确认{historical}项；尚不能据此确认全球流动性全面转向或市场底部。",
                 regime={k:("已监测，未确认转向" if k=="全球流动性" else "待进一步分析") for k in DIMENSIONS})
 
 
-def run(data, previous, now, env=None, requester=request_analysis, root=Path("site/api/v1/daily-brief"), bond_loader=None):
+def run(data, previous, now, env=None, requester=request_analysis, root=Path("site/api/v1/daily-brief"), bond_loader=None, approved_report=None):
     env=os.environ if env is None else env
     today=now.astimezone(BJ).date().isoformat()
     now=now.astimezone(BJ)
@@ -200,6 +236,10 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
     key=env.get("DAILY_BRIEF_API_KEY")
     enabled=env.get("DAILY_BRIEF_ENABLED")=="true"
     due=(now.hour,now.minute)>=(7,30)
+    if enabled and approved_report and approved_report["date"] <= today:
+        day=approved_report["date"]
+        if archive.get(day,{}).get("analysisMode") not in ("ai","reviewed"):
+            archive[day]=approved_report
     old_today = archive.get(today, {})
     add_bonds = old_today.get("analysisMode") == "rules" and not any(
         r.get("id", "").startswith("CGB") for r in old_today.get("fx", []))

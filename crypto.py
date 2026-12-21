@@ -109,7 +109,7 @@ def validate_row(key, row, now):
     if not isinstance(row, dict) or key not in META:
         raise ValueError
     required = {'source', 'date', 'value', 'changes', 'fetched', 'status'}
-    optional = {'history', 'baseDates', 'previousClose', 'sourceName'}
+    optional = {'history', 'baseDates', 'previousClose', 'sourceName', 'high', 'low'}
     if set(row) - optional != required:
         raise ValueError
     fetched = datetime.fromisoformat(row['fetched'])
@@ -125,7 +125,24 @@ def validate_row(key, row, now):
             and all(x is None or (type(x) in (int, float) and math.isfinite(x))
                     for x in row['changes'])):
         raise ValueError
+    if "high" in row or "low" in row:
+        if not (valid_price(row.get("high")) and valid_price(row.get("low")) and row["low"]<=row["value"]<=row["high"]):
+            raise ValueError("Invalid daily range")
     return row
+
+
+def day_range(provider, raw, day, close):
+    for r in json.loads(raw):
+        try:
+            stamp=datetime.fromtimestamp(int(r[0])/(1000 if provider=="binance" else 1),timezone.utc).date()
+            if stamp.isoformat()!=day:
+                continue
+            hi,lo=(float(r[2]),float(r[3])) if provider=="binance" else (float(r[3]),float(r[4]))
+            if valid_price(hi) and valid_price(lo) and lo<=close<=hi:
+                return dict(high=hi,low=lo)
+        except (TypeError,ValueError,IndexError,OverflowError):
+            continue
+    return {}
 
 
 def parse_global(raw, now):
@@ -206,6 +223,7 @@ def load_crypto(download, now, previous):
                 raw = download(url)
                 points = parse_klines(provider, raw, utc_today)
                 fresh = build_row(points, now, utc_today, url, source_name)
+                fresh.update(day_range(provider,raw,fresh['date'],fresh['value']))
                 validate_row(key, fresh, now)
                 if old and fresh['date'] < old['date']:
                     raise ValueError('Date regression')
@@ -235,3 +253,4 @@ def load_crypto(download, now, previous):
         global_metrics = global_future.result()
 
     return dict(rows=rows, **{'global': global_metrics})
+

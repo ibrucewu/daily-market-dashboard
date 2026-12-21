@@ -70,6 +70,26 @@ class DailyBriefTest(unittest.TestCase):
             run(upgraded,prev,NOW,ENV,lambda *_: ANALYSIS,root)
             self.assertEqual(json.loads((root/"latest.json").read_text())["model"],"gpt-6-luna")
 
+    def test_reviewed_seed(self):
+        reviewed=json.loads(Path("config/daily-brief-approved.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def fail(*_):self.fail("early release should not call AI")
+            data={}
+            run(data,{},NOW.replace(hour=2),ENV,fail,root,approved_report=reviewed)
+            actual=json.loads((root/"latest.json").read_text())
+            self.assertEqual(actual,reviewed)
+            self.assertEqual(actual["analysisMode"],"reviewed")
+            self.assertEqual(actual["crypto"][0]["low"],44684)
+            self.assertEqual(len(actual["analysis"]["regime"]),10)
+
+    def test_same_day_yields_only(self):
+        data={"rows":{f"DGS{n}":{"history":[["2026-12-18",v],["2026-12-21",v+0.1]] if n!=30 else [["2026-12-18",v]]} for n,v in [(2,4.81),(5,4.82),(10,4.98),(30,5.37)]}}
+        facts=make_facts(data,NOW,{})
+        self.assertEqual(facts["yieldCurves"]["us"]["date"],"2026-12-18")
+        self.assertIsNone(facts["yieldCurves"]["cn"])
+        self.assertEqual(facts["fedWatch"],[])
+
     def test_validate_and_preview(self):
         self.assertEqual(validate_analysis(ANALYSIS),ANALYSIS)
         with self.assertRaises(ValueError):validate_analysis({})

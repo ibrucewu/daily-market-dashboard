@@ -64,7 +64,7 @@ def crypto_quote(key, row):
     prior = row.get('previousClose')
     diff = row['value'] - prior if prior is not None else None
     return dict(id=key, symbol=symbol, name=name, assetType='crypto', exchange=row.get('sourceName') or 'Binance Public',
-                currency='USDT', unit='USDT', price=row['value'],
+                currency='USDT', unit='USDT', price=row['value'], high=row.get('high'), low=row.get('low'),
                 previousClose=prior, change=diff, changePercent=100 * diff / prior if prior and prior > 0 else None,
                 returns=dict(zip(PERIODS, row['changes'])), baseDates=row.get('baseDates'),
                 source=row.get('sourceName') or 'Binance Public', sourceUrl=page_url, asOf=row['date'],
@@ -196,3 +196,4 @@ def publish(data, previous):
     write('overview',[quotes[k] for k in ('DGS10','DEXCHUS','DCOILWTICO') if k in quotes])
     write('markets',{t:[q for q in quotes.values() if q['assetType']==t] for t in ('fx','rates','oil','commodities','asia','us','crypto')})
     write('liquidity',{k:q for k,q in quotes.items() if q['assetType']=='rates'})
+

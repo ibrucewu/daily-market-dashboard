@@ -50,6 +50,7 @@ class CryptoTests(unittest.TestCase):
         rows = result['rows']
         self.assertEqual(set(rows), {item[0] for item in INSTRUMENTS})
         self.assertEqual(rows['BTC']['value'], 121.0)
+        self.assertEqual((rows['BTC']['high'],rows['BTC']['low']),(122,109))
         self.assertEqual(rows['BTC']['changes'][0], 10.0)
         self.assertEqual(rows['BTC']['changes'][-1], 21.0)
         self.assertEqual(rows['BTC']['sourceName'], 'Binance Public')
@@ -80,3 +81,4 @@ class CryptoTests(unittest.TestCase):
         self.assertEqual(q['assetType'], 'crypto')
         self.assertEqual(q['currency'], 'USDT')
         self.assertEqual(q['returns']['1D'], 10.0)
+
