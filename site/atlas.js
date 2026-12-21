@@ -179,7 +179,8 @@ function loadWorldDots(){
   globeState.landReady=true
   const img=new Image()
   img.onload=()=>{
-    const W=360,H=180
+    // Natural Earth 1:50m land mask, equirectangular, 10 pixels per degree.
+    const W=img.naturalWidth,H=img.naturalHeight
     const off=document.createElement('canvas')
     off.width=W;off.height=H
     const octx=off.getContext('2d',{willReadFrequently:true})
@@ -187,24 +188,24 @@ function loadWorldDots(){
     const pixels=octx.getImageData(0,0,W,H).data
     const dots=[]
     // Cobe-inspired Fibonacci golden-spiral spherical distribution for ultra-uniform 3D dots
-    const SAMPLES=6800
+    const SAMPLES=8400
     const golden=Math.PI*(3-Math.sqrt(5))
     for(let i=0;i<SAMPLES;i++){
       const sinLat=1-2*(i+0.5)/SAMPLES
       const lat=Math.asin(sinLat)/DEG
       if(lat<-58||lat>78)continue
-      const py=Math.round(((78-lat)/136)*(H-1))
+      const py=Math.round((90-lat)*H/180)
       if(py<0||py>=H)continue
       const lonRad=(((i*golden+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI
-      const px=Math.round(((lonRad/DEG+180)/360)*(W-1))
-      if(pixels[(py*W+px)*4+3]>35){
+      const px=Math.round((lonRad/DEG+180)*W/360)%W
+      if(pixels[(py*W+px)*4]>127){
         dots.push([Math.sqrt(Math.max(0,1-sinLat*sinLat)),sinLat,lonRad])
       }
     }
     globeState.landDots=dots
     drawGlobe()
   }
-  img.src='world.svg'
+  img.src='globe-land.png'
 }
 function project3D(cosLat,sinLat,lonRad,rotLon,cosT,sinT,cx,cy,R){
   const dLon=lonRad-rotLon
@@ -389,7 +390,16 @@ function drawGlobe(){
     }
   }
   ctx.save()
+  const pulse=(performance.now()%1600)/1600
   for(const {ax,ay,vis,open} of lights.values()){
+    if(open&&!reduceMotion.matches){
+      ctx.strokeStyle=style.getPropertyValue('--up')
+      ctx.globalAlpha=vis*.8*(1-pulse)
+      ctx.lineWidth=1.6
+      ctx.beginPath()
+      ctx.arc(ax,ay,4+11*pulse,0,2*Math.PI)
+      ctx.stroke()
+    }
     ctx.globalAlpha=vis
     ctx.fillStyle=style.getPropertyValue(open?'--up':'--down')
     ctx.strokeStyle=style.getPropertyValue('--paper')
@@ -423,7 +433,7 @@ function tickGlobe(ts){
     return
   }
   globeState.velLon=0
-  if(globeState.paused)return
+  if(globeState.paused)return drawGlobe()
   syncGlobe(globeState.phase+dt/48000)
 }
 {
