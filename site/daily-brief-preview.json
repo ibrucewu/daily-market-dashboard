@@ -1,0 +1,498 @@
+{
+  "version": "4.0",
+  "date": "2026-12-22",
+  "preview": true,
+  "core": [
+    {
+      "id": "SP500",
+      "name": "标普500",
+      "value": null,
+      "change": 0.7,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "SOX",
+      "name": "费城半导体",
+      "value": null,
+      "change": -2.4,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "DGS10",
+      "name": "美国10年期国债",
+      "value": 5.02,
+      "change": null,
+      "unit": "%",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/",
+      "changeUnit": "BP"
+    },
+    {
+      "id": "DCOILBRENTEU",
+      "name": "Brent 原油",
+      "value": 90.2,
+      "change": null,
+      "unit": "美元/桶",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://www.eia.gov/petroleum/"
+    }
+  ],
+  "stocks": [
+    {
+      "id": "SP500",
+      "name": "标普500",
+      "value": null,
+      "change": 0.7,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "NASDAQ",
+      "name": "纳斯达克",
+      "value": null,
+      "change": 0.5,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "DOW",
+      "name": "道琼斯",
+      "value": null,
+      "change": 0.6,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "SOX",
+      "name": "费城半导体",
+      "value": null,
+      "change": -2.4,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "US"
+    },
+    {
+      "id": "SHANGHAI",
+      "name": "上证指数",
+      "value": 3624.26,
+      "change": 0.12,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "CN"
+    },
+    {
+      "id": "CSI300",
+      "name": "沪深300",
+      "value": null,
+      "change": 0.2,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "CN"
+    },
+    {
+      "id": "CHINEXT",
+      "name": "创业板指",
+      "value": null,
+      "change": 1.7,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "CN"
+    },
+    {
+      "id": "STAR50",
+      "name": "科创50",
+      "value": null,
+      "change": 0.2,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "CN"
+    },
+    {
+      "id": "HSI",
+      "name": "恒生指数",
+      "value": 22214.8,
+      "change": 0.95,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "HK"
+    },
+    {
+      "id": "HSTECH",
+      "name": "恒生科技",
+      "value": null,
+      "change": 2.9,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "HK"
+    },
+    {
+      "id": "NIKKEI",
+      "name": "日经225",
+      "value": 61438.76,
+      "change": 1.58,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "JP"
+    },
+    {
+      "id": "KOSPI",
+      "name": "KOSPI",
+      "value": 5290.34,
+      "change": 2.72,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "KR"
+    },
+    {
+      "id": "TAIEX",
+      "name": "台湾加权",
+      "value": null,
+      "change": 2.8,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "TW"
+    },
+    {
+      "id": "DAX",
+      "name": "德国DAX",
+      "value": 25676.4,
+      "change": 0.83,
+      "unit": "点",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情来源入口（非原文）",
+      "url": "https://finance.yahoo.com/",
+      "market": "DE"
+    }
+  ],
+  "crypto": [
+    {
+      "id": "BTC",
+      "name": "Bitcoin · BTC/USD",
+      "value": 45867,
+      "change": null,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "行情入口",
+      "url": "https://www.binance.com/en/trade/BTC_USDT"
+    },
+    {
+      "id": "ETH",
+      "name": "Ethereum · ETH",
+      "value": null,
+      "change": null,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": null,
+      "url": null
+    },
+    {
+      "id": "TOTAL",
+      "name": "加密市场总市值",
+      "value": null,
+      "change": null,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": null,
+      "url": null
+    }
+  ],
+  "fx": [
+    {
+      "id": "DXY",
+      "name": "美元指数 DXY",
+      "value": 106.18,
+      "change": -0.11,
+      "unit": "",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/"
+    },
+    {
+      "id": "DEXJPUS",
+      "name": "USD/JPY",
+      "value": 161.54,
+      "change": -0.15,
+      "unit": "",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/"
+    },
+    {
+      "id": "DEXUSEU",
+      "name": "EUR/USD",
+      "value": 1.0701,
+      "change": 0.34,
+      "unit": "",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/"
+    },
+    {
+      "id": "DGS2",
+      "name": "美国2年期国债",
+      "value": 4.826,
+      "change": null,
+      "unit": "%",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/",
+      "changeUnit": "BP"
+    },
+    {
+      "id": "DGS5",
+      "name": "美国5年期国债",
+      "value": null,
+      "change": null,
+      "unit": "%",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/",
+      "changeUnit": "BP"
+    },
+    {
+      "id": "DGS10",
+      "name": "美国10年期国债",
+      "value": 5.02,
+      "change": null,
+      "unit": "%",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/",
+      "changeUnit": "BP"
+    },
+    {
+      "id": "DGS30",
+      "name": "美国30年期国债",
+      "value": 5.369,
+      "change": null,
+      "unit": "%",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "FRED 数据入口",
+      "url": "https://fred.stlouisfed.org/",
+      "changeUnit": "BP"
+    }
+  ],
+  "commodities": [
+    {
+      "id": "XAUUSD",
+      "name": "黄金",
+      "value": 3625.57,
+      "change": -0.9,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://finance.yahoo.com/"
+    },
+    {
+      "id": "XAGUSD",
+      "name": "白银",
+      "value": null,
+      "change": -1.8,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://finance.yahoo.com/"
+    },
+    {
+      "id": "DCOILBRENTEU",
+      "name": "Brent 原油",
+      "value": 90.2,
+      "change": null,
+      "unit": "美元/桶",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://www.eia.gov/petroleum/"
+    },
+    {
+      "id": "DCOILWTICO",
+      "name": "WTI 原油",
+      "value": 81.25,
+      "change": null,
+      "unit": "美元/桶",
+      "date": "2026-12-18",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://www.eia.gov/petroleum/"
+    },
+    {
+      "id": "COPPER",
+      "name": "铜",
+      "value": null,
+      "change": null,
+      "unit": "USD",
+      "date": "2026-12-21",
+      "status": "sample",
+      "source": "数据来源入口",
+      "url": "https://finance.yahoo.com/"
+    }
+  ],
+  "goldDrawdown": {
+    "high": 5595,
+    "value": 3625.57,
+    "percent": -35.19982126899017,
+    "first": "2026年内（样例）",
+    "last": "2026-12-21"
+  },
+  "predictions": [
+    {
+      "title": "加息 25 BP（CME 样例）",
+      "probability": 83.8,
+      "date": "2026-12-21",
+      "url": "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"
+    },
+    {
+      "title": "维持利率不变（CME 样例）",
+      "probability": 16.2,
+      "date": "2026-12-21",
+      "url": "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"
+    }
+  ],
+  "predictionTrend": [
+    [
+      "2026-12-09",
+      74.1
+    ],
+    [
+      "2026-12-16",
+      80.4
+    ],
+    [
+      "2026-12-21",
+      83.8
+    ]
+  ],
+  "alerts": [
+    {
+      "name": "国际油价持续回落",
+      "state": "monitoring",
+      "historical": true,
+      "note": "此前满足阈值，近期出现反弹。",
+      "url": "https://www.eia.gov/petroleum/"
+    },
+    {
+      "name": "美联储快速降息",
+      "state": "unverified",
+      "historical": false,
+      "note": "市场反而预期进一步加息。",
+      "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+    },
+    {
+      "name": "全球央行同步宽松",
+      "state": "unverified",
+      "historical": false,
+      "note": "尚无充分证据确认三家央行同步宽松。",
+      "url": "https://www.bis.org/cbanks.htm"
+    }
+  ],
+  "events": [
+    {
+      "title": "美国11月PCE通胀数据",
+      "date": "2026-12-23T21:30:00+08:00",
+      "note": "核心PCE预期：同比3.4%，环比0.2%。",
+      "url": "https://www.bea.gov/news/schedule"
+    },
+    {
+      "title": "美股提前收盘",
+      "date": "2026-12-25T02:00:00+08:00",
+      "url": "https://www.nyse.com/markets/hours-calendars"
+    },
+    {
+      "title": "圣诞节 · 美股休市",
+      "date": "2026-12-25",
+      "url": "https://www.nyse.com/markets/hours-calendars"
+    }
+  ],
+  "analysis": {
+    "theme": "市场主题：美股延续反弹，半导体出现分化，美债收益率突破5%，全球流动性尚未确认转向。",
+    "sentiment": "局部 Risk-on，宏观环境仍偏紧。",
+    "overview": "本轮反弹并非所有风险资产同步上涨，尤其需要关注半导体板块与美股大盘之间的走势背离。",
+    "stocks": "美国半导体板块受到先进芯片出口限制相关立法的影响，而日韩及台湾市场表现较强。这种区域分化不代表全球半导体行业已经全面复苏。",
+    "crypto": "BTC目前没有表现出与美股大盘一致的反弹强度。高美债收益率和紧缩预期仍可能限制加密资产的估值修复。ETH及加密市场总市值的最新报价本次未独立核实。",
+    "fx": "美元指数虽然短期回落，但此前已经连续八周上涨。当前还不能认定美元进入趋势性下跌周期。",
+    "commodities": "黄金目前同时受到高利率与避险需求影响，但近期利率因素占据上风。",
+    "prediction": "样例沿用原回答中的 CME FedWatch 数据，非 Polymarket 实时报价；正式日报仅使用现有 Polymarket 接口。",
+    "events": "本周最重要的是美国PCE数据。",
+    "conclusion": "股市反弹，但宏观紧缩压力并未解除。现有证据不足以确认市场已经筑底，也不足以确认下跌仍处于上半场。",
+    "regime": {
+      "全球流动性": "偏紧",
+      "美股": "阶段性反弹",
+      "A股": "结构性行情",
+      "半导体": "区域分化",
+      "美元": "高位震荡",
+      "黄金": "短期承压",
+      "BTC": "弱势震荡",
+      "市场底部": "尚未确认"
+    }
+  },
+  "limitations": "仅用于排版验收。原回答的引用标记无法直接转换成原网页链接，样例仅展示来源入口；正式日报使用快照中的真实来源链接。"
+}

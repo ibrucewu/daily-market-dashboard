@@ -79,3 +79,15 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 在仓库根目录运行 `python3 build.py` 和 `python3 -m http.server 8000 -d site`。打开 `http://localhost:8000/#stocks/DOW` 可核验道指价格模式，附加 `?range=7D` 或 `?start=YYYY-MM-DD&end=YYYY-MM-DD` 选择区间。多选以共同有效日期的首尾观测计算收益。最新报价和固定周期沿用快照。点击价格查看来源与九周期。缺少历史点时只列明细。编辑布局中的管理模块支持隐藏和恢复，深链可临时显示。已有全站研判独立于所选区间，后者仍需配置上文的服务端接口。
 
 加密恐贪指数使用 [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) 的日度比特币情绪数据，按 UTC 日期对齐。右轴标签表示所选区间末值，脉冲不表示逐笔行情。
+
+
+## V4.1 今日行情（Daily Brief）
+
+独立阅读页面 `site/daily-brief.html`，入口在 ATLAS 导航和总览。按 V4.0 日报固定八节渲染（市场、加密、外汇美债、大宗商品、利率预测、流动性预警、宏观事件、研判），主题跟随现有 `atlas-theme`。查看设计样例：`daily-brief.html?preview=1`，样例非实时数据。
+
+- 日报生成由 `daily_brief.py` 运行在原有行情构建之后。仅在北京时间 07:30 后、当天还未尝试、生产主分支显式启用时请求一次 OpenAI Responses API。`gpt-6-luna` 仅生成结构化研判文字，行情数值、预警和图表由已有数据计算，不交给 AI。低推理、最多3500输出 token，不使用付费搜索。模型权限仍须由自己的 API 项目验证。
+- **启用需要人工确认**：在 Repository Settings → Secrets and variables → Actions 增加 secret `DAILY_BRIEF_API_KEY`（OpenAI API 项目密钥）及 variable `DAILY_BRIEF_ENABLED=true`。默认关闭；PR 不调用该 API。现有 AI研判的配置和刷新机制不变。
+- 统一日报 JSON：`api/v1/daily-brief/latest.json`、`api/v1/daily-brief/index.json`、`api/v1/daily-brief/YYYY-MM-DD.json`。只保留最近365期，快照携带历史；若前次快照无法读取，不能保证恢复所有历史，建议下一阶段用持久化存储备份。失败保留最近有效日报并标注日期；当天失败不自动重复收费。
+- 目前现有接口不覆盖 DXY、铜、恒生科技、部分欧洲/台湾指数、五家央行会议/资产负债表和完整宏观日历：显示待核实，不能用模型补全。利率预测使用 Polymarket 合约报价，与 CME 不混用；历史图需至少两期同合约有效快照。样例转录了对话的原日报但未重新核实引用，链接至对应数据入口；正式数据链接来自采集快照。
+- 本地验收：`python3 -m unittest test_daily_brief -v`；`python3 -m http.server 8000 -d site`，访问 `http://localhost:8000/daily-brief.html?preview=1`。
+- ChatGPT 手动询问的日报只有在读取相同 URL 的 JSON 时才能与网页内容一致；本变更不会自动改变 ChatGPT 对话的行为。
