@@ -799,3 +799,16 @@ nav.site-nav a{white-space:nowrap;flex:none}
  #news .tools .topics{display:flex;flex-flow:row nowrap}
  #news .tools label{order:8;width:100%;margin-top:8px}
 }
+
+@media(min-width:971px){
+ .top{gap:clamp(24px,2.5vw,44px)}
+ .top .brand,.top .actions{flex:none}
+ .top #edit{white-space:nowrap}
+ .top nav.site-nav{flex:1;gap:18px;justify-content:space-between;height:100%}
+ .top nav.site-nav a{display:flex;align-items:center;height:100%}
+ .top nav.site-nav a.active:after{display:none}
+}
+@media(min-width:971px) and (max-width:1399px){
+ .top{gap:24px}
+ .top nav.site-nav{font-size:14px;gap:14px}
+}
