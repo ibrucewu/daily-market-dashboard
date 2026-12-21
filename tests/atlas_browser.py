@@ -23,8 +23,11 @@ def check_mobile(page, width, height, errors):
     assert brief.bounding_box()["x"]+brief.bounding_box()["width"]<=width
     brief.click()
     page.wait_for_url("**/daily-brief.html#daily-brief")
-    assert page.locator("h1").count()==0 or page.locator("h1").is_visible()
-    page.locator(".back").click()
+    # Localhost intentionally cannot load the protected production brief.
+    page.locator("#status").filter(has_text="未经授权的访问").wait_for()
+    assert page.locator("#report").is_hidden()
+    assert page.locator(".back").get_attribute("href")=="https://ibrucewu.github.io/daily-market-dashboard/"
+    page.go_back(wait_until="networkidle")
     page.wait_for_selector("#overview.mobile-current",state="visible")
     def go(module):
         nav.locator(f'a[href="#{module}"]').click()
