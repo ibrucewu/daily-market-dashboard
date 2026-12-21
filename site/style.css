@@ -420,7 +420,6 @@ output{border-radius:9px;max-width:100%;font-size:13px}
 .insights:not(:has(section:not([hidden],.concealed))){display:none}
 .insights section{padding-block:16px}
 .insights #briefing-summary{font-size:14px}
-.brief-more summary{width:fit-content;font-size:14px;font-weight:600;padding-block:9px}
 .insights #briefing-meta{font-size:12px;padding-top:6px}
 .insights .gauge{max-width:225px}
 .insights .sentiment-card{gap:7px;padding:14px 18px}
@@ -452,7 +451,6 @@ output{border-radius:9px;max-width:100%;font-size:13px}
   .tools .periods{width:100%;order:5}
 }
 @media(max-width:760px){
-  #briefing:has(.brief-more:not([open])) #briefing-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .tools .periods button{padding-inline:3px;flex:auto;min-height:44px}
   #edit{white-space:nowrap}
 }
@@ -812,3 +810,61 @@ nav.site-nav a{white-space:nowrap;flex:none}
  .top{gap:24px}
  .top nav.site-nav{font-size:14px;gap:14px}
 }
+
+#contents {display:none}
+@media(min-width:768px){
+  main,.top {width:calc(100% - 72px)}
+  #contents {
+    display:grid;
+    position:fixed;
+    z-index:15;
+    left:0;
+    top:calc(50% + 30px);
+    transform:translateY(-50%);
+    width:34px;
+    max-height:calc(100dvh - 120px);
+    overflow:auto;
+    scrollbar-width:none;
+    padding:8px 0;
+    border-radius:0 14px 14px 0;
+    transition:width .18s,background .18s,box-shadow .18s;
+  }
+  #contents:is(:hover,:has(:focus-visible)){
+    width:154px;
+    background:var(--paper);
+    box-shadow:0 6px 24px #100a3026;
+  }
+  #contents a {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding-left:9px;
+    min-height:clamp(26px,4vh,36px);
+    white-space:nowrap;
+    overflow:hidden;
+    color:var(--muted);
+    font-size:14px;
+    text-decoration:none;
+  }
+  #contents a::before {
+    content:'';
+    flex:none;
+    width:20px;
+    height:3px;
+    border-radius:3px;
+    background:currentColor;
+    opacity:.45;
+    transform:scaleX(.5);
+    transform-origin:left;
+    transition:transform .18s,opacity .18s;
+  }
+  #contents a:is(:hover,:focus-visible,[aria-current]){
+    color:var(--accent);
+    font-weight:700;
+  }
+  #contents a:is(:hover,:focus-visible,[aria-current])::before{
+    transform:scaleX(1);
+    opacity:1;
+  }
+}
+@media(max-width:767px){#themes #edit{display:none}}

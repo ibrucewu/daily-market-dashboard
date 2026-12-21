@@ -74,6 +74,7 @@ function edit(on){
   if(on){before=order();hiddenBefore=hiddenIds.slice()}
   main.classList.toggle('editing',on)
   $('#editing').hidden=!on
+  $(on?'#editing':'#themes').append($('#edit'))
   $('#edit').textContent=on?'完成布局':'编辑布局'
 }
 $('#edit').onclick=()=>{
@@ -1151,7 +1152,7 @@ news.ai.innerHTML='<img src="ai-icon.svg" width="22" height="22" alt="">'
 news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],header a,.site-nav a,.again,.retry')
+  const b=e.target.closest('[data-go],header a,#contents a,.site-nav a,.again,.retry')
   if(!b||!snapshot)return
   e.preventDefault()
   const p=panels[b.closest('section')?.id]

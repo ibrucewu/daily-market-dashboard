@@ -113,9 +113,7 @@ with sync_playwright() as pw:
             page.screenshot(path=out/f'{width}-{mode}-insights.png')
             if page.locator('#briefing').is_visible():
                 assert page.locator('#briefing h2').bounding_box()['y'] >= 0
-                page.locator('.brief-more summary').click()
                 assert page.locator('#briefing-meta').is_visible()
-                page.locator('.brief-more summary').click()
             for section in ['briefing','sentiment']:
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):

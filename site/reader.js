@@ -225,6 +225,10 @@ function mark(id){
   const nav=$('nav')
   const active=nav.querySelector('a[href="#'+id+'"]')
   if(!active)return
+  for(const item of $('#contents').children){
+    if(item.hash===active.hash)item.setAttribute('aria-current','location')
+    else item.removeAttribute('aria-current')
+  }
   for(const link of nav.children)link.classList.toggle('active',link===active)
   const box=active.getBoundingClientRect(), rail=nav.getBoundingClientRect()
   if(box.left<rail.left || box.right>rail.right)nav.scrollLeft+=box.left-rail.left-(rail.width-box.width)/2
@@ -326,7 +330,6 @@ function initReader(){
   },true)
   const desktopEdit=$('#edit').onclick
   function placeNavigation(){
-    $(".brief-more").open=mobile.matches
     $('#edit').onclick=mobile.matches?openTabEditor:desktopEdit
     $('#edit').textContent=mobile.matches?'编辑导航':'编辑布局'
     applyOrder(mobile.matches?read(storageKey,[]):[])
@@ -334,6 +337,26 @@ function initReader(){
     if(mobile.matches)document.body.append(nav)
     else marker.after(nav)
   }
+  const contents=$('#contents')
+  function syncContents(){
+    const links=[]
+    for(const section of main.querySelectorAll('section[id]')){
+      const source=nav.querySelector('a[href="#'+section.id+'"]')
+      if(!source||section.hidden||section.classList.contains('concealed'))continue
+      const link=document.createElement('a')
+      link.href=source.hash
+      link.textContent=source.textContent.trim()
+      if(source.classList.contains('active'))link.setAttribute('aria-current','location')
+      links.push(link)
+    }
+    contents.replaceChildren(...links)
+  }
+  const layoutObserver=new MutationObserver(syncContents)
+  layoutObserver.observe(main,{childList:true})
+  for(const section of main.querySelectorAll('section[id]')){
+    layoutObserver.observe(section,{attributeFilter:['hidden','class']})
+  }
+  syncContents()
   placeNavigation()
   mobile.addEventListener('change',placeNavigation)
   $('#overview').classList.add('mobile-current')
