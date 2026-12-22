@@ -14,7 +14,7 @@ function spark(pts,live){
 }
 function masthead(){
   const d=today()
-  $('#date').textContent=new Date(d).toLocaleDateString(english?'en-US':'zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'UTC'})
+  $('#date').textContent=stamp(new Date())
   const changes=lists.stocks.map(([k])=>snapshot.quotes[k]?.returns?.['1D']).filter(Number.isFinite)
   const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length
   $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b><span>${changes.length-up-down} 平</span>`:''
@@ -403,7 +403,7 @@ function pageView(id,ids){
   $('#daily-brief').hidden=id!=='daily-brief'
   $('#search-pane').hidden=id!=='search'
   main.classList.toggle('grouped-page',!!pageGroups[id])
-  for(const [i,key] of ids.entries())document.getElementById(key).style.setProperty('--page-order',i+1)
+  for(const [i,key] of ids.entries()){const el=document.getElementById(key);el.style.setProperty('--page-order',i+1);el.classList.toggle('page-first',i===0)}
   mark(id)
   const h1=heading.querySelector('h1');h1.classList.remove('title-in');void h1.offsetWidth;h1.classList.add('title-in')
   main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in')
@@ -450,10 +450,15 @@ function initSegmented(){
     new MutationObserver(place).observe(seg,{attributes:true,subtree:true,attributeFilter:['aria-pressed']})
     seg.addEventListener('click',()=>requestAnimationFrame(place))
     window.addEventListener('resize',place);requestAnimationFrame(place);setTimeout(place,400)
+    /* Lens measured while the page was hidden is 0-wide (macro tabs
+       looked unselected); re-place when the segment becomes visible. */
+    new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))requestAnimationFrame(place)}).observe(seg)
   }
 }
 function initReader(){
   initNavLens();initSegmented()
+  /* Segments created later (comparison instruments) get lenses too. */
+  new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.classList?.contains('segments')||n.querySelector?.('.segments')))))initSegmented()}).observe(document.querySelector('main'),{childList:true,subtree:true})
   visibility(read(hideKey(),[]))
   pageView('home',pageGroups.home)
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}

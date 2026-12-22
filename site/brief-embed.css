@@ -233,3 +233,17 @@ html[data-mode=dark] #daily-brief{--panel:#1c1c1e}
  #daily-brief #report .card{border:0;border-radius:16px;box-shadow:none}
  html #daily-brief #report>.card,html[data-mode=dark] #daily-brief #report>.card{border:0;border-radius:0;background:transparent}
 }
+
+/* V0.2.8: one-line stamp header, flat aligned rhythm, solid
+   hairlines, no vertical table rules, inner radius 16. */
+html #daily-brief{--line:#e3e3e8}
+html[data-mode=dark] #daily-brief{--line:#2b2b2e}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief{--line:#2b2b2e}}
+#daily-brief .brief-stamp{color:var(--muted);font-size:14px;margin:0 0 18px;font-variant-numeric:tabular-nums}
+#daily-brief .card{border-radius:16px}
+#daily-brief th,#daily-brief td{border-inline:0}
+#daily-brief section{margin:0;padding:22px 0 6px;border-top:1px solid var(--line)}
+#daily-brief section:first-of-type{border-top:0;padding-top:6px}
+#daily-brief h2{margin-bottom:12px}
+#daily-brief h3{margin:16px 0 8px}
+#daily-brief .caption,#daily-brief small{font-size:max(11px,.8125rem)}

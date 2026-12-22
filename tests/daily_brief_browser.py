@@ -71,7 +71,7 @@ try:
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
-            assert page.locator("#report h1").inner_text()=="今日行情（早间版）"
+            assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
             for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
                 assert gone not in report_text,gone
@@ -101,7 +101,7 @@ try:
             page.goto(url)
             page.locator("#report").wait_for(state="visible")
             page.select_option("#archive","2026-12-21")
-            page.locator("#report .date-main").first.filter(has_text="2026 年 12 月 21 日").wait_for()
+            page.locator("#report .brief-stamp").first.filter(has_text="2026-12-21").wait_for()
             assert page.locator("#report section").count()==8
             assert page.locator("#report a[href^='http'], #report .sources").count()==0
             assert page.locator("#section-1 tbody tr").count()==12
@@ -116,7 +116,7 @@ try:
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
-            assert page.locator("#report h1").inner_text()=="今日行情（早间版）"
+            assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
             for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
                 assert gone not in report_text,gone
@@ -130,7 +130,7 @@ try:
             assert page.locator(".v5-nav a[aria-current=page]").get_attribute("href")=="#daily-brief"
             assert page.locator("#daily-brief").bounding_box()["width"]<=1120
             page.select_option("#brief-archive","2026-12-21")
-            page.locator("#report .date-main").filter(has_text="2026 年 12 月 21 日").wait_for()
+            page.locator("#report .brief-stamp").filter(has_text="2026-12-21").wait_for()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors,errors
             page.screenshot(path=out/f"v5-brief-{w}-{mode}.png")

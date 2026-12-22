@@ -211,7 +211,14 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.7'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.8'
+        # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
+        assert page.locator('#settings').inner_text().strip()=='页面设置'
+        assert page.locator('.page-settings').inner_text().strip()=='页面设置'
+        import re as _re
+        assert _re.match(r'^\d{4}-\d{2}-\d{2} · (AM|PM) \d{1,2}:\d{2} · 星期[日一二三四五六]$',page.locator('#date').inner_text().strip())
+        assert page.evaluate("(()=>{const b=document.querySelector('#macro .periods button[aria-pressed=true]');return !!b&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
+        assert page.evaluate("getComputedStyle(document.querySelector('#stocks .head>h2')).position") in ('sticky','static')
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
