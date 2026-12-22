@@ -42,6 +42,7 @@ function openSettings(event){
 }
 all('.settings-open').forEach(b=>b.addEventListener('click',openSettings))
 $('#settingsDone').onclick=()=>settingsDialog.close()
+$('#settingsClose').onclick=()=>settingsDialog.close()
 settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)settingsDialog.close()})
 settingsDialog.addEventListener('close',()=>{
   setSettingsExpanded(false)

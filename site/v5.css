@@ -377,3 +377,13 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 .settings-footer{align-items:center;justify-content:space-between;gap:16px}
 .app-version{font-size:13px;color:var(--muted)}
 .brief-retry{color:var(--accent-text);font-weight:600;min-height:44px;padding:6px 10px}
+
+/* Muse-style dialog actions: circular close, full-width pill primary. */
+#settingsDialog{border-radius:28px;padding:26px 24px 24px}
+.dialog-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(120,120,128,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;z-index:2}
+.dialog-close .ui-icon{width:16px;height:16px}
+.dialog-close:active{transform:scale(.94)}
+#settingsDialog .settings-footer{flex-direction:column;align-items:stretch;gap:12px;margin-top:18px}
+#settingsDialog .app-version{text-align:center}
+#settingsDialog #themes #settingsDone{width:100%;min-height:52px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:none}
+@media(max-width:767px){#settingsDialog{border-radius:28px 28px 0 0}}
