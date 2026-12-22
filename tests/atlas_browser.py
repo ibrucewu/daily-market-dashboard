@@ -42,6 +42,10 @@ def check_mobile(page, width, height, errors):
     page.wait_for_selector("#overview.mobile-current",state="visible")
     assert page.locator("#alerts").is_visible()
     assert page.locator("#news").is_visible()
+    # The search test deliberately selected a single asset; reset the app before
+    # independently testing default three-asset comparisons.
+    page.goto(url,wait_until='networkidle')
+    page.wait_for_selector('#overview.mobile-current')
     def go(module):
         # Existing deep links remain supported independently of primary navigation.
         page.evaluate("id=>navigate('#'+id,true)",module)
