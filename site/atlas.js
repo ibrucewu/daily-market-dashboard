@@ -1168,7 +1168,7 @@ news.high.onchange=()=>update(news)
 initReader()
 initPreferences()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],#readBrief,header a,.v5-nav a,[data-page],.again,.retry')
+  const b=e.target.closest('[data-go],#readBrief,header a,.v5-nav a,.daily-brief-entry,.again,.retry')
   if(!b||b.hasAttribute('data-external'))return
   if(!snapshot){if(b.hash==='#daily-brief'){e.preventDefault();main.hidden=false;navigate(b.hash,true)}return}
   e.preventDefault()
