@@ -408,7 +408,7 @@ function drawGlobe(){
   const pulse=(performance.now()%1600)/1600
   for(const {ax,ay,vis,open} of lights.values()){
     if(open&&!reduceMotion.matches){
-      ctx.strokeStyle=style.getPropertyValue('--up')
+      ctx.strokeStyle=style.getPropertyValue('--good')
       ctx.globalAlpha=vis*.8*(1-pulse)
       ctx.lineWidth=1.6
       ctx.beginPath()
@@ -416,7 +416,7 @@ function drawGlobe(){
       ctx.stroke()
     }
     ctx.globalAlpha=vis
-    ctx.fillStyle=style.getPropertyValue(open?'--up':'--down')
+    ctx.fillStyle=style.getPropertyValue(open?'--good':'--bad')
     ctx.strokeStyle=style.getPropertyValue('--paper')
     ctx.lineWidth=1.3
     ctx.beginPath()
@@ -1267,7 +1267,7 @@ refresh()
 setInterval(refresh,60000)
 window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
-new MutationObserver(()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})
+new MutationObserver(()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode','data-colors']})
 matchMedia('(prefers-color-scheme: dark)').onchange=()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}
 
 // User preferences remain local. Audio starts only on an explicit interaction.

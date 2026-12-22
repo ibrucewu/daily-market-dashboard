@@ -59,10 +59,10 @@ h1 i{color:var(--accent);font-style:normal}
 #pins details{position:absolute;left:var(--x);top:91%;transform:translateY(-50%);z-index:2}
 .dot{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;border:1.5px solid var(--bg);background:var(--ink);z-index:3;padding:0;transition:opacity .15s ease;overflow:visible}
 .dot:hover,.dot:focus-visible{z-index:6}
-.dot.open{background:var(--up);box-shadow:0 0 0 2px color-mix(in srgb,var(--up) 22%,transparent)}
-.dot.open:before,.dot.open:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--up);pointer-events:none;animation:market-ripple 2.4s ease-out infinite}
+.dot.open{background:var(--good);box-shadow:0 0 0 2px color-mix(in srgb,var(--good) 22%,transparent)}
+.dot.open:before,.dot.open:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--good);pointer-events:none;animation:market-ripple 2.4s ease-out infinite}
 .dot.open:after{animation-delay:1.2s}
-.dot.closed{background:var(--down)}
+.dot.closed{background:var(--bad)}
 .dot-tag{position:absolute;display:flex;flex-direction:column;gap:1px;pointer-events:auto;white-space:nowrap;line-height:1.2;text-shadow:0 0 6px var(--bg),0 0 10px var(--bg),0 1px 2px var(--bg)}
 .dot-tag em{font-style:normal;font-size:11px;font-weight:550;color:var(--ink)}
 .dot-tag b{font-size:11px;font-weight:650}
@@ -78,8 +78,8 @@ h1 i{color:var(--accent);font-style:normal}
 .map-tip .tip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
 .map-tip .tip-head strong{font-size:14px;font-weight:650}
 .map-tip .tip-state{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px}
-.map-tip .tip-state.open{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
-.map-tip .tip-state.closed{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.map-tip .tip-state.open{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.map-tip .tip-state.closed{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .map-tip .tip-price{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:650}
 .map-tip .tip-meta{margin-top:2px;font-size:11px;color:var(--muted)}
 .amer{left:1%}.pac{left:79%}
@@ -583,7 +583,7 @@ main:not(.editing)>section#alerts{min-height:0}
 .signals article{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
 #alerts .signals h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:16px}
 .signals h3 span{font-size:12px;padding:4px 9px;border-radius:7px;background:var(--action-tint);color:var(--active)}
-.signals h3 [data-state="已触发"]{color:var(--up)}
+.signals h3 [data-state="已触发"]{color:var(--good)}
 .signals small,.oil-events{margin-top:auto;color:var(--muted);font-size:13px}
 #toTop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:18;width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--active);color:var(--inverse);box-shadow:0 4px 18px #15153233}
 #toTop:hover{filter:brightness(1.1)}
@@ -894,3 +894,12 @@ main:not(.editing) .insights section.mobile-current{margin:0}
  #subnav a{padding-block:5px}
  #stocks.market-panel{--chart-h:clamp(228px,26.5svh,360px)}
 }
+/* V0.1.6 gain/loss colors: --up/--down swap under data-colors=cn (red up / green down);
+   --good/--bad are fixed semantic colors (tags, open/closed) and never swap. */
+:root{--good:#0a8a4d;--bad:#d92d20}
+:root[data-mode=dark]{--good:#3dd68c;--bad:#ff6b5e}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--good:#3dd68c;--bad:#ff6b5e}}
+:root[data-colors=cn]{--up:#d92d20;--down:#0a8a4d}
+:root[data-mode=dark][data-colors=cn]{--up:#ff6b5e;--down:#3dd68c}
+@media(prefers-color-scheme:dark){:root[data-mode=auto][data-colors=cn]{--up:#ff6b5e;--down:#3dd68c}}
+.good{color:var(--good)}.bad{color:var(--bad)}

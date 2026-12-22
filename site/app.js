@@ -81,11 +81,11 @@ function formatMacroChange(row) {
   return `<b class="${cls}">${x>0?'+':''}${x.toFixed(digits)}${unit}</b>`
 }
 function sentimentColor(score) {
-  if (score < 25) return 'var(--down)'
+  if (score < 25) return 'var(--bad)'
   if (score < 45) return '#ff9500'
   if (score <= 55) return 'var(--muted)'
   if (score <= 75) return '#34c759'
-  return 'var(--up)'
+  return 'var(--good)'
 }
 function sentimentGauge(score, label) {
   const cx = 130, cy = 122, r = 94
