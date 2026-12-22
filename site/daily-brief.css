@@ -37,3 +37,5 @@ hr{height:1px;background:var(--line);border:0;margin:16px 0}.status-line{display
 /* Editorial reading structure: the same eight sections and card hierarchy as the approved brief. */
 .date-main{margin:12px 0 4px}.date-main+.caption{margin-bottom:20px}.theme{font-size:25px;margin:8px 0 14px}.card .card{border-radius:12px}.card .prob-line{padding:7px 0;align-items:center}.inner-grid>div{min-width:0}.inner-grid .metric{font-size:24px}.legend{display:flex;justify-content:center;gap:18px;font-size:12px;color:#007aff}.legend span+span{color:#ff9500}.comparison{max-height:280px}.cycle{padding:6px 0}.card .theme{border:0}.bar-row{grid-template-columns:100px 1fr 60px}.table-scroll td:first-child{white-space:normal}.regime td{vertical-align:middle}.grid .caption:last-child{margin-top:5px;font-size:11px;overflow-wrap:anywhere}
 @media(max-width:520px){.theme{font-size:21px}.card .grid .card{padding:10px}.card .grid .metric{font-size:21px}.bar-row{grid-template-columns:86px 1fr 57px}.card .prob-line .badge{max-width:60%;text-align:right}.grid .caption:last-child{font-size:10px}}
+
+.badge.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,var(--bg))}

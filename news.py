@@ -10,11 +10,12 @@ from zoneinfo import ZoneInfo
 
 BJ = ZoneInfo('Asia/Shanghai')
 FED_RSS = 'https://www.federalreserve.gov/feeds/press_monetary.xml'
-WSCN_LIVE = 'https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=40'
-SINA_LIVE = 'https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30&zhibo_id=152'
+WSCN_LIVE = 'https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=100'
+SINA_LIVE = 'https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=100&zhibo_id=152'
 CNBC_ECON = 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258'
 
-MAX_ITEMS = 12
+MAX_ITEMS = 400
+RETENTION = timedelta(days=7)
 FALLBACK_TTL = timedelta(hours=12)
 
 CATEGORY_RULES = (
@@ -144,7 +145,7 @@ def parse_wscn(raw, now):
         if ts is None:
             continue
         pub = datetime.fromtimestamp(int(ts), timezone.utc)
-        if pub > now + timedelta(minutes=10) or now - pub > timedelta(days=3):
+        if pub > now + timedelta(minutes=10) or now - pub > RETENTION:
             continue
         title = clean_text(row.get('title') or '')
         body = clean_text(row.get('content_text') or '')
@@ -192,7 +193,7 @@ def parse_sina(raw, now):
             pub = datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S').replace(tzinfo=BJ).astimezone(timezone.utc)
         except ValueError:
             continue
-        if pub > now + timedelta(minutes=10) or now - pub > timedelta(days=3):
+        if pub > now + timedelta(minutes=10) or now - pub > RETENTION:
             continue
         title, summary = split_cn_headline(row.get('rich_text') or '')
         if not title:
@@ -237,7 +238,7 @@ def parse_cnbc_rss(raw, now):
             pub = pub.astimezone(timezone.utc)
         except (TypeError, ValueError):
             continue
-        if pub > now + timedelta(minutes=10) or now - pub > timedelta(days=3):
+        if pub > now + timedelta(minutes=10) or now - pub > RETENTION:
             continue
         combined = title + ' ' + summary
         category, relevant = classify(combined)
@@ -272,8 +273,8 @@ def validate_item(item, now):
         pub = datetime.fromisoformat(item['published'])
     except (TypeError, ValueError):
         return None
-    if not (fetched <= now
-            and now - fetched <= FALLBACK_TTL
+    if not (fetched <= now + timedelta(minutes=10)
+            and now - pub <= RETENTION
             and pub <= now + timedelta(minutes=10)
             and isinstance(item['title'], str) and item['title'].strip()
             and isinstance(item['url'], str) and item['url'].startswith('https://')
@@ -287,7 +288,7 @@ def deduplicate(items):
     seen = set()
     unique = []
     for item in items:
-        key = re.sub(r'[\W_]+', '', item['title'].lower())[:28]
+        key = item.get('id') or re.sub(r'[\W_]+', '', item['title'].lower())[:28]
         if not key or key in seen:
             continue
         seen.add(key)
@@ -332,21 +333,20 @@ def load_news(download, now, previous=None):
         cn_items = cn_f.result()
         cnbc_items = cnbc_f.result()
 
-    # Keep Fed official monetary statements plus freshest high-impact global news
-    cn_sorted = sorted(cn_items, key=lambda x: (x['importance'] == 'high', x['published']), reverse=True)
-    combined = deduplicate(fed_items[:2] + cn_sorted[:8] + cnbc_items[:3])
-    # Display newest first, keeping official FOMC statements visible inside top MAX_ITEMS
-    combined.sort(key=lambda x: x['published'], reverse=True)
-    result = combined[:MAX_ITEMS]
-
-    if result:
-        return result
-
+    # Sources only expose the latest slice, so accumulate the previous
+    # snapshot's items to cover 近三天/近七天; retention caps growth at 7 days.
+    archive = []
     if isinstance(previous, list):
-        kept = []
         for item in previous:
             valid = validate_item(item, now)
             if valid:
-                kept.append(dict(valid, status='fallback'))
-        return kept[:MAX_ITEMS]
-    return []
+                archive.append(dict(valid))
+    fresh = fed_items + cn_items + cnbc_items
+    if not fresh:
+        return [dict(item, status='fallback') for item in
+                sorted(archive, key=lambda x: x['published'], reverse=True)[:MAX_ITEMS]]
+    combined = deduplicate(fresh + archive)
+    combined = [x for x in combined
+                if now - datetime.fromisoformat(x['published']) <= RETENTION]
+    combined.sort(key=lambda x: x['published'], reverse=True)
+    return combined[:MAX_ITEMS]
