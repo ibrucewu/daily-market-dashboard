@@ -118,8 +118,10 @@ try:
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
             assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
-            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
+            # V0.2.8 stamp legitimately carries the archive date; data-date lines stay gone.
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失"]:
                 assert gone not in report_text,gone
+            assert report_text.count("2026-12-21")==1
             assert not any(ord(c)>=0x1F000 for c in report_text)
             assert not errors,errors
             # The embedded route uses the same canonical renderer and archive data.

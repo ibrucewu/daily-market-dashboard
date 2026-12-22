@@ -780,9 +780,9 @@ body.v5{background:var(--page-bg)}
 .v5 .paired #stocks:after{display:none}
 /* 7 Selected tab visible even before/without the lens (lens sits
    on top with the same pill, so no double state). */
-.v5 .segments button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.12)}
-:root[data-mode=dark] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}
-@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}}
+.v5 .tools .segments button[aria-pressed=true],.v5 .segments button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+:root[data-mode=dark] .v5 .tools .segments button[aria-pressed=true],:root[data-mode=dark] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .tools .segments button[aria-pressed=true],:root[data-mode=auto] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}}
 /* 9 HIG: Dynamic Type-friendly root, tap highlight off globally,
    visible focus for keyboard, 44pt targets on icon buttons. */
 .v5{-webkit-tap-highlight-color:transparent;text-size-adjust:100%}
