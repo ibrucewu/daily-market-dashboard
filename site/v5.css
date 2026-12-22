@@ -555,3 +555,25 @@ body.v5{background:var(--page-bg)}
  .v5 #cards .quote strong{font-size:26px}
  .v5 #cards .card-trend .spark{height:48px}
 }
+
+/* V0.2.1 iPhone fixes: status-bar/page background unity, segments
+   single-row horizontal scroll, hero cards stacked full-width on phones. */
+html{background:var(--page-bg)}
+body.v5{background:var(--page-bg)}
+.v5 .segments{display:flex;flex-flow:row nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.v5 .segments::-webkit-scrollbar{display:none;width:0;height:0}
+.v5 .segments button{flex:0 0 auto;white-space:nowrap}
+.v5 .segments .seg-lens{flex:none}
+@media(max-width:767px){
+ body.v5,body.v5 main{background:var(--page-bg)}
+ .v5 main section:not(#overview),.v5 main .insights section{background:var(--card-bg);border:1px solid var(--line);border-radius:18px;margin-inline:12px}
+ .v5 #page-heading{padding-inline:28px}
+ .v5 main #overview{padding-inline:16px}
+ .v5 #cards{display:grid;grid-template-columns:1fr;gap:12px}
+ .v5 #cards .quote{width:100%;box-sizing:border-box;grid-template-columns:32px minmax(0,1fr) auto;grid-template-rows:32px auto auto 56px;padding:16px 18px 12px}
+ .v5 #cards .quote>span{overflow:hidden;text-overflow:ellipsis}
+ .v5 #cards .quote strong{font-size:30px}
+ .v5 #cards .card-trend .spark{height:56px}
+ .v5 #pins .pin{font-size:11px;line-height:1.35;padding:2px 5px}
+ .v5 #pins .pin b{font-size:11px}
+}

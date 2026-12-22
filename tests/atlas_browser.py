@@ -211,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.0'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.1'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -228,6 +228,10 @@ with sync_playwright() as pw:
         assert '不构成投资建议' not in page.locator('#briefing-meta').inner_text()
         assert '共同区间' not in page.locator('body').inner_text()
         assert page.locator('#macro .periods button').all_inner_texts()==['近180天','近1年','近2年']
+        # V0.2.1: theme-color matches page bg; segments single-row scrollable.
+        assert page.locator('meta[name=theme-color]').count()==2
+        assert page.evaluate("getComputedStyle(document.querySelector('#stocks .periods')).flexWrap")=='nowrap'
+        assert page.evaluate("getComputedStyle(document.querySelector('#stocks .periods')).overflowX")=='auto'
         title_xs=[]
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
@@ -319,6 +323,10 @@ with sync_playwright() as pw:
                 return Math.abs(gr.width - map.width) < 1 && Math.abs(gr.height - map.height) < 1 && Math.abs(ratio - 1) < 0.01;
             }""")
             assert page.locator('#cards button:visible').count()==3
+            if width==390:
+                # V0.2.1: hero cards stack full-width, no overlap; segments one row.
+                assert page.evaluate("(()=>{const r=[...document.querySelectorAll('#cards .quote')].map(c=>c.getBoundingClientRect());return r.length===3&&r.every(c=>c.width>300)&&r[1].top>=r[0].bottom-1&&r[2].top>=r[1].bottom-1})()")
+                assert page.evaluate("[...document.querySelectorAll('.segments')].filter(s=>s.offsetParent).every(s=>{const b=[...s.querySelectorAll('button')];return !b.length||new Set(b.map(x=>x.offsetTop)).size===1})")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;

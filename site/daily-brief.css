@@ -58,3 +58,10 @@ hr{height:1px;background:var(--line);border:0;margin:16px 0}.status-line{display
 @media(prefers-color-scheme:dark){:root[data-mode=auto] #report section{background:#1c1c1e}}
 #report .card{background:var(--panel);border:1px solid var(--line)}
 .signal{grid-template-columns:1fr auto}
+
+/* V0.2.1: brief hero (theme) card is a white module card like the
+   numbered sections; only its inner tiles use the inner-card grey. */
+#daily-brief #report>.card{background:var(--card-bg,#ffffff);border:1px solid var(--line);border-radius:16px}
+html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:#1c1c1e}}
+#daily-brief #report>.card .card{background:var(--panel)}
