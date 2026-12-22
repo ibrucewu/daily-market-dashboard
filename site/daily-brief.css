@@ -95,3 +95,13 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
 
 /* V0.2.5: standalone brief table rows carry no background fill. */
 #report th,#report td{background:transparent}
+
+/* V0.2.6: standalone brief inner cards radius 16 + quieter fill. */
+:root{--panel:#f6f6f8}
+:root[data-mode=dark]{--panel:#1c1c1e}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--panel:#1c1c1e}}
+#report .card,.notice,.empty{border-radius:16px}
+@media(max-width:767px){
+ #report .card{border:0;border-radius:16px;box-shadow:none}
+ #report>.card,:root[data-mode=dark] #report>.card{border:0;border-radius:0;background:transparent}
+}
