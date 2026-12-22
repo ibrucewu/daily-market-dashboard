@@ -211,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.4'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.5'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -329,13 +329,20 @@ with sync_playwright() as pw:
             }""")
             assert page.locator('#cards button:visible').count()==3
             if width==390:
-                # V0.2.1: hero cards stack full-width, no overlap; segments one row.
-                assert page.evaluate("(()=>{const r=[...document.querySelectorAll('#cards .quote')].map(c=>c.getBoundingClientRect());return r.length===3&&r.every(c=>c.width>300)&&r[1].top>=r[0].bottom-1&&r[2].top>=r[1].bottom-1})()")
+                # V0.2.5: hero trio three centred columns on one row, price fits its column.
+                assert page.evaluate("(()=>{const r=[...document.querySelectorAll('#cards .quote')].map(c=>c.getBoundingClientRect());return r.length===3&&Math.abs(r[0].top-r[1].top)<1&&Math.abs(r[1].top-r[2].top)<1&&r.every(c=>c.width>90&&c.width<160)&&[...document.querySelectorAll('#cards .quote strong')].every(el=>el.scrollWidth<=el.clientWidth+1)})()")
+                # V0.2.5: tabs web height (30px buttons), no row fills, tooltip follows theme.
+                assert page.evaluate("[...document.querySelectorAll('.segments button')].filter(b=>b.offsetParent).every(b=>b.offsetHeight===30)")
+                assert page.evaluate("[...document.querySelectorAll('.picked td')].every(td=>getComputedStyle(td).backgroundColor==='rgba(0, 0, 0, 0)')")
+                assert page.evaluate("(()=>{const o=document.querySelector('.plot output');if(!o)return true;const c=getComputedStyle(o);return document.documentElement.dataset.mode==='dark'?c.backgroundColor==='rgb(28, 28, 30)':c.backgroundColor==='rgb(255, 255, 255)'})()")
+                if mode=='light':
+                    assert page.evaluate("getComputedStyle(document.body).backgroundColor")=='rgb(255, 255, 255)'
+                    assert page.evaluate("document.querySelector('meta[name=theme-color]').content")=='#ffffff'
                 assert page.evaluate("[...document.querySelectorAll('.segments')].filter(s=>s.offsetParent).every(s=>{const b=[...s.querySelectorAll('button')];return !b.length||new Set(b.map(x=>x.offsetTop)).size===1})")
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
                 # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.
-                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;

@@ -525,7 +525,7 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 
 /* V0.1.8 Unified surfaces: page soft grey, white module cards,
    neutral inner cards — brief sections match every other page. */
-:root{--page-bg:#f2f2f7;--card-bg:#ffffff;--card-inner:#f5f5f7}
+:root{--page-bg:#ffffff;--card-bg:#ffffff;--card-inner:#f5f5f7}
 :root[data-mode=dark]{--page-bg:#000000;--card-bg:#1c1c1e;--card-inner:#2c2c2e}
 @media(prefers-color-scheme:dark){:root[data-mode=auto]{--page-bg:#000000;--card-bg:#1c1c1e;--card-inner:#2c2c2e}}
 body.v5{background:var(--page-bg)}
@@ -638,4 +638,65 @@ body.v5{background:var(--page-bg)}
  .v5 #briefing-watch ul{padding-left:16px}
  .v5 #search-cats,.v5 .search-cats,.v5 #inline-matches{margin-inline:0}
  .v5 dialog:not(#settingsDialog):not(#tabEditor):not(#finder){width:calc(100% - 32px);max-width:calc(100% - 32px)}
+}
+
+/* V0.2.5 (BW checklist, one batch):
+   1 hero trio back to three centred columns on phones (old layout),
+   2 light page background pure white,
+   3 bottom-nav selected pill inset + quieter glass,
+   4 tabs same height as web, no blue outline on touch/selected,
+   5 chart tooltip follows light/dark,
+   6 table rows carry no background fill. */
+/* 2 Pure white light page; cards separate by hairline, inner tiles
+   keep the light grey fill. */
+:root{--page-bg:#ffffff}
+/* 4 Tabs: one height everywhere (web button height), selected state
+   is the lens only — no blue border from hover/focus on touch.
+   Keyboard :focus-visible keeps its ring. */
+.v5 .segments button,.v5 .search-scope button,.v5 .rate-tabs button{height:30px;min-height:30px;padding-block:0;-webkit-tap-highlight-color:transparent}
+.v5 .segments button:hover,.v5 .instruments button:hover,.v5 .rate-tabs button:hover{box-shadow:none}
+.v5 .segments button:focus{outline:none}
+.v5 .segments button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 5 Tooltip follows the theme instead of inverting it: white card /
+   dark text in light mode, dark card / light text in dark mode.
+   Price line uses muted ink, readable on both. */
+.v5 .plot output{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.14)}
+.v5 .plot output div small{color:var(--muted)}
+/* 6 No row fills: picked rows and zebra/header tints go transparent,
+   hairlines only. The frozen first column keeps an opaque surface
+   matching the module card so scrolled text does not show through,
+   but it reads as the page, not a grey column. */
+.v5 table tr,.v5 table td,.v5 table th,.v5 .picked td{background:transparent}
+.v5 td:first-child,.v5 th:first-child{background:var(--card-bg)}
+#daily-brief #report th{background:transparent}
+@media(max-width:767px){
+ /* 1 Hero trio: three centred columns like the old layout —
+    icon, name, price, unit under price, change, 日变动, sparkline.
+    Still flat (V0.2.3): no card fill/border, hairline on top only. */
+ .v5 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .v5 #cards .quote{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto 40px;gap:2px;justify-items:center;text-align:center;padding:14px 4px 10px;margin-inline:0;border-top:1px solid var(--line)}
+ .v5 #cards .quote+.quote{border-top:1px solid var(--line)}
+ .v5 #cards .quote::before{grid-row:1;grid-column:1;width:34px;height:34px;margin:0 auto 4px}
+ .v5 #cards .quote>span{grid-row:2;grid-column:1;font-size:13px;white-space:nowrap}
+ .v5 #cards .quote strong{grid-row:3;grid-column:1;display:flex;flex-direction:column;align-items:center;gap:0;margin-top:4px;font-size:clamp(14px,4.5vw,19px);letter-spacing:-.03em;white-space:nowrap}
+ .v5 #cards .quote strong small{font-size:11px;font-weight:400}
+ .v5 #cards .quote>small.original{grid-row:4;grid-column:1;font-size:11px;min-height:14px;white-space:normal;overflow-wrap:anywhere}
+ .v5 #cards .quote>div:not(.card-trend){grid-row:5;grid-column:1;display:flex;flex-direction:column;align-items:center;gap:0;font-size:15px}
+ .v5 #cards .quote>div:not(.card-trend) small{font-size:11px;font-weight:400;margin:0}
+ .v5 #cards .card-trend{grid-row:6;grid-column:1;width:100%;align-self:end}
+ .v5 #cards .card-trend .spark{height:40px}
+ /* 3 Bottom nav selected: pill inset inside the tab, quiet glass,
+    blue icon/label only — no heavy blue fill or outline. The lens
+    element keeps the tab's box (JS positions it); ::before draws
+    the smaller pill. */
+ .v5 .nav-indicator{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .v5 .nav-indicator::before{content:'';position:absolute;inset:3px 4px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 55%),color-mix(in srgb,var(--accent) 9%,var(--lens));border:1px solid color-mix(in srgb,var(--lens-edge) 65%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+ :root[data-mode=dark] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 55%),color-mix(in srgb,var(--accent) 14%,rgba(255,255,255,.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+ .v5-nav.dragging .nav-indicator{background:transparent;box-shadow:none}
+ .v5-nav a.active .ui-icon{transform:none}
+ /* 6 Frozen column matches the flat page surface on phones. */
+ .v5 td:first-child,.v5 th:first-child{background:var(--page-bg)}
+}
+@media(max-width:767px) and (prefers-color-scheme:dark){
+ :root[data-mode=auto] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 55%),color-mix(in srgb,var(--accent) 14%,rgba(255,255,255,.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 }

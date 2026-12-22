@@ -219,3 +219,6 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
  #daily-brief :is(th,td):last-child{padding-right:0}
  #daily-brief .notice,#daily-brief .empty{padding-inline:16px}
 }
+
+/* V0.2.5: brief table rows carry no background fill (header tint gone). */
+#daily-brief #report th,#daily-brief #report td{background:transparent}
