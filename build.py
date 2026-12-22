@@ -234,7 +234,9 @@ if __name__ == '__main__':
     v3.publish(data, previous)
     from daily_brief import run as publish_daily_brief
     from china_bonds import load as load_china_bonds
+    from brief_quotes import load as load_brief_quotes
     publish_daily_brief(data, previous, now, bond_loader=lambda t: load_china_bonds(download, t),
+                        quote_loader=lambda t: load_brief_quotes(download,t),
                         approved_report=json.loads(Path("config/daily-brief-approved.json").read_text()))
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
 

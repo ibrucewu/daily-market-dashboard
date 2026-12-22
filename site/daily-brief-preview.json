@@ -1,515 +1,426 @@
 {
   "version": "4.0",
   "date": "2026-12-22",
-  "edition": "北京时间凌晨版",
+  "edition": "北京时间早间版",
   "analysisMode": "reviewed",
   "model": null,
   "core": [
     {
       "id": "SP500",
       "name": "标普 500",
-      "value": 7335.44,
-      "change": 0.47,
-      "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US",
-      "note": "美股盘中反弹"
-    },
-    {
-      "id": "SOX",
-      "name": "费城半导体指数",
-      "value": null,
-      "change": -2.4,
-      "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US",
-      "note": "半导体板块承压"
-    },
-    {
-      "id": "DGS10",
-      "name": "美国10年期国债收益率",
-      "value": 5.02,
-      "change": 5,
-      "unit": "%",
-      "date": "2026-12-21 · 盘中",
-      "status": "ok",
-      "url": "https://www.wsj.com/finance/jgb-futures-consolidate-but-may-be-weighed-by-prospects-of-further-boj-rate-hikes-cd1e1999",
-      "changeUnit": "BP",
-      "note": "利率压力上升"
-    },
-    {
-      "id": "DCOILBRENTEU",
-      "name": "Brent 原油期货",
-      "value": 89.86,
-      "change": -0.18,
-      "unit": "美元/桶",
+      "value": 7349.16,
+      "change": 0.66,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/energy/oil-prices-rise-supply-worries-stoked-by-middle-east-attacks-2026-12-21/",
-      "changeUnit": "%",
-      "note": "日内 -0.18%"
-    }
-  ],
-  "stocks": [
-    {
-      "id": "SP500",
-      "name": "标普500",
-      "value": 7335.44,
-      "change": 0.47,
       "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
       "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US"
-    },
-    {
-      "id": "NASDAQ",
-      "name": "纳斯达克",
-      "value": 24929.59,
-      "change": 0.16,
-      "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US"
-    },
-    {
-      "id": "DOW",
-      "name": "道琼斯",
-      "value": 49772.03,
-      "change": 0.4,
-      "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US"
+      "market": "US",
+      "ytd": 7.4
     },
     {
       "id": "SOX",
       "name": "费城半导体",
       "value": null,
-      "change": -2.4,
-      "unit": "",
-      "date": "2026-12-21 · 11:36 ET 盘中",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/wall-st-futures-edge-up-chips-megacaps-fuel-year-end-rally-hopes-2026-12-21/",
-      "changeUnit": "%",
-      "market": "US"
-    },
-    {
-      "id": "SHANGHAI",
-      "name": "上证指数",
-      "value": 3624.26,
-      "change": 0.12,
-      "unit": "",
+      "change": -0.7,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.dapanbao.com/review/2026-12-21/",
-      "changeUnit": "%",
-      "market": "CN"
-    },
-    {
-      "id": "CSI300",
-      "name": "沪深300",
-      "value": 3987.46,
-      "change": -0.08,
       "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.dapanbao.com/review/2026-12-21/",
-      "changeUnit": "%",
-      "market": "CN"
-    },
-    {
-      "id": "CHINEXT",
-      "name": "创业板指",
-      "value": 2365.32,
-      "change": 1.15,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.dapanbao.com/review/2026-12-21/",
-      "changeUnit": "%",
-      "market": "CN"
-    },
-    {
-      "id": "STAR50",
-      "name": "科创50",
-      "value": 1329.98,
-      "change": -1.04,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.dapanbao.com/review/2026-12-21/",
-      "changeUnit": "%",
-      "market": "CN"
-    },
-    {
-      "id": "HSI",
-      "name": "恒生指数",
-      "value": 22214.8,
-      "change": 0.95,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.hkex.com.hk/",
-      "changeUnit": "%",
-      "market": "HK"
-    },
-    {
-      "id": "HSTECH",
-      "name": "恒生科技",
-      "value": 3642.78,
-      "change": 2.53,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.hkex.com.hk/",
-      "changeUnit": "%",
-      "market": "HK"
-    },
-    {
-      "id": "NIKKEI",
-      "name": "日经225",
-      "value": 61438.76,
-      "change": 1.58,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://indexes.nikkei.co.jp/en/nkave/statistics",
-      "changeUnit": "%",
-      "market": "JP"
-    },
-    {
-      "id": "KOSPI",
-      "name": "KOSPI",
-      "value": 5290.34,
-      "change": 2.72,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://en.yna.co.kr/view/AEN20261221005152320",
-      "changeUnit": "%",
-      "market": "KR"
-    },
-    {
-      "id": "TAIEX",
-      "name": "台湾加权",
-      "value": 39520.69,
-      "change": 2.82,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.cna.com.tw/news/afe/202612210113.aspx",
-      "changeUnit": "%",
-      "market": "TW"
-    },
-    {
-      "id": "DAX",
-      "name": "德国DAX",
-      "value": 25658.06,
-      "change": 0.76,
-      "unit": "",
-      "date": "2026-12-21 · 延迟报价",
-      "status": "ok",
-      "url": "https://de.investing.com/indices/germany-30-historical-data?cid=23657",
-      "changeUnit": "%",
-      "market": "DE"
-    }
-  ],
-  "fx": [
-    {
-      "id": "DXY",
-      "name": "美元指数 DXY",
-      "value": 106.13,
-      "change": -0.29,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/world/africa/dollar-off-highs-supported-traders-prepare-stand-down-holidays-2026-12-21/",
-      "changeUnit": "%"
-    },
-    {
-      "id": "DEXJPUS",
-      "name": "USD/JPY",
-      "value": 161.71,
-      "change": -0.04,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/world/africa/dollar-off-highs-supported-traders-prepare-stand-down-holidays-2026-12-21/",
-      "changeUnit": "%"
-    },
-    {
-      "id": "DEXUSEU",
-      "name": "EUR/USD",
-      "value": 1.0708,
-      "change": 0.4,
-      "unit": "",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/world/africa/dollar-off-highs-supported-traders-prepare-stand-down-holidays-2026-12-21/",
-      "changeUnit": "%"
-    },
-    {
-      "id": "DGS2",
-      "name": "美国2年期国债",
-      "value": 4.84,
-      "change": 3,
-      "unit": "%",
-      "date": "2026-12-21 · 盘中",
-      "status": "ok",
-      "url": "https://www.wsj.com/finance/jgb-futures-consolidate-but-may-be-weighed-by-prospects-of-further-boj-rate-hikes-cd1e1999",
-      "changeUnit": "BP"
-    },
-    {
-      "id": "DGS5",
-      "name": "美国5年期国债",
-      "value": 4.82,
-      "change": null,
-      "unit": "%",
-      "date": "2026-12-18",
-      "status": "ok",
-      "url": "https://www.treas.gov/",
-      "changeUnit": "BP"
+      "status": "missing",
+      "market": "US",
+      "ytd": null
     },
     {
       "id": "DGS10",
       "name": "美国10年期国债",
       "value": 5.02,
       "change": 5,
-      "unit": "%",
       "date": "2026-12-21 · 盘中",
+      "unit": "%",
       "status": "ok",
-      "url": "https://www.wsj.com/finance/jgb-futures-consolidate-but-may-be-weighed-by-prospects-of-further-boj-rate-hikes-cd1e1999",
-      "changeUnit": "BP"
+      "changeUnit": "BP",
+      "note": "盘中"
+    },
+    {
+      "id": "BRENT",
+      "name": "布伦特原油",
+      "value": 90.61,
+      "change": 0.66,
+      "date": "2026-12-21",
+      "unit": "美元/桶",
+      "status": "ok"
+    }
+  ],
+  "stocks": [
+    {
+      "id": "SP500",
+      "name": "标普 500",
+      "value": 7349.16,
+      "change": 0.66,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "US",
+      "ytd": 7.4
+    },
+    {
+      "id": "NASDAQ",
+      "name": "纳斯达克",
+      "value": 25017.28,
+      "change": 0.52,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "US",
+      "ytd": 7.6
+    },
+    {
+      "id": "DOW",
+      "name": "道琼斯",
+      "value": 49799.83,
+      "change": 0.45,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "US",
+      "ytd": 3.6
+    },
+    {
+      "id": "RUSSELL",
+      "name": "罗素 2000",
+      "value": 2695.66,
+      "change": 0.32,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "US",
+      "ytd": 8.6
+    },
+    {
+      "id": "SOX",
+      "name": "费城半导体",
+      "value": null,
+      "change": -0.7,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "missing",
+      "market": "US",
+      "ytd": null
+    },
+    {
+      "id": "SHANGHAI",
+      "name": "上证指数",
+      "value": 3624,
+      "change": 0.12,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "CN",
+      "ytd": null
+    },
+    {
+      "id": "SHENZHEN",
+      "name": "深证成指",
+      "value": 10833,
+      "change": 1.03,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "CN",
+      "ytd": null
+    },
+    {
+      "id": "CHINEXT",
+      "name": "创业板指",
+      "value": 2365,
+      "change": 1.15,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "CN",
+      "ytd": null
+    },
+    {
+      "id": "CSI300",
+      "name": "沪深 300",
+      "value": 3987.46,
+      "change": -0.08,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "CN",
+      "ytd": null
+    },
+    {
+      "id": "HSI",
+      "name": "恒生指数",
+      "value": 22214.8,
+      "change": 0.95,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "HK",
+      "ytd": null
+    },
+    {
+      "id": "HSTECH",
+      "name": "恒生科技",
+      "value": 3642.78,
+      "change": 2.53,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "HK",
+      "ytd": null
+    },
+    {
+      "id": "NIKKEI",
+      "name": "日经 225",
+      "value": 61438,
+      "change": 1.58,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "JP",
+      "ytd": null
+    },
+    {
+      "id": "KOSPI",
+      "name": "KOSPI",
+      "value": 5290,
+      "change": 2.72,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "KR",
+      "ytd": null
+    }
+  ],
+  "fx": [
+    {
+      "id": "DXY",
+      "name": "美元指数 DXY",
+      "value": 106.18,
+      "change": -0.24,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok"
+    },
+    {
+      "id": "CNH",
+      "name": "美元 / 离岸人民币",
+      "value": 6.7094,
+      "change": -0.02,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok"
+    },
+    {
+      "id": "DEXJPUS",
+      "name": "美元 / 日元",
+      "value": 161.65,
+      "change": -0.07,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok"
+    },
+    {
+      "id": "DEXUSEU",
+      "name": "欧元 / 美元",
+      "value": 1.0698,
+      "change": 0.31,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok"
+    },
+    {
+      "id": "DGS2",
+      "name": "美国2年期国债",
+      "value": 4.84,
+      "change": 3,
+      "date": "2026-12-21 · 盘中",
+      "unit": "%",
+      "status": "ok",
+      "changeUnit": "BP",
+      "url": "https://www.wsj.com/finance/jgb-futures-consolidate-but-may-be-weighed-by-prospects-of-further-boj-rate-hikes-cd1e1999"
+    },
+    {
+      "id": "DGS5",
+      "name": "美国5年期国债",
+      "value": 4.86,
+      "change": 4.2,
+      "date": "2026-12-21 · 盘中",
+      "unit": "%",
+      "status": "ok",
+      "changeUnit": "BP",
+      "url": "https://equibles.com/bond-yields"
+    },
+    {
+      "id": "DGS10",
+      "name": "美国10年期国债",
+      "value": 5.022,
+      "change": 4.3,
+      "date": "2026-12-21 · 盘中",
+      "unit": "%",
+      "status": "ok",
+      "changeUnit": "BP",
+      "url": "https://equibles.com/bond-yields"
     },
     {
       "id": "DGS30",
       "name": "美国30年期国债",
-      "value": 5.37,
-      "change": null,
+      "value": 5.413,
+      "change": 4.1,
+      "date": "2026-12-21 · 盘中",
       "unit": "%",
-      "date": "2026-12-18",
       "status": "ok",
-      "url": "https://www.treas.gov/",
-      "changeUnit": "BP"
+      "changeUnit": "BP",
+      "url": "https://equibles.com/bond-yields"
+    },
+    {
+      "id": "CGB1",
+      "name": "中国1年期国债",
+      "value": 1.0484,
+      "change": null,
+      "date": "2026-12-21",
+      "unit": "%",
+      "status": "ok",
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
     },
     {
       "id": "CGB2",
       "name": "中国2年期国债",
-      "value": 1.06,
-      "change": 0.81,
+      "value": null,
+      "change": null,
+      "date": "2026-12-21",
       "unit": "%",
-      "date": "2026-12-18",
+      "status": "missing",
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
+    },
+    {
+      "id": "CGB3",
+      "name": "中国3年期国债",
+      "value": 1.1008,
+      "change": null,
+      "date": "2026-12-21",
+      "unit": "%",
       "status": "ok",
-      "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1",
-      "changeUnit": "BP"
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
     },
     {
       "id": "CGB5",
       "name": "中国5年期国债",
       "value": 1.276,
-      "change": 2.62,
-      "unit": "%",
+      "change": null,
       "date": "2026-12-21",
+      "unit": "%",
       "status": "ok",
-      "url": "https://yield.chinabond.com.cn/cbweb-pbc-web/pbc/more?locale=cn_ZH",
-      "changeUnit": "BP"
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
     },
     {
       "id": "CGB10",
       "name": "中国10年期国债",
       "value": 1.515,
-      "change": 0.96,
-      "unit": "%",
+      "change": null,
       "date": "2026-12-21",
+      "unit": "%",
       "status": "ok",
-      "url": "https://yield.chinabond.com.cn/cbweb-pbc-web/pbc/more?locale=cn_ZH",
-      "changeUnit": "BP"
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
     },
     {
       "id": "CGB30",
       "name": "中国30年期国债",
       "value": 1.9701,
-      "change": 0.36,
-      "unit": "%",
+      "change": null,
       "date": "2026-12-21",
+      "unit": "%",
       "status": "ok",
-      "url": "https://yield.chinabond.com.cn/cbweb-pbc-web/pbc/more?locale=cn_ZH",
-      "changeUnit": "BP"
+      "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showCbrc"
     }
   ],
   "commodities": [
     {
       "id": "XAUUSD",
-      "name": "黄金现货",
-      "value": 3625.57,
-      "change": -0.9,
-      "unit": "美元/盎司",
+      "name": "黄金",
+      "value": 3619.62,
+      "change": -1,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/world/india/gold-rises-softer-dollar-ahead-key-us-inflation-data-2026-12-21/",
-      "changeUnit": "%"
+      "unit": "美元/盎司",
+      "status": "ok"
     },
     {
       "id": "XAGUSD",
-      "name": "白银现货",
-      "value": 42.13,
+      "name": "白银",
+      "value": 42.11,
       "change": -1.8,
+      "date": "2026-12-21",
       "unit": "美元/盎司",
-      "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/world/india/gold-rises-softer-dollar-ahead-key-us-inflation-data-2026-12-21/",
-      "changeUnit": "%"
+      "status": "ok"
     },
     {
-      "id": "DCOILBRENTEU",
-      "name": "Brent 原油期货",
-      "value": 89.86,
-      "change": -0.18,
-      "unit": "美元/桶",
+      "id": "BRENT",
+      "name": "布伦特原油",
+      "value": 90.61,
+      "change": 0.66,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/energy/oil-prices-rise-supply-worries-stoked-by-middle-east-attacks-2026-12-21/",
-      "changeUnit": "%"
+      "unit": "美元/桶",
+      "status": "ok"
     },
     {
-      "id": "DCOILWTICO",
-      "name": "WTI 原油期货（1月）",
-      "value": 81.8,
-      "change": 0.68,
-      "unit": "美元/桶",
+      "id": "WTI",
+      "name": "WTI 原油（2月）",
+      "value": 81.64,
+      "change": 1.18,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.reuters.com/business/energy/oil-prices-rise-supply-worries-stoked-by-middle-east-attacks-2026-12-21/",
-      "changeUnit": "%"
+      "unit": "美元/桶",
+      "status": "ok"
     },
     {
       "id": "COPPER",
-      "name": "LME 铜（3个月）",
-      "value": 12056,
-      "change": 0.8,
-      "unit": "美元/吨",
+      "name": "国际铜",
+      "value": null,
+      "change": null,
       "date": "2026-12-21",
-      "status": "ok",
-      "url": "https://www.brecorder.com/news/amp/40454624",
-      "changeUnit": "%"
+      "unit": "",
+      "status": "missing",
+      "displayValue": "12,000 美元/吨上方"
     }
   ],
   "crypto": [
     {
       "id": "BTC",
-      "name": "Bitcoin · BTC/USD",
-      "value": 44793,
-      "change": -4.18,
+      "name": "Bitcoin · BTC",
+      "value": 44822,
+      "change": -2.45,
+      "date": "2026-12-22T09:05:00+08:00",
       "unit": "USD",
-      "date": "2026-12-22 · 行情快照",
       "status": "ok",
-      "url": "https://chatgpt.com/",
-      "changeUnit": "%",
-      "note": "与前收比较",
-      "low": 44684,
-      "high": 46903
+      "low": 44549,
+      "high": 46171
     },
     {
       "id": "ETH",
-      "name": "Ethereum · ETH",
-      "value": 1480.08,
-      "change": -4.19,
+      "name": "以太坊 ETH",
+      "value": 1478.14,
+      "change": -2.65,
+      "date": "2026-12-22T09:05:00+08:00",
       "unit": "USD",
-      "date": "2026-12-22 · 行情快照",
-      "status": "ok",
-      "url": "https://chatgpt.com/",
-      "changeUnit": "%"
+      "status": "ok"
     },
     {
       "id": "TOTAL",
-      "name": "加密市场总市值",
-      "value": 1690000000000,
-      "change": -5.05,
+      "name": "加密总市值",
+      "value": null,
+      "change": null,
+      "date": null,
       "unit": "USD",
-      "date": "2026-12-21 18:03 北京时间",
-      "status": "ok",
-      "url": "https://www.coinarticle.com/crypto-market-cap",
-      "changeUnit": "%"
+      "status": "missing"
     }
   ],
-  "yieldCurves": {
-    "us": {
-      "date": "2026-12-18",
-      "rows": [
-        {
-          "id": "DGS2",
-          "value": 4.81,
-          "date": "2026-12-18",
-          "url": "https://www.treas.gov/"
-        },
-        {
-          "id": "DGS5",
-          "value": 4.82,
-          "date": "2026-12-18",
-          "url": "https://www.treas.gov/"
-        },
-        {
-          "id": "DGS10",
-          "value": 4.98,
-          "date": "2026-12-18",
-          "url": "https://www.treas.gov/"
-        },
-        {
-          "id": "DGS30",
-          "value": 5.37,
-          "date": "2026-12-18",
-          "url": "https://www.treas.gov/"
-        }
-      ]
-    },
-    "cn": {
-      "date": "2026-12-18",
-      "rows": [
-        {
-          "id": "CGB2",
-          "value": 1.06,
-          "date": "2026-12-18",
-          "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
-        },
-        {
-          "id": "CGB5",
-          "value": 1.25,
-          "date": "2026-12-18",
-          "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
-        },
-        {
-          "id": "CGB10",
-          "value": 1.51,
-          "date": "2026-12-18",
-          "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
-        },
-        {
-          "id": "CGB30",
-          "value": 1.97,
-          "date": "2026-12-18",
-          "url": "https://yield.chinabond.com.cn/cbweb-czb-web/czb/moreInfo?locale=cn_ZH&nameType=1"
-        }
-      ]
-    }
-  },
+  "yieldCurves": {},
   "policyRate": {
     "lower": 4,
     "upper": 4.25,
     "date": "2026-12-09",
     "change": 25,
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm?v=2"
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
   },
   "fedWatch": [
     {
@@ -525,23 +436,13 @@
       "url": "https://www.reuters.com/world/india/gold-rises-softer-dollar-ahead-key-us-inflation-data-2026-12-21/"
     }
   ],
-  "predictions": [
-    {
-      "id": "fed-decisions-oct-jan",
-      "title": "10月维持利率、12月加息、2027年1月加息的连续决策组合",
-      "probability": 83.3,
-      "date": "近期可核实报价，非单独1月加息合约的实时概率。",
-      "status": "ok",
-      "url": "https://polymarket.com/event/fed-decisions-oct-jan/will-the-fed-decide-differently-in-the-next-three-decisions-octdecjan-2026"
-    }
-  ],
+  "predictions": [],
   "predictionTrend": [],
   "goldDrawdown": {
     "high": 5595,
-    "value": 3625.57,
-    "percent": -35.2,
-    "approximate": true,
-    "url": "https://www.reuters.com/world/india/gold-rises-softer-dollar-ahead-key-us-inflation-data-2026-12-21/"
+    "value": 3619.62,
+    "percent": -35.30616621983914,
+    "approximate": true
   },
   "alerts": [
     {
@@ -569,10 +470,10 @@
   "alertConclusion": "三项条件尚无一项达到本次完整核验标准。油价出现较明显改善迹象，但不能提前认定已触发。",
   "events": [
     {
-      "title": "美国11月 PCE 通胀数据",
+      "title": "美国核心 PCE 通胀数据",
       "date": "2026-12-23T21:30:00+08:00",
       "timeLabel": "北京时间 21:30",
-      "note": "观察通胀变化及其对1月加息预期的影响。",
+      "note": "影响美联储后续加息预期。",
       "priority": "high",
       "url": "https://www.bea.gov/news/schedule?mod=article_inline"
     },
@@ -580,8 +481,9 @@
       "title": "美国第三季度 GDP 终值",
       "date": "2026-12-23T21:30:00+08:00",
       "timeLabel": "北京时间 21:30",
-      "note": "观察经济增长韧性。",
-      "url": "https://www.bea.gov/news/schedule?mod=article_inline"
+      "note": "观察经济增长是否支持继续紧缩。",
+      "url": "https://www.bea.gov/news/schedule?mod=article_inline",
+      "priority": "high"
     },
     {
       "title": "纽交所提前收盘",
@@ -598,35 +500,99 @@
     }
   ],
   "analysis": {
-    "theme": "市场主题：亚洲股市普遍反弹，美国半导体板块承压，美债收益率再度突破 5%，全球流动性尚未确认转向。",
-    "sentiment": "局部 Risk-on｜宏观偏紧",
-    "overview": "本轮反弹尚未形成全球风险资产的同步上涨。亚洲科技股表现较强，但美国半导体、黄金及加密资产仍然承压。",
-    "stocks": "韩国：受半导体出口强劲增长推动，科技股带动市场上涨。\n台湾：加权指数上涨 2.82%，机电类股表现活跃。\n美国：费城半导体指数逆势下跌，先进芯片出口政策的不确定性仍值得关注。\n中国：创业板表现好于科创50，市场存在结构性分化。\n判断：全球科技股尚未进入同步复苏阶段。",
-    "crypto": "BTC、ETH 与股市反弹走势出现背离。高美债收益率及进一步加息预期，仍然可能压制加密资产的估值修复。\n当前尚无充分证据确认 BTC 已完成筑底。",
-    "fx": "美元指数短期回落，但此前已连续八周上涨，尚不能确认美元进入趋势性下跌周期。\n中美国债收益率存在显著差异，反映两国不同的经济与货币政策环境。",
-    "commodities": "原油近期曾跌至四个月低位，但供应风险及能源通胀压力仍未完全消失。\n黄金目前仍受到高利率环境压制。",
-    "prediction": "当前市场主要预期并非快速降息，而是进一步收紧利率政策。概率历史趋势暂缺同一合约的完整历史数据，不绘制虚构走势。",
-    "events": "本周最重要的宏观数据是美国 PCE 通胀指标。",
-    "conclusion": "股市正在反弹，但宏观紧缩压力尚未解除。\n美股的阶段性回升，与美债高收益率、加密资产下跌及进一步加息预期同时存在。\n当前更接近于紧缩环境中的局部修复行情，而非已确认的全球流动性反转。\n尚无充分证据确认全球市场已经筑底。",
+    "theme": "股市反弹，加密承压，流动性尚未转向",
+    "sentiment": "谨慎观察",
+    "overview": "全球主要股指迎来反弹，但美债收益率重新逼近 5%，美联储进一步加息预期仍然较强。当前风险资产尚未形成一致的上涨趋势。",
+    "stocks": "美国费城半导体指数逆势下跌。三星电子上涨 4.21%，SK 海力士上涨约 1.8%。美股与亚洲半导体板块出现分化，尚未形成全球科技板块共振。",
+    "crypto": "美股上涨而 BTC、ETH 双双下跌，说明风险偏好恢复并不全面。BTC 位于日内区间偏低位置，短线仍需观察抛压。",
+    "fx": "美债收益率维持高位，全球金融环境仍然偏紧。中美利差较大，美元资产仍具备相对利率优势。美元短期回落不代表已经进入趋势性下行周期。",
+    "commodities": "原油价格重新上涨，不利于通胀压力快速缓解。",
+    "prediction": "CME 与 Polymarket 属于不同的市场定价体系，本次未取得可核实的 Polymarket 实时概率，不混用数据。",
+    "events": "关注核心 PCE、GDP 终值以及节日期间流动性变化。",
+    "conclusion": "美股虽然连续反弹，但当前没有足够的宏观证据证明新一轮上涨周期已经开始。\n美国 10 年期国债收益率能否持续回落至 5% 以下。\nBTC 能否企稳并与美股形成上涨共振。\n明晚美国 PCE 数据是否改变美联储加息预期。\n三项全球流动性转向信号何时真正出现。\n现阶段仍应区分技术性反弹与趋势性反转。",
     "regime": {
-      "全球流动性": "偏紧",
-      "美股": "阶段性反弹",
-      "A股": "结构性行情",
-      "半导体": "区域分化",
-      "美元": "高位震荡",
-      "美债收益率": "高位运行",
-      "中国国债": "低收益率环境",
-      "黄金": "短期承压",
-      "BTC": "弱势震荡",
+      "全球股票市场": "阶段性反弹",
+      "半导体板块": "走势分化",
+      "加密货币": "持续承压",
+      "美元指数": "高位震荡",
+      "美债收益率": "维持高位",
+      "国际原油": "短线反弹",
+      "美联储政策": "偏紧缩",
+      "全球流动性": "未确认转向",
       "市场底部": "尚未确认"
     }
   },
   "notes": {
-    "stocks": "亚洲市场为12月21日收盘，美股为当地11:36盘中快照，DAX为延迟报价，非最终收盘。",
-    "crypto": "BTC、ETH为本次行情接口快照，相对前收变化；总市值为12月21日18:03北京时间的24小时统计，时间及计算口径不同。",
-    "fx": "美债2Y、10Y为12月21日盘中报价，5Y、30Y为12月18日官方数据；中国2Y为12月18日，其他期限为12月21日。BP为基点，100 BP等于1个百分点。",
-    "commodities": "12月21日不同时间的盘中报价，期货与现货口径已分别标注。"
+    "stocks": "数据日期：12 月 21 日。",
+    "crypto": "报价快照：北京时间约 09:05；涨跌幅相对行情源前收盘价。",
+    "fx": "12 月 21 日美盘盘中报价，采样时间略有差异；中债采用日终收益率。",
+    "commodities": "12 月 21 日现货、期货结算及盘中报价。"
   },
-  "limitations": "各市场不同观测时间，未核实项留空。",
+  "limitations": "部分扩展指数、历史周期涨跌幅及预测市场数据尚未完整核实，不填入估算数据。",
+  "generatedAt": "2026-12-22T09:05:00+08:00",
+  "snapshotAt": "2026-12-22T09:05:00+08:00",
+  "supplementalStocks": [
+    {
+      "id": "TAIEX",
+      "name": "台湾加权指数",
+      "value": 39520.69,
+      "change": 2.82,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "TW",
+      "url": "https://www.twse.com.tw/en/exchangeReport/FMTQIK?date=&response=html"
+    },
+    {
+      "id": "DAX",
+      "name": "德国 DAX",
+      "value": 25786,
+      "change": 1.3,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "DE",
+      "url": "https://de.marketscreener.com/boerse-nachrichten/boersen-setzen-zu-beginn-der-weihnachtswoche-erholung-fort-ce7850d3da8af72c"
+    },
+    {
+      "id": "STOXX50",
+      "name": "欧洲斯托克 50",
+      "value": 6160,
+      "change": 0.7,
+      "date": "2026-12-21",
+      "unit": "",
+      "status": "ok",
+      "market": "EU",
+      "url": "https://de.marketscreener.com/boerse-nachrichten/boersen-setzen-zu-beginn-der-weihnachtswoche-erholung-fort-ce7850d3da8af72c"
+    }
+  ],
+  "yieldComparison": {
+    "date": "2026-12-21",
+    "note": "美债盘中与中债日终，非同步报价",
+    "rows": [
+      {
+        "term": 5,
+        "us": 4.86,
+        "cn": 1.276
+      },
+      {
+        "term": 10,
+        "us": 5.022,
+        "cn": 1.515
+      },
+      {
+        "term": 30,
+        "us": 5.413,
+        "cn": 1.9701
+      }
+    ]
+  },
+  "marketStatus": {
+    "sentiment": "谨慎观察",
+    "liquidity": "偏紧",
+    "bottom": "尚未确认",
+    "cycle": "紧缩周期中的阶段性反弹",
+    "active": 0
+  },
   "preview": true
 }

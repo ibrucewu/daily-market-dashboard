@@ -85,10 +85,10 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 
 独立阅读页面 `site/daily-brief.html`，入口在 ATLAS 导航和总览。按 V4.0 日报固定八节渲染（市场、加密、外汇美债、大宗商品、利率预测、流动性预警、宏观事件、研判），主题跟随现有 `atlas-theme`。查看设计样例：`daily-brief.html?preview=1`，样例非实时数据。
 
-- 日报生成由 `daily_brief.py` 运行在原有行情构建之后。仅在北京时间 07:30 后、当天还未尝试、生产主分支启用时请求一次 OpenAI Responses API。`gpt-6-luna` 仅生成结构化研判文字，行情数值、预警和图表由已有数据计算，不交给 AI。低推理、最多3500输出 token，不使用付费搜索。模型权限仍须由自己的 API 项目验证。
+- 日报生成由 `daily_brief.py` 运行在原有行情构建之后。仅在北京时间 01:30、07:30、13:30、19:30 的专用 schedule 首次运行、该时段未尝试、生产主分支启用时请求一次 OpenAI Responses API。`gpt-6-luna` 仅生成结构化研判文字，行情数值、预警和图表由已有数据计算，不交给 AI。低推理、最多3500输出 token，不使用付费搜索。模型权限仍须由自己的 API 项目验证。
 - **启用需要人工确认**：在 Repository Settings → Secrets and variables → Actions 增加 secret `DAILY_BRIEF_API_KEY`（或已有 `OPENAI_API_KEY`，必须是 OpenAI API 项目密钥）。默认启用日报；没有密钥时生成明确标识的规则摘要，设置 variable `DAILY_BRIEF_ENABLED=false` 可关闭日报更新。PR 不调用该 API。现有 AI研判的配置和刷新机制不变。
-- 统一日报 JSON：`api/v1/daily-brief/latest.json`、`api/v1/daily-brief/index.json`、`api/v1/daily-brief/YYYY-MM-DD.json`。只保留最近365期，快照携带历史；若前次快照无法读取，不能保证恢复所有历史，建议下一阶段用持久化存储备份。失败保留最近有效日报并标注日期；当天失败不自动重复收费。
-- 目前现有接口不覆盖 DXY、铜、恒生科技、部分欧洲/台湾指数、五家央行会议/资产负债表和完整宏观日历：显示待核实，不能用模型补全。利率预测使用 Polymarket 合约报价，与 CME 不混用；历史图需至少两期同合约有效快照。样例转录了对话的原日报但未重新核实引用，链接至对应数据入口；正式数据链接来自采集快照。
+- 统一日报 JSON：`api/v1/daily-brief/latest.json`、`api/v1/daily-brief/index.json`、`api/v1/daily-brief/YYYY-MM-DD.json`。只保留最近365期，快照携带历史；若前次快照无法读取，不能保证恢复所有历史，建议下一阶段用持久化存储备份。失败保留最近有效日报并标注日期；同一时段失败不自动重复收费；每日归档保留最后一次有效简报。
+- 简报专用 Yahoo Finance 延迟行情补充 DXY、离岸人民币、原油期货、COMEX 铜、恒生科技、欧洲/台湾指数；仍缺少完整五家央行会议/资产负债表和宏观日历：显示待核实，不能用模型补全。利率预测仅匹配明确合约口径，CME 缺失则标为待核实，与 Polymarket 不混用；历史图需至少两期同合约有效快照。样例转录了对话的原日报但未重新核实引用，链接至对应数据入口；正式数据链接来自采集快照。
 - 本地验收：`python3 -m unittest test_daily_brief -v`；简报浏览器预览：安装 Playwright 后运行 `CHROME=/usr/bin/chromium python3 tests/daily_brief_browser.py`，自动使用官网 URL 与本地模拟数据，生成 `screenshots/` 内桌面/H5 预览；本地 HTTP 仍可直接预览首页，简报域名锁会拒绝 localhost。线上排版样例仍可从官网直接打开 `?preview=1`。
 - ChatGPT 手动询问的日报只有在读取相同 URL 的 JSON 时才能与网页内容一致；本变更不会自动改变 ChatGPT 对话的行为。
 

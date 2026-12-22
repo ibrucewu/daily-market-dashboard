@@ -6,6 +6,9 @@ on:
     paths:
       - "site/daily-brief*"
       - "daily_brief.py"
+      - "brief_quotes.py"
+      - "build.py"
+      - "test_daily_brief.py"
       - "config/daily-brief-approved.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -16,7 +19,7 @@ on:
         default: false
   schedule:
     - cron: '13,43 * * * *'
-    - cron: '30 23 * * *' # 07:30 Beijing, daily report
+    - cron: '30 5,11,17,23 * * *' # 01:30, 07:30, 13:30, 19:30 Beijing
 permissions:
   contents: read
   actions: read
@@ -47,6 +50,7 @@ jobs:
         env:
           PREVIOUS_SNAPSHOT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/snapshot.json
           DAILY_BRIEF_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAILY_BRIEF_ENABLED != 'false' }}
+          DAILY_BRIEF_ALLOW_PAID: ${{ github.event_name == 'schedule' && github.event.schedule == '30 5,11,17,23 * * *' && github.run_attempt == '1' }}
           DAILY_BRIEF_API_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.DAILY_BRIEF_API_KEY || secrets.OPENAI_API_KEY || (vars.AI_PROVIDER == 'openai' && (!vars.AI_BASE_URL || vars.AI_BASE_URL == 'https://api.openai.com/v1') && secrets.AI_API_KEY)) || '' }}
           AI_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (vars.AI_ENABLED || 'true') || 'false' }}
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'deepseek' }}
@@ -127,4 +131,3 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-

@@ -33,6 +33,28 @@ class DailyBriefTest(unittest.TestCase):
             self.assertEqual(json.loads((root/"latest.json").read_text())["date"],"2026-12-22")
             self.assertTrue((root/"2026-12-22.json").exists())
 
+    def test_four_slots_no_repeated_calls(self):
+        calls=[]
+        with tempfile.TemporaryDirectory() as tmp:
+            prev={}
+            for hour in (1,7,13,19):
+                for minute in (29,30,43,59):
+                    now=NOW.replace(hour=hour,minute=minute)
+                    data={}
+                    run(data,prev,now,ENV,lambda *_:(calls.append(now) or ANALYSIS),Path(tmp))
+                    prev=data
+                self.assertEqual(len(calls),(hour-1)//6+1)
+            self.assertEqual(len(calls),4)
+            self.assertEqual(prev["dailyBriefAttempt"],"2026-12-22T19:30")
+
+    def test_nonpaid_push_and_stale_oil(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first={}
+            run(first,{},NOW,{**ENV,"DAILY_BRIEF_ALLOW_PAID":"false"},
+                lambda *_:self.fail("unexpected paid call"),Path(tmp))
+            self.assertIsNone(first["dailyBriefAttempt"])
+            self.assertEqual(make_facts({"alerts":{"oil":"triggered"}},NOW,{})["alerts"][0]["state"],"unverified")
+
     def test_failure_keeps_last_and_no_retry(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -56,7 +78,7 @@ class DailyBriefTest(unittest.TestCase):
             def fail(*_): self.fail("unexpected network request")
             run({}, {}, NOW, {}, fail, root)
             early={}
-            run(early, {}, NOW.replace(hour=6), ENV, fail, root)
+            run(early, {}, NOW.replace(hour=0), ENV, fail, root)
             self.assertEqual(json.loads((root/"latest.json").read_text())["analysisMode"],"rules")
             self.assertIsNone(early.get("dailyBriefAttempt"))
 
@@ -76,12 +98,12 @@ class DailyBriefTest(unittest.TestCase):
             root=Path(tmp)
             def fail(*_):self.fail("early release should not call AI")
             data={}
-            run(data,{},NOW.replace(hour=2),ENV,fail,root,approved_report=reviewed)
+            run(data,{},NOW.replace(hour=0),ENV,fail,root,approved_report=reviewed)
             actual=json.loads((root/"latest.json").read_text())
             self.assertEqual(actual,reviewed)
             self.assertEqual(actual["analysisMode"],"reviewed")
-            self.assertEqual(actual["crypto"][0]["low"],44684)
-            self.assertEqual(len(actual["analysis"]["regime"]),10)
+            self.assertEqual(actual["crypto"][0]["low"],44549)
+            self.assertEqual(len(actual["analysis"]["regime"]),9)
 
     def test_same_day_yields_only(self):
         data={"rows":{f"DGS{n}":{"history":[["2026-12-18",v],["2026-12-21",v+0.1]] if n!=30 else [["2026-12-18",v]]} for n,v in [(2,4.81),(5,4.82),(10,4.98),(30,5.37)]}}

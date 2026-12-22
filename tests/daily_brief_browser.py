@@ -58,17 +58,17 @@ try:
             page.locator("#report").wait_for(state="visible")
             assert page.locator("#report section").count()==8
             assert page.locator("#report a[href^='http'], #report .sources").count()==0
-            assert page.locator("#section-1 tbody tr").count()==14
-            assert page.locator("#section-3 tbody tr").count()==11
+            assert page.locator("#section-1 tbody tr").count()==13
+            assert page.locator("#section-3 tbody tr").count()==10
             assert page.locator("#section-4 tbody tr").count()==5
             assert page.locator("#section-2 table").count()==0
-            assert page.locator("#section-2 .grid .card").count()==2
-            assert page.locator("#section-3 .card").count()==3
-            assert page.locator("#section-5 .card").count()==2
-            assert page.locator("#section-8 tbody tr").count()==10
-            assert page.locator("#section-6 .metric").inner_text()=="0 / 3"
+            assert page.locator("#section-2 .grid > div").count()==2
+            assert page.locator("#section-3 .card").count()==5
+            assert page.locator("#section-5 .card").count()==1
+            assert page.locator("#section-8 tbody tr").count()==9
+            assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
             assert page.locator("main").bounding_box()["width"]<=768
-            assert page.locator("#section-1 thead").inner_text().split()==["市场","指数","最新点位","涨跌幅"]
+            assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.select_option("#theme",mode)
             page.screenshot(path=out/f"daily-brief-{w}-{mode}.png",full_page=True)
@@ -89,20 +89,20 @@ try:
             page.goto(url)
             page.locator("#report").wait_for(state="visible")
             page.select_option("#archive","2026-12-21")
-            page.locator("#report .meta").first.filter(has_text="2026-12-21").wait_for()
+            page.locator("#report .date-main").first.filter(has_text="2026 年 12 月 21 日").wait_for()
             assert page.locator("#report section").count()==8
             assert page.locator("#report a[href^='http'], #report .sources").count()==0
-            assert page.locator("#section-1 tbody tr").count()==14
-            assert page.locator("#section-3 tbody tr").count()==11
+            assert page.locator("#section-1 tbody tr").count()==13
+            assert page.locator("#section-3 tbody tr").count()==10
             assert page.locator("#section-4 tbody tr").count()==5
             assert page.locator("#section-2 table").count()==0
-            assert page.locator("#section-2 .grid .card").count()==2
-            assert page.locator("#section-3 .card").count()==3
-            assert page.locator("#section-5 .card").count()==2
-            assert page.locator("#section-8 tbody tr").count()==10
-            assert page.locator("#section-6 .metric").inner_text()=="0 / 3"
+            assert page.locator("#section-2 .grid > div").count()==2
+            assert page.locator("#section-3 .card").count()==5
+            assert page.locator("#section-5 .card").count()==1
+            assert page.locator("#section-8 tbody tr").count()==9
+            assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
             assert page.locator("main").bounding_box()["width"]<=768
-            assert page.locator("#section-1 thead").inner_text().split()==["市场","指数","最新点位","涨跌幅"]
+            assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             assert not errors,errors
             page.close()
         browser.close()
