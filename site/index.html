@@ -5,11 +5,11 @@
 <meta name="apple-mobile-web-app-title" content="全球市场"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="bull-day-180.png"><link rel="manifest" href="bull-day.webmanifest">
 <title>ATLAS · 全球行情</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
-<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=263">
-<script defer src="brand.js?v=3"></script>
+<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=264">
+<script defer src="brand.js?v=4"></script>
 <script defer src="app.js?v=240"></script><script defer src="preferences.js?v=501"></script><script defer src="reader.js?v=506"></script><script defer src="atlas.js?v=504"></script>
-<link rel="stylesheet" href="v5.css?v=514"><link rel="stylesheet" href="brief-embed.css?v=502">
-<script defer src="daily-brief.js?v=501"></script>
+<link rel="stylesheet" href="v5.css?v=515"><link rel="stylesheet" href="brief-embed.css?v=502">
+<script defer src="daily-brief.js?v=502"></script>
 </head>
 <body class="v5">
 <div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div><nav class="v5-nav" aria-label="页面模块"><span class="nav-indicator" aria-hidden="true"></span><a href="#home" data-page="home"><span class="ui-icon" style="--icon:url(home.svg)" aria-hidden="true"></span><span>首页</span></a><a href="#asia" data-page="asia"><span class="ui-icon" style="--icon:url(globe.svg)" aria-hidden="true"></span><span>亚盘</span></a><a href="#global" data-page="global"><span class="ui-icon" style="--icon:url(chart.svg)" aria-hidden="true"></span><span>全球</span></a><a href="#daily-brief" data-page="daily-brief"><span class="ui-icon" style="--icon:url(brief.svg)" aria-hidden="true"></span><span>简报</span></a><a href="#search" data-page="search"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><span>搜索</span></a><button id="settings" class="settings-open" aria-haspopup="dialog" aria-expanded="false"><span class="ui-icon" style="--icon:url(settings.svg)" aria-hidden="true"></span><span>设置</span></button></nav>
@@ -45,7 +45,7 @@
 <section id="macro"><h2>宏观经济</h2></section>
 <section id="alerts"><h2>全球流动性预警</h2></section>
 <section id="predictions"><h2>预测市场 · Polymarket</h2></section>
-<div id="daily-brief" hidden><div class="toolbar"><label for="brief-archive">历史日报</label><select id="brief-archive" disabled><option>加载中</option></select><a id="brief-preview" href="?preview=1#daily-brief">查看排版样例</a></div><p id="brief-status" role="status">正在加载日报…</p><article id="report" hidden></article></div>
+<div id="daily-brief" hidden><div class="toolbar"><label for="brief-archive">历史日报</label><select id="brief-archive" disabled><option>加载中</option></select></div><p id="brief-status" role="status">正在加载日报…</p><article id="report" hidden></article></div>
 <div id="search-pane" hidden><div class="search-head"><label class="v5-search-field"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><input id="inline-query" type="search" autocomplete="off" placeholder="搜索市场、资产或快讯" aria-label="搜索市场、资产或快讯"><button id="searchClear" aria-label="清除搜索" hidden><span class="ui-icon" style="--icon:url(close.svg)" aria-hidden="true"></span></button></label><button id="searchCancel" aria-label="取消搜索" hidden><span class="ui-icon" style="--icon:url(close.svg)" aria-hidden="true"></span></button></div><div class="segments search-scope" id="searchScope" hidden><button data-scope="all" aria-pressed="true">全部</button><button data-scope="market" aria-pressed="false">市场</button><button data-scope="news" aria-pressed="false">快讯</button></div><div id="inline-matches"></div></div>
 <div class="page-footer"><button class="settings-open page-settings" aria-haspopup="dialog" aria-expanded="false"><span class="ui-icon" style="--icon:url(settings.svg)" aria-hidden="true"></span><span>设置</span></button></div>
 </main>
@@ -71,7 +71,7 @@
 <label class="settings-row" hidden><span>模块吸附</span><input class="ios-switch" type="checkbox" id="snapPages"></label>
 </div>
 <div class="settings-group"><button class="settings-row settings-link" id="edit"><span>编辑布局</span></button></div>
-<div class="settings-footer"><button id="settingsDone">完成</button></div>
+<div class="settings-footer"><span id="appVersion" class="app-version"></span><button id="settingsDone">完成</button></div>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

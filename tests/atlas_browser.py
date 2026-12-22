@@ -207,6 +207,27 @@ with sync_playwright() as pw:
         assert abs(title_asia['x']-title_home['x'])<=2 and abs(title_asia['y']-title_home['y'])<=2,(title_home,title_asia)
         lens_asia=page.evaluate("document.querySelector('.nav-indicator').getBoundingClientRect().x+document.querySelector('.nav-indicator').getBoundingClientRect().y")
         assert lens_asia!=lens_home
+        # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
+        assert page.locator('#brief-preview,#preview').count()==0
+        assert '查看排版样例' not in page.locator('body').inner_text()
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.2'
+        title_xs=[]
+        for pg in ('home','asia','global','daily-brief','search'):
+            top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
+            title_xs.append(page.locator('#page-heading h1').bounding_box()['x'])
+        assert max(title_xs)-min(title_xs)<=2,title_xs
+        page.locator('#settings').click()
+        assert page.locator('#appVersion').inner_text()=='ATLAS 1.0.0 · 迭代 V0.1.2'
+        page.locator('#settingsDone').click()
+        top.locator('[href="#home"]').click(); page.wait_for_timeout(350)
+        page.set_viewport_size(dict(width=2560,height=1200)); page.wait_for_timeout(300)
+        cap=page.evaluate("""()=>{const nav=document.querySelector('.v5-nav').getBoundingClientRect();
+          const main=document.querySelector('main').getBoundingClientRect();
+          return {left:nav.left,right:main.right,total:main.right-nav.left+18}}""")
+        assert cap['total']<=1920+2,cap
+        assert abs(cap['left']-(2560-1920)/2-18)<=2,cap
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.set_viewport_size(dict(width=width,height=height)); page.wait_for_timeout(300)
         # Drag the glass lens across tabs and release on 全球.
         nav_box=top.bounding_box(); asia_box=top.locator('[href="#asia"]').bounding_box(); global_box=top.locator('[href="#global"]').bounding_box()
         vertical=nav_box['height']>nav_box['width']
@@ -237,7 +258,7 @@ with sync_playwright() as pw:
             return new Set([css.paddingLeft,css.paddingRight,css.paddingTop,css.paddingBottom]).size===1
           }) && [...document.querySelectorAll('.scroll tr')].every(r=>
             !r.offsetHeight || r.offsetHeight >= (r.closest('#macro tbody,#predictions tbody')?72:64)
-          ) && getComputedStyle(document.querySelector('.dot-tag em')).fontSize==='9px'
+          ) && getComputedStyle(document.querySelector('.dot-tag em')).fontSize==='11px'
         }''')
         assert page.evaluate("""()=>{
           globeState.paused=true

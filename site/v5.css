@@ -310,3 +310,70 @@ body.keyboard-open .v5-nav{transform:translateY(calc(100% + 24px));opacity:0;poi
 .v5 input[type=search]{-webkit-appearance:none;appearance:none}
 .v5 input[type=search]::-webkit-search-cancel-button,.v5 input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none!important}
 .v5 .segments button,.v5 .segments button:hover{text-decoration:none}
+
+/* V0.1.2: unified layout tokens, 1920 app cap (sidebar + content), HIG audit fixes. */
+:root{
+  --app-max:1920px;              /* whole app: sidebar + content */
+  --page-gutter:24px;            /* desktop content side gutter, all five pages */
+  --page-gutter-mobile:16px;
+  --section-gap:28px;
+  --card-radius:16px;
+  --control-radius:999px;
+  --reading-max:860px;           /* brief/search reading column, left-aligned with title */
+  --accent-fill:#0071ec;         /* white text on blue >= 4.5:1 (tokens.md) */
+  --accent-text:#0062ce;         /* blue text on light surfaces >= 4.5:1 */
+  --placeholder:rgba(60,60,67,.76);
+}
+:root[data-mode=dark]{--accent-fill:#0974df;--accent-text:#3f9eff;--placeholder:rgba(235,235,245,.6)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--accent-fill:#0974df;--accent-text:#3f9eff;--placeholder:rgba(235,235,245,.6)}}
+@media(min-width:768px){
+  /* Center the whole app (fixed sidebar + content) once viewport exceeds 1920. */
+  body.v5{padding-left:calc(var(--v5-sidebar) + max(0px,(100vw - var(--app-max))/2))}
+  .v5 .v5-nav{left:calc(18px + max(0px,(100vw - var(--app-max))/2))}
+  .v5 main:not(.editing),.v5 #loading{
+    width:calc(100% - var(--page-gutter)*2);
+    max-width:calc(var(--app-max) - var(--v5-sidebar) - var(--page-gutter)*2);
+    margin-inline:var(--page-gutter);
+  }
+  .v5 main:not(.editing){gap:var(--section-gap)}
+  /* Brief/search share the same left edge as every other page; only the
+     reading column is narrower, it is not re-centered. */
+  .v5 main #daily-brief,.v5 #search-pane{width:min(100%,var(--reading-max));margin-inline:0}
+  .v5[data-page=daily-brief] #page-heading{width:auto;margin-inline:0}
+}
+@media(max-width:767px){
+  .v5 main:not(.editing){gap:24px}
+  .v5 #page-heading,.v5 #search-pane,.v5 main #daily-brief{padding-inline:var(--page-gutter-mobile)}
+}
+/* Card radius consistency across pages. */
+.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,.v5 .tiles>div,
+.v5 #daily-brief #report .card{border-radius:var(--card-radius)}
+/* Contrast: blue text/fills use computed tokens, placeholders meet 4.5:1. */
+.v5 .tools button.ai{color:var(--accent-text)}
+.v5 .tools button.ai[aria-expanded=true],.v5 #tabDone{background:var(--accent-fill)}
+#settingsDone{background:var(--accent-fill)}
+html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #settingsDone{background:var(--accent-fill)}}
+.v5-search-field input::placeholder,.v5 input::placeholder{color:var(--placeholder)}
+.settings-caption,.settings-value{color:rgba(60,60,67,.73)}
+/* Touch targets: 44pt on coarse pointers (accessibility.md > Mobility). */
+@media(pointer:coarse),(max-width:767px){
+  .v5 select,.v5 .tools>button,.v5 .again,.v5 .retry,.v5 .segments button,
+  .search-scope button,.recent-clear,#inline-matches .recent-clear{min-height:44px}
+  .page-settings{min-height:44px}
+  #searchCancel{width:44px;height:44px}
+  #searchClear{position:relative}
+  #searchClear:before{content:"";position:absolute;inset:-9px}
+  .legend button{min-width:44px;min-height:44px}
+}
+/* Increase Contrast: stronger separators, opaque navigation. */
+@media(prefers-contrast:more){
+  :root{--line:rgba(60,60,67,.55)}
+  :root[data-mode=dark]{--line:rgba(235,235,245,.5)}
+  .v5 .v5-nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--line)}
+  .nav-indicator{background:color-mix(in srgb,var(--accent) 22%,var(--paper));-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* Settings version line + brief retry (feedback in place, not an alert). */
+.settings-footer{align-items:center;justify-content:space-between;gap:16px}
+.app-version{font-size:13px;color:var(--muted)}
+.brief-retry{color:var(--accent-text);font-weight:600;min-height:44px;padding:6px 10px}

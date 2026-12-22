@@ -6,7 +6,7 @@ const embedded=document.getElementById('daily-brief');
 const officialRoot='/daily-market-dashboard/';
 const validPath=embedded?[officialRoot,officialRoot+'index.html'].includes(location.pathname):location.pathname===officialPath;
 const host=embedded||document;
-const $=s=>host.querySelector(embedded&&['#status','#archive','#preview'].includes(s)?s.replace('#','#brief-'):s);
+const $=s=>host.querySelector(embedded&&['#status','#archive'].includes(s)?s.replace('#','#brief-'):s);
 if(location.origin!==officialOrigin||!validPath||window.self!==window.top){
     $('.toolbar').hidden=true;
     const report=$('#report');
@@ -109,9 +109,10 @@ const theme=$('#theme');if(theme){theme.value=document.documentElement.dataset.m
 const path='api/v1/daily-brief/';
 async function json(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('load');return r.json()}
 const archive=$('#archive');let latest='',ticket=0;
+function showError(text,retry){const st=$('#status');st.hidden=false;st.textContent=text+' ';const b=document.createElement('button');b.type='button';b.className='brief-retry';b.textContent='重试';b.addEventListener('click',retry);st.append(b)}
 async function load(date){const t=++ticket;$('#status').hidden=false;$('#status').textContent='正在加载日报…';$('#report').hidden=true;
-try{const d=await json(date?path+date+'.json':path+'latest.json');if(t!==ticket)return;if(!d)throw Error('empty');render(d);$('#status').textContent=d.date===new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())?'':'历史日报 · '+d.date+'（尚未发布今日新版）';$('#status').hidden=!$('#status').textContent;}catch{if(t!==ticket)return;$('#status').textContent='暂未发布有效日报，或网络加载失败。可查看排版样例。'}}
-let started=false;async function start(){if(started)return;started=true;if(new URLSearchParams(location.search).get('preview')==='1'){try{render(await json('daily-brief-preview.json'));$('#status').hidden=true;archive.innerHTML='<option>设计样例</option>';$('#preview').href=embedded?'./#daily-brief':'daily-brief.html';$('#preview').textContent='返回正式日报'}catch{$('#status').textContent='排版样例加载失败'}return}try{const manifest=await json(path+'index.json');latest=manifest.latest; const dates=manifest.dates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));archive.replaceChildren(...dates.map(d=>new Option(d,d)));archive.disabled=!dates.length;if(!dates.length)archive.append(new Option('暂无归档'));archive.addEventListener('change',()=>load(archive.value));await load(latest)}catch{$('#status').textContent='暂未发布有效日报。可查看排版样例。';archive.innerHTML='<option>暂无归档</option>'}}
+try{const d=await json(date?path+date+'.json':path+'latest.json');if(t!==ticket)return;if(!d)throw Error('empty');render(d);$('#status').textContent=d.date===new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())?'':'历史日报 · '+d.date+'（尚未发布今日新版）';$('#status').hidden=!$('#status').textContent;}catch{if(t!==ticket)return;showError('暂未发布有效日报，或网络加载失败。',()=>load(date))}}
+let started=false;async function start(){if(started)return;started=true;if(new URLSearchParams(location.search).get('preview')==='1'){try{render(await json('daily-brief-preview.json'));$('#status').hidden=true;archive.innerHTML='<option>设计样例</option>'}catch{$('#status').textContent='排版样例加载失败'}return}try{const manifest=await json(path+'index.json');latest=manifest.latest; const dates=manifest.dates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));archive.replaceChildren(...dates.map(d=>new Option(d,d)));archive.disabled=!dates.length;if(!dates.length)archive.append(new Option('暂无归档'));archive.addEventListener('change',()=>load(archive.value));await load(latest)}catch{showError('暂未发布有效日报。',()=>{started=false;start()});archive.innerHTML='<option>暂无归档</option>'}}
 if(embedded){document.addEventListener('atlas:brief-open',start);if(!embedded.hidden)start()}else start();
 
 })();
