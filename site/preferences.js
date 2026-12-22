@@ -19,8 +19,7 @@ function referenceLabel(key){
   if(!['crypto','oil'].includes(marketOf(key)))return ''
   const value=referencePrice(key)
   if(!value)return ''
-  const suffix=assets[key].unit.includes('盎司')?'/oz':assets[key].unit.includes('桶')?'/bbl':''
-  return '<small class="estimate">'+value+' '+currency+suffix+'</small>'
+  return '<small class="estimate">'+value+' '+currency+'</small>'
 }
 
 function rateNote(){
@@ -29,7 +28,7 @@ function rateNote(){
   if(currency==='USD')return basis
   if(!Number.isFinite(fx?.price)||fx.price<=0||!fx.source||!fx.asOf)return english?'FX unavailable · Original quotes':'汇率不可用，显示原始报价'
   const source=english?fx.source.replace('欧洲央行 · 同日参考汇率折算','ECB · same-day cross rate'):fx.source
-  return basis+' USD/CNY '+fx.price.toFixed(4)+' · '+source+' · '+fx.asOf+(fx.dataStatus==='stale'?(english?' (previous)':'（上期）'):'')
+  return basis+' USD/CNY '+fx.price.toFixed(2)+' · '+source+' · '+fx.asOf+(fx.dataStatus==='stale'?(english?' (previous)':'（上期）'):'')
 }
 
 const interfaceText={

@@ -225,6 +225,9 @@ body[data-page=search].search-focus #page-heading{opacity:0;transform:translateY
 .recent-clear{color:#ff3b30;font-size:15px;padding:6px 2px;min-height:36px}
 .search-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
 #inline-matches .search-cat{display:flex;align-items:flex-end;justify-content:flex-start;min-height:92px;border:0;border-radius:16px;padding:12px;color:#fff;font-size:16px;font-weight:700;animation:row-in .45s cubic-bezier(.28,1.2,.38,1) both}
+#inline-matches .search-cat{position:relative;overflow:hidden;text-align:left}
+#inline-matches .search-cat>span{position:relative;z-index:1}
+#inline-matches .search-cat .cat-icon{position:absolute;right:-10px;bottom:-12px;width:76px;height:76px;color:#fff;opacity:.32;pointer-events:none}
 #inline-matches .search-cat:after{display:none}
 #inline-matches .search-cat:active{transform:scale(.96)}
 @media(max-width:767px){

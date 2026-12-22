@@ -9,7 +9,7 @@ const today=()=>beijing(Date.now())
 const shift=(s,n)=>iso(Date.parse(s)+n*day)
 
 const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10.slice()}
-const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:unit||'%'}]))
+const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:displayUnit(unit||'%')}]))
 const panels={}
 const main=$('main')
 const defaults=all('main section:not(#daily-brief section)').map(s=>s.id)
@@ -619,15 +619,17 @@ function plot(host,lines,unit,mode='line'){
       if(i&&low===high)break
       ctx.strokeStyle=style.getPropertyValue('--line')
       ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke()
-      if(!ends.some(e=>Math.abs(e.top-y(v))<18))ctx.fillText(number(v,unit.includes('元')&&high-low<.1?4:Math.abs(v)>100?0:2),right+10,y(v)+4)
+      if(!ends.some(e=>Math.abs(e.top-y(v))<18))ctx.fillText(number(v,2),right+10,y(v)+4)
     }
     if(low<=0&&high>=0){ctx.fillRect(left,y(0),right-left,.7)}
-    ctx.textAlign='center'
     const ticks=Math.min(w<480?4:7,dates.length)
     for(let i=0;i<ticks;i++){
       const j=Math.round(i*(dates.length-1)/Math.max(1,ticks-1))
-      ctx.fillText(dates[j].slice(-5),Math.max(20,x(j)),h-5)
+      const first=i===0,last=i===ticks-1
+      ctx.textAlign=first?'left':last?'right':'center'
+      ctx.fillText(first||last?dates[j]:dates[j].slice(-5),first?left:last?right:x(j),h-5)
     }
+    ctx.textAlign='left'
     if(hover>=0){
       ctx.fillStyle=style.getPropertyValue('--accent')
       ctx.globalAlpha=.11
@@ -719,7 +721,7 @@ function initPanel(el){
   const id=el.id
   const p=panels[id]={el,id,keys:[...(initial[id]||[])],revision:0}
   const options=ranges[id]||byDefault(marketRanges,30)
-  const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','突发']}
+  const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国']}
   const head=document.createElement('div')
   head.className='head'
   head.append(el.querySelector('h2'))
@@ -735,7 +737,7 @@ function initPanel(el){
   if(id!=='calendar')p.start.max=p.end.max=today()
   if(id==='rates')head.querySelector('.tools').insertAdjacentHTML('afterbegin','<span>走势区间</span>')
   if(id==='chart'||id==='predictions'){p.dates.childNodes[1].textContent='截至 ';p.start.hidden=true}
-  if(id==='alerts')head.querySelector('.tools').hidden=true
+  if(id==='alerts'||id==='news')head.querySelector('.tools').hidden=true
   if(id==='chart')initComparison(p)
   applyRange(p)
   p.range.onchange=()=>{p.dates.hidden=p.range.value!=='custom';applyRange(p);update(p)}
@@ -909,7 +911,7 @@ async function market(p,rev){
     rows[k]={date,value,status:q.dataStatus==='stale'?'fallback':'ok',pts,delta}
   }
   const observed=keys.flatMap(k=>rows[k]?.pts.map(a=>a[0])||[]).sort()
-  p.coverage.textContent=observed.length?'实际覆盖 '+observed[0]+' 至 '+observed.at(-1)+' · 日度观测':'所选 '+start+' 至 '+end
+  p.coverage.textContent=''
 
   if(id==='chart'){
     p.coverage.textContent=''
@@ -975,7 +977,7 @@ function other(p){
   const {id,body,start,end}=p
   const inRange=d=>d>=start.value&&d<=end.value
   const periodDate=d=>d.replace(/^(\d{4})(?:[- ]?Q|年第(?:1-)?)([1-4])(?:季度)?$/,(_,y,q)=>y+'-'+String(q*3).padStart(2,'0')).slice(0,7)+'-01'
-  p.coverage.textContent=start.value+' 至 '+end.value
+  p.coverage.textContent=''
   if(id==='cnrates'){
     const label=p.category.value
     const bond=label==='10年国债'
@@ -989,11 +991,10 @@ function other(p){
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
-    p.el.querySelector('.periods').hidden=!!p.linked
     p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
-    const items=news.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(n=>(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
-    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
+    const items=news.sort((a,b)=>(b.importance==='high')-(a.importance==='high')||Date.parse(b.published)-Date.parse(a.published))
+    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
   }
   if(id==='calendar'){
     body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
@@ -1015,7 +1016,7 @@ function other(p){
     const rows=(p.category.value==='中国'?macroCnOrder:macroUsOrder).map(k=>snapshot.macro?.[k]).filter(Boolean)
     const data=rows.map(m=>[m,(m.history||[]).filter(([d])=>inRange(periodDate(d)))]).filter(([,h])=>h.length)
     const pair=data.find(([m])=>m.id===p.macro)||data[0]
-    if(pair)p.coverage.textContent='实际覆盖 '+pair[1][0][0]+' 至 '+pair[1].at(-1)[0]+' · 按统计期'
+    if(pair)p.coverage.textContent=''
     if(pair)plot(p.plot,[{name:pair[0].name,points:pair[1]}],pair[0].unit,'bar')
     table(p,['指标 / 统计期','实际','前值','较上期','预期','公布日','走势'],data.map(([m,h])=>[m.id,`<button class="asset macro-asset" data-macro-id="${m.id}">${esc(m.name)}</button><small>${esc(h.at(-1)[0])}</small>`,formatMacroValue({...m,value:h.at(-1)[1]}),formatMacroValue({...m,value:h.at(-2)?.[1]??(h.at(-1)[0]===m.period?m.previous:null)}),h.at(-1)[0]===m.period?formatMacroChange(m):'—','—','—',`<button data-series="${m.id}">查看走势</button>`]))
     all('[data-series]',body).forEach(b=>b.onclick=()=>{p.macro=b.dataset.series;update(p)})
@@ -1069,7 +1070,6 @@ function segment(select){
 }
 async function update(p){
   p.syncSegments?.forEach(sync=>sync())
-  p.syncTopic?.()
   const rev=++p.revision
   if(p.rateTabs)for(const b of p.rateTabs.children){
     b.disabled=!Number.isFinite(snapshot.quotes[b.value]?.price)
@@ -1110,12 +1110,6 @@ function renderModuleSummary(p){
 async function summary(p){return renderModuleSummary(p)}
 const statusTone=t=>/待核实|无数据|缺失|暂无|中性|尚待|待进一步/.test(t)?'neutral':/阶段性反弹|短线反弹|反弹未确认|尚未确认|未确认|震荡|分化|谨慎|高位/.test(t)?'warning':/承压|紧缩|偏紧|高风险|避险|下跌|走弱|弱势|暴跌|恐慌|加息/.test(t)?'danger':/转强|宽松|已确认|已触发|上涨|走强|回暖|向好|修复|扩张|降息|反弹/.test(t)?'success':'neutral'
 all('main section:not(#overview):not(#briefing):not(#sentiment)').forEach(initPanel)
-const news=panels.news
-news.topic=document.createElement('select')
-news.topic.setAttribute('aria-label','快讯主题')
-news.category.after(news.topic)
-news.topic.onchange=()=>update(news)
-news.category.innerHTML='<option>全部</option><option>突发</option>'
 for(const p of Object.values(panels)){
   p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
   p.syncSegments.forEach(sync=>sync())
@@ -1141,14 +1135,14 @@ function render(data){
   if(snapshot?.updated===data.updated)return
   if(data.fxOrder?.length){
     for(const [k] of lists.fx)if(k!=='DEXCHUS')delete assets[k]
-    lists.fx.splice(0,lists.fx.length,...data.fxOrder.map(k=>[k,data.quotes[k].symbol,'元']))
-    for(const [k,name] of lists.fx)assets[k]={name,unit:'元'}
+    lists.fx.splice(0,lists.fx.length,...data.fxOrder.map(k=>[k,data.quotes[k].symbol,'CNY']))
+    for(const [k,name] of lists.fx)assets[k]={name,unit:'CNY'}
     const overseas=panels.chart.groups[1]
     if(!assets[overseas.key]){
       overseas.key='SP500'
       panels.chart.keys=panels.chart.groups.filter(g=>g.enabled).map(g=>g.key)
     }
-    overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='元'),...lists.fx]
+    overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='CNY'),...lists.fx]
   }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
   data={...data,quotes:Object.fromEntries(freshQuotes)}
@@ -1185,7 +1179,7 @@ function render(data){
       ? '<h4>近期关注焦点</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
     const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
-    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
+    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel}`
   }
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
   const sentHost = $('#SENTIMENT')
@@ -1233,14 +1227,6 @@ function render(data){
     plot(history,[{name:'近 30 日',points:data.sentiment.crypto.history}],'分')
     observer.observe(history)
   }
-  const prior=news.topic.value
-  news.topic.replaceChildren(new Option('全部',''),...[...new Set([...newsData,...(snapshot.news||[])].map(n=>n.category).filter(Boolean))].map(s=>new Option(topicName(s),s)))
-  news.topic.value=prior
-  if(news.topic.selectedIndex<0)news.topic.selectedIndex=0
-  news.el.querySelector('.topics')?.remove()
-  news.syncTopic=segment(news.topic)
-  news.topic.nextElementSibling.className='segments topics'
-  news.syncTopic()
   const loads=[]
   for(const p of Object.values(panels)){
     applyRange(p)

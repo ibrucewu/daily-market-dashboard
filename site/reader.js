@@ -21,12 +21,12 @@ function masthead(){
   $('#fxNote').textContent=rateNote()
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
-    const unit={BTC:'USDT',XAUUSD:'USD/oz',DEXCHUS:'CNY'}[k]
+    const unit={BTC:'USD',XAUUSD:'USD',DEXCHUS:'CNY'}[k]
     const original=price(k,q?.price)+' '+unit
     const estimate=referencePrice(k)
     btn.title=original+' · '+(q?.asOf||'暂无报价')+' · 缺少同源滚动 24 小时基准'
     btn.innerHTML=`<span>${{BTC:'BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
-      <strong>${estimate||price(k,q?.price)}<small>${estimate?currency+(k==='XAUUSD'?'/oz':''):unit}</small></strong>
+      <strong>${estimate||price(k,q?.price)}<small>${estimate?currency:unit}</small></strong>
       <small class="original">${estimate?original:''}</small>
       <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div>`
     const trend=document.createElement('div')
@@ -118,8 +118,8 @@ function marketPlot(p,rows,lines){
   const dates=points.length?[...points[0].keys()].filter(d=>points.every(s=>s.has(d))):[]
   const first=dates[0],last=dates.at(-1)
   if(first&&last){
-    p.coverage.textContent=multi||p.range.value==='custom'?(multi?'共同区间 ':'区间 ')+first+' — '+last:''
-    if(!multi&&keys.length===1&&last!==snapshot.quotes[keys[0]]?.asOf)p.coverage.textContent+=(p.coverage.textContent?' · ':last+' ')+'期末 '+price(keys[0],points[0].get(last))+' '+assets[keys[0]].unit
+    p.coverage.textContent=''
+    if(!multi&&keys.length===1&&last!==snapshot.quotes[keys[0]]?.asOf)p.coverage.textContent=last+' 期末 '+price(keys[0],points[0].get(last))+(assets[keys[0]].unit?' '+assets[keys[0]].unit:'')
   }
   if(!keys.length){
     p.plot.innerHTML='选择资产查看走势　<button data-restore>恢复默认</button>'
@@ -169,8 +169,16 @@ function openFinder(p,inline=false){
         for(const value of recent)option(value,()=>{query.value=value;renderList();query.focus()})
       }
       const cats=document.createElement('div');cats.className='search-cats'
-      for(const [name,hash,color] of [['全球','#global','#34c759'],['亚盘','#asia','#007aff'],['加密货币','#crypto','#ff9500'],['商品','#oil','#ff3b30'],['外汇','#fx','#32ade6'],['国债','#rates','#00c7be'],['宏观','#macro','#ff2d55'],['预测市场','#predictions','#30b0c7']]){
-        const card=document.createElement('button');card.className='search-cat';card.style.background=color;card.textContent=name
+      for(const [name,hash,color,icon] of [['全球','#global','#34c759','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/>'],
+        ['亚盘','#asia','#007aff','<path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 5V2.5M5.6 7.6 3.8 5.8M18.4 7.6l1.8-1.8M2.5 21h19M6 17h12"/>'],
+        ['加密货币','#crypto','#ff9500','<path d="M9 4v16M9 4h5.5a3.5 3.5 0 0 1 0 7H9m0 0h6.5a3.5 3.5 0 0 1 0 7H9M12 2.5V4m0 16v1.5"/>'],
+        ['商品','#oil','#ff3b30','<path d="M7 9h10l2 7H5L7 9Z"/><path d="M9.5 9 11 4h2l1.5 5M5 20h14"/>'],
+        ['外汇','#fx','#32ade6','<path d="M7 5v14M4.5 8.5 7 5l2.5 3.5M17 19V5m-2.5 10.5L17 19l2.5-3.5"/>'],
+        ['国债','#rates','#00c7be','<circle cx="7.5" cy="7.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M18.5 5.5 5.5 18.5"/>'],
+        ['宏观','#macro','#ff2d55','<path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9" stroke-width="3"/>'],
+        ['预测市场','#predictions','#30b0c7','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>']]){
+        const card=document.createElement('button');card.className='search-cat';card.style.background=color
+        card.innerHTML='<span>'+name+'</span><svg class="cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>'
         card.onclick=()=>openResult(hash);cats.append(card)
       }
       list.append(cats)

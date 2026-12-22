@@ -42,6 +42,7 @@ def check_mobile(page, width, height, errors):
     page.locator('#settingsDone').click()
     assert page.locator('#settingsDialog[open]').count()==0
     assert page.locator('.search-cat').count()==8
+    assert page.locator('.search-cat .cat-icon').count()==8
     page.locator('#inline-query').click()
     page.locator('#inline-query').fill('BT')
     assert page.locator('#searchClear').is_visible()
@@ -210,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.9'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.0'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -221,7 +222,11 @@ with sync_playwright() as pw:
         # V0.1.7: unified range labels, no custom range anywhere.
         assert page.locator('text=自定义').count()==0
         assert page.locator('#stocks .periods button').all_inner_texts()==['近1天','近3天','近7天','近30天','近60天','近90天','近180天','近1年']
-        assert page.locator('#news .periods button').all_inner_texts()==['近1天','近3天','近7天']
+        # V0.2.0: news has no tabs, today only, important first; no disclaimer; 2-decimal CNY/USD prices.
+        assert not page.locator('#news .tools').is_visible()
+        assert page.locator('#news .topics').count()==0
+        assert '不构成投资建议' not in page.locator('#briefing-meta').inner_text()
+        assert '共同区间' not in page.locator('body').inner_text()
         assert page.locator('#macro .periods button').all_inner_texts()==['近180天','近1年','近2年']
         title_xs=[]
         for pg in ('home','asia','global','daily-brief','search'):
@@ -366,11 +371,8 @@ with sync_playwright() as pw:
         page.locator('#chart .groups button').first.click()
         page.locator('#chart .comparison').nth(2).wait_for()
         assert page.locator('#stocks .end-label').count()
-        if page.locator('#news .topics button').count()>1:
-            visit('news')
-            page.locator('#news .topics button').nth(1).click()
-            assert page.locator('#news .topics button').nth(1).get_attribute('aria-pressed')=='true'
-            page.locator('#news .topics button').first.click()
+        visit('news')
+        assert page.evaluate("""()=>{const tags=[...document.querySelectorAll('#news .feed article .important')];const arts=[...document.querySelectorAll('#news .feed article')];return !tags.length||arts.slice(0,tags.length).every(a=>a.querySelector('.important'))}""")
         visit('alerts')
         assert page.locator('#alerts .signals article:visible').count()==3
         assert not page.locator('#alerts .tools').is_visible()

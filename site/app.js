@@ -47,15 +47,14 @@ const instruments = Object.values(groups).flat()
 const isRate = key => key.startsWith('DG') || key.startsWith('DF')
 function formatPrice(value, key) {
   if (!Number.isFinite(value)) return '—'
-  if (key.endsWith('CNY')) return value.toFixed(Math.abs(value)<0.1?6:4)
-  if (key.startsWith('DEX')) return value.toFixed(4)
-  if (cryptoItems.some(([k])=>k===key)) {
-    if (value < 0.1) return value.toFixed(5)
-    if (value < 1) return value.toFixed(4)
-    if (value < 10) return value.toFixed(3)
-    return value.toFixed(2)
-  }
-  return value.toFixed(2)
+  return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+}
+// Price units are CNY/USD only; index points and other currencies show no unit.
+function displayUnit(unit) {
+  if (!unit || unit === '%') return unit || ''
+  if (unit === '元' || unit === 'CNY') return 'CNY'
+  if (unit === 'USDT' || unit === 'USD' || unit.startsWith('美元')) return 'USD'
+  return ''
 }
 function formatUsdCompact(amount) {
   if (!Number.isFinite(amount) || amount < 0) return '—'
@@ -69,13 +68,13 @@ function formatMacroValue(row) {
     const sign = row.id === 'US_NFP' && row.value > 0 ? '+' : ''
     return sign + row.value.toLocaleString('en-US',{maximumFractionDigits:1}) + ' ' + row.unit
   }
-  const digits = row.unit === '点' ? 1 : 2
+  const digits = 2
   return row.value.toFixed(digits) + (row.unit === '%' ? '%' : ' ' + row.unit)
 }
 function formatMacroChange(row) {
   if (!row || !Number.isFinite(row.change)) return '—'
   const x = row.change
-  const digits = (row.changeUnit === '亿元' || row.changeUnit === '千人') ? 1 : (row.changeUnit === '点' ? 1 : 2)
+  const digits = (row.changeUnit === '亿元' || row.changeUnit === '千人') ? 1 : 2
   const cls = x > 0 ? 'up' : x < 0 ? 'down' : ''
   const unit = row.changeUnit ? ' ' + row.changeUnit : ''
   return `<b class="${cls}">${x>0?'+':''}${x.toFixed(digits)}${unit}</b>`
@@ -197,7 +196,7 @@ document.addEventListener('click',event=>{
   const panel=$('#detail')
   panel.innerHTML='<h2></h2><p></p>'+periods.map((label,i)=>
     '<article><span>'+label+'<small> '+escapeText(q.baseDates?.[i] || '')+'</small></span>'+change(row.changes[i],key)+'</article>').join('')
-  const unit = q.unit ? ' '+q.unit : isRate(key)?'%':key.startsWith('DEX')?' '+q.currency:' 美元/桶'
+  const unit = displayUnit(q.unit) ? ' '+displayUnit(q.unit) : isRate(key)?'%':key.startsWith('DEX')?' '+displayUnit(q.currency):' USD'
   panel.querySelector('h2').textContent=q.name+' · 最新 '+formatPrice(q.price,key)+unit
   panel.querySelector('p').textContent=q.source+" · "+(q.marketStatus==="24/7"?"全天交易":q.marketStatus==="closed"?"休市":q.marketStatus==="open"?"盘中":"日度观测 · 开闭市状态未知")+(row.quoteTime?" · 当地报价 "+row.quoteTime+" "+q.timezone:" · 报价时刻未提供 · 观测日 "+q.asOf)+' · '+(q.dataStatus==='stale'?'上期':'延迟发布')+'。下列日期为比较基准日。'
   if (q.sourceUrl && q.sourceUrl.startsWith('https://')) {
