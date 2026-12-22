@@ -444,3 +444,15 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 #settingsDialog button{transition:background .15s,color .15s}
 #settingsDialog :focus{outline:none}
 #settingsDialog :focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+/* AI summary icon beside module title; label reveals on hover. */
+.head{display:flex;align-items:center;gap:10px}
+.head>.ai{display:inline-flex;align-items:center;gap:0;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:6px;cursor:pointer;transition:background .25s,color .25s,transform .25s cubic-bezier(.28,1.4,.38,1)}
+.head>.ai .ui-icon{width:20px;height:20px;transition:transform .35s cubic-bezier(.28,1.6,.38,1)}
+.head>.ai .ai-label{max-width:0;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:600;opacity:0;transition:max-width .3s,opacity .25s,margin .3s}
+.head>.ai:hover,.head>.ai:focus-visible{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.head>.ai:hover .ui-icon,.head>.ai:focus-visible .ui-icon{transform:rotate(20deg) scale(1.15)}
+.head>.ai:hover .ai-label,.head>.ai:focus-visible .ai-label{max-width:64px;opacity:1;margin-left:5px}
+.head>.ai:active{transform:scale(.92)}
+.head>.ai[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+/* Custom range date pickers sit on the right. */
+.dates{justify-content:flex-end;margin-left:auto}

@@ -736,7 +736,6 @@ function initPanel(el){
   if(lists[id]){
     el.classList.add('market-panel')
     head.insertAdjacentHTML('afterend','<div class="focus" hidden></div>')
-    p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
   }
   if(id==='rates'){
     const tabs=document.createElement('div')
@@ -1131,7 +1130,7 @@ async function summary(p,retry=false){
   if(!retry&&!p.aside.hidden){
     p.ai.focus()
     p.controller?.abort()
-    p.aside.hidden=true;if(p.id!=='news')p.ai.textContent='✦ AI 总结';p.ai.setAttribute('aria-expanded',false);return
+    p.aside.hidden=true;p.ai.setAttribute('aria-expanded',false);return
   }
   p.aside.hidden=false;if(p.id!=='news')p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
   requestAnimationFrame(()=>{if(p.aside.getBoundingClientRect().bottom>innerHeight)p.aside.scrollIntoView({block:'center'})})
@@ -1175,10 +1174,12 @@ for(const p of Object.values(panels)){
   p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
   p.syncSegments.forEach(sync=>sync())
 }
-news.el.querySelector('.head h2').after(news.ai)
-news.ai.setAttribute('aria-label','AI 总结')
-news.ai.title='AI 总结'
-news.ai.innerHTML='<span class="ui-icon" style="--icon:url(ai-icon.svg)" aria-hidden="true"></span>'
+for(const p of Object.values(panels)){
+  p.el.querySelector('.head h2')?.after(p.ai)
+  p.ai.setAttribute('aria-label','AI 总结')
+  p.ai.title='AI 总结'
+  p.ai.innerHTML='<span class="ui-icon" style="--icon:url(ai-icon.svg)" aria-hidden="true"></span><span class="ai-label">AI 总结</span>'
+}
 news.high.onchange=()=>update(news)
 initReader()
 initPreferences()
