@@ -569,7 +569,9 @@ function plot(host,lines,unit,mode='line'){
         ? formatPrice(v,line.key).split('.')[1]?.length??2 : 2
       const value=Number.isFinite(v)?number(v,digits)+(suffix==='%'?'':' ')+suffix:'—'
       const name=lines.length>1?`<span style="--swatch:var(--c${i})">${esc(line.name)}</span>`:''
-      return `<div>${name}<strong>${esc(value)}</strong></div>`
+      const raw=line.prices?.find(point=>point[0]===d)?.[1]
+      const rawText=Number.isFinite(raw)?`<small>${esc(price(line.key,raw)+' '+(assets[line.key]?.unit||''))}</small>`:''
+      return `<div>${name}<strong>${esc(value)}</strong>${rawText}</div>`
     })
     tip.innerHTML=`<time>${esc(d)}</time>${cells.join('')}`
     tip.hidden=false

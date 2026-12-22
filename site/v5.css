@@ -433,3 +433,14 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 #settings:hover{background:rgba(120,120,128,.08);color:var(--ink)}
 #settings .ui-icon{width:18px;height:18px}
 }
+/* Chart tooltip: name / pct / price aligned, tabular numbers. */
+.plot output div{display:grid;grid-template-columns:1fr auto;gap:1px 14px;align-items:baseline}
+.plot output div small{grid-column:2;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.plot output strong{font-variant-numeric:tabular-nums}
+/* Settings: one left edge, no click jitter. */
+#settingsDialog .settings-group,#settingsDialog .settings-label{padding-left:16px}
+#settingsDialog .settings-row,#settingsDialog #edit{padding-left:16px;padding-right:16px;text-align:left}
+#settingsDialog button:active,#settingsDialog .settings-row:active{transform:none}
+#settingsDialog button{transition:background .15s,color .15s}
+#settingsDialog :focus{outline:none}
+#settingsDialog :focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
