@@ -273,7 +273,7 @@ function drawGlobe(){
   const root=document.documentElement
   const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
   const style=getComputedStyle(root)
-  const landColor=style.getPropertyValue('--land').trim()||(dark?'#ee9044':'#745637')
+  const landColor=style.getPropertyValue('--land').trim()||(dark?'#f5f5f7':'#1d1d1f')
   const rotLon=globeState.lon
   const cosT=Math.cos(globeState.tilt),sinT=Math.sin(globeState.tilt)
 
@@ -283,8 +283,8 @@ function drawGlobe(){
   // 1. Atmospheric outer Fresnel glow (Cobe halo, bottom naturally cropped ~1/3 by #map)
   ctx.save()
   const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.12)
-  halo.addColorStop(0,dark?'rgba(10,132,255,0.20)':'rgba(0,122,255,0.18)')
-  halo.addColorStop(0.55,dark?'rgba(10,132,255,0.07)':'rgba(0,122,255,0.06)')
+  halo.addColorStop(0,dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.10)')
+  halo.addColorStop(0.55,dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)')
   halo.addColorStop(1,'rgba(0,0,0,0)')
   ctx.fillStyle=halo
   ctx.beginPath()
@@ -299,15 +299,15 @@ function drawGlobe(){
   ctx.clip()
   const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
   if(dark){
-    baseGrad.addColorStop(0,'#1c3d5a')
-    baseGrad.addColorStop(0.42,'#10283f')
-    baseGrad.addColorStop(0.78,'#081826')
-    baseGrad.addColorStop(1,'#030a12')
+    baseGrad.addColorStop(0,'#3a3a3c')
+    baseGrad.addColorStop(0.42,'#1c1c1e')
+    baseGrad.addColorStop(0.78,'#0a0a0c')
+    baseGrad.addColorStop(1,'#000000')
   }else{
     baseGrad.addColorStop(0,'#ffffff')
-    baseGrad.addColorStop(0.42,'#eaf4ff')
-    baseGrad.addColorStop(0.78,'#cfe6ff')
-    baseGrad.addColorStop(1,'#9fd0ff')
+    baseGrad.addColorStop(0.42,'#f5f5f7')
+    baseGrad.addColorStop(0.78,'#e8e8ed')
+    baseGrad.addColorStop(1,'#d2d2d7')
   }
   ctx.fillStyle=baseGrad
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
