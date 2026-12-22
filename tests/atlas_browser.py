@@ -211,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.1'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.2'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -232,6 +232,11 @@ with sync_playwright() as pw:
         assert page.locator('meta[name=theme-color]').count()==2
         assert page.evaluate("getComputedStyle(document.querySelector('#stocks .periods')).flexWrap")=='nowrap'
         assert page.evaluate("getComputedStyle(document.querySelector('#stocks .periods')).overflowX")=='auto'
+        # V0.2.2: defaults near 30d; light table hairlines; cnrates month-end table.
+        assert page.evaluate("Object.fromEntries(['stocks','crypto','oil','fx','rates'].map(id=>[id,panels[id].range.value]))")==dict.fromkeys(['stocks','crypto','oil','fx','rates'],'30')
+        assert page.evaluate("panels.macro.range.value")=='180' and page.evaluate("panels.cnrates.range.value")=='180'
+        assert page.evaluate("(()=>{const th=document.querySelector('#daily-brief th');return !th||getComputedStyle(th).borderTopColor===getComputedStyle(th).borderBottomColor})()")
+        assert 0<page.locator('#cnrates .month-end>div').count()<=24
         title_xs=[]
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)

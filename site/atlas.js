@@ -694,12 +694,12 @@ const observer=new ResizeObserver(items=>items.forEach(({target})=>target.redraw
 const marketRanges=[['近1天',1],['近3天',3],['近7天',7],['近30天',30],['近60天',60],['近90天',90],['近180天',180],['近1年',365]]
 const byDefault=(list,value)=>[...list].sort((a,b)=>(b[1]===value)-(a[1]===value))
 const ranges={
-  stocks:marketRanges,
-  crypto:byDefault(marketRanges,7),
+  stocks:byDefault(marketRanges,30),
+  crypto:byDefault(marketRanges,30),
   oil:byDefault(marketRanges,30),fx:byDefault(marketRanges,30),
-  cnrates:[['近1年',365],['近180天',180],['近2年',730]],
-  rates:byDefault(marketRanges.slice(3),90),
-  macro:[['近1年',365],['近180天',180],['近2年',730]],
+  cnrates:[['近180天',180],['近1年',365],['近2年',730]],
+  rates:byDefault(marketRanges.slice(3),30),
+  macro:[['近180天',180],['近1年',365],['近2年',730]],
   news:[['近1天',0],['近3天',2],['近7天',6]],
   calendar:[['今日',0],['明日','tomorrow'],['本周','week'],['下周','next']],
   alerts:[['近30天',30],['近7天',7],['近90天',90],['近180天',180],['近1年',365]],
@@ -987,6 +987,12 @@ function other(p){
     if(points.length){
       plot(p.plot,[{name:label,points}],'%')
     }else body.textContent='所选区间暂无已核实数据'
+    const monthEnd=new Map()
+    for(const [date,value] of snapshot.cnTreasury||[]){
+      if(Number.isFinite(value))monthEnd.set(String(date).slice(0,7),[date,value])
+    }
+    const monthRows=[...monthEnd.entries()].sort().slice(-24).reverse()
+    if(monthRows.length)body.innerHTML='<h3 class="month-end-title">10年国债收益率 · 近2年月末</h3><div class="month-end">'+monthRows.map(([month,[date,value]])=>`<div><span>${esc(month)}</span><b>${number(value,2)}%</b></div>`).join('')+'</div>'
   }
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData

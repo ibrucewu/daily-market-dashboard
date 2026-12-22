@@ -113,7 +113,7 @@ output,#toast{position:absolute;background:var(--ink);color:var(--bg);top:45px;w
 .scroll{overflow-x:auto;scrollbar-width:thin;margin-top:8px}
 table{width:100%;border-spacing:0;text-align:right;white-space:nowrap;font:14px/20px system-ui;font-variant-numeric:tabular-nums}
 td,th{height:40px;padding:0 10px;border-bottom:1px solid var(--line)}
-th{border-block:1px solid var(--ink);font-weight:550}
+th{border-block:1px solid var(--line);font-weight:550}
 td:first-child,th:first-child{position:sticky;left:0;text-align:left;padding-left:3px;background:var(--bg);z-index:1;box-shadow:1px 0 var(--line)}
 .picked td{background:color-mix(in srgb,var(--series,var(--ink)) 4%,var(--bg))}
 td label{display:inline-flex;width:32px;height:36px;align-items:center;vertical-align:middle}

@@ -577,3 +577,13 @@ body.v5{background:var(--page-bg)}
  .v5 #pins .pin{font-size:11px;line-height:1.35;padding:2px 5px}
  .v5 #pins .pin b{font-size:11px}
 }
+
+/* V0.2.2: light table hairlines everywhere; cnrates month-end grid. */
+.v5 th{border-block:1px solid var(--line)}
+#daily-brief th{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.month-end-title{margin:22px 0 10px;font-size:15px}
+.month-end{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
+.month-end>div{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.month-end span{color:var(--muted)}
+@media(max-width:900px){.month-end{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.month-end{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
