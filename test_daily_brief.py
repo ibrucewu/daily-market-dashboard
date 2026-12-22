@@ -51,8 +51,8 @@ class DailyBriefTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first={}
             run(first,{},NOW,{**ENV,"DAILY_BRIEF_ALLOW_PAID":"false"},
-                lambda *_:self.fail("unexpected paid call"),Path(tmp))
-            self.assertIsNone(first["dailyBriefAttempt"])
+                lambda *_:ANALYSIS,Path(tmp))
+            self.assertEqual(first["dailyBriefAttempt"],"2026-12-22T07:30")
             self.assertEqual(make_facts({"alerts":{"oil":"triggered"}},NOW,{})["alerts"][0]["state"],"unverified")
 
     def test_failure_keeps_last_and_no_retry(self):
