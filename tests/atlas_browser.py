@@ -17,7 +17,7 @@ def check_mobile(page, width, height, errors):
     box=nav.bounding_box()
     assert box and 0<=height-(box["y"]+box["height"])<=50,box
     entries=nav.locator('a')
-    assert entries.all_inner_texts()==["首页","亚盘","全球","简报","搜索"]
+    assert entries.all_inner_texts()==["首页","全球","亚盘","简报","搜索"]
     assert all(e.is_visible() for e in entries.all())
     assert nav.evaluate('el=>el.scrollWidth<=el.clientWidth')
     nav.locator('[href="#asia"]').click()
@@ -133,19 +133,22 @@ with sync_playwright() as pw:
             assert page.locator('.quote').evaluate_all('(cards)=>cards.every(c=>c.scrollWidth<=c.clientWidth)')
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
+            # V0.1.4 staged settings: apply only on Done.
             page.select_option('#currency','USD')
-            assert 'USD/oz' in page.locator('.quote[data-go="XAUUSD"] strong').inner_text()
+            page.select_option('#language','en')
             with page.expect_navigation():
-                page.select_option('#language','en')
+                page.locator('#settingsDone').click()
             page.wait_for_selector('.quote strong')
+            assert 'USD' in page.locator('.quote[data-go="XAUUSD"] strong').inner_text()
             assert page.input_value('#currency')=='USD'
             assert page.locator('html').get_attribute('lang')=='en'
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
             assert page.locator('#settingsDialog[open]').count()==1
             page.select_option('#currency','CNY')
+            page.select_option('#language','zh')
             with page.expect_navigation():
-                page.select_option('#language','zh')
+                page.locator('#settingsDone').click()
             page.wait_for_load_state('networkidle')
         if width<600:
             check_mobile(page,width,height,errors)
@@ -185,7 +188,7 @@ with sync_playwright() as pw:
         assert page.locator('#contents').count()==0
         top=page.locator('nav.v5-nav')
         entries=top.locator('a')
-        assert entries.all_inner_texts()==["首页","亚盘","全球","简报","搜索"]
+        assert entries.all_inner_texts()==["首页","全球","亚盘","简报","搜索"]
         assert all(e.is_visible() for e in entries.all())
         assert page.locator('header').count()==0
         assert page.locator('.daily-brief-entry,#readBrief').count()==0
@@ -211,7 +214,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.8'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.9'
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
@@ -356,7 +359,7 @@ with sync_playwright() as pw:
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
                 # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.
-                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='16px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;
