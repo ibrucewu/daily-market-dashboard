@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from news import load_news
+from news import deduplicate, load_news, parse_cnbc_rss
 
 BJ = ZoneInfo('Asia/Shanghai')
 NOW = datetime(2026, 12, 17, 15, 0, tzinfo=BJ)
@@ -116,3 +116,33 @@ class NewsTests(unittest.TestCase):
         titles = [i['title'] for i in items]
         self.assertIn('三天前的美联储加息快讯', titles)
         self.assertNotIn('八天前的过期快讯', titles)
+
+
+    def test_duplicate_titles_merge_to_one(self):
+        # Stock duplicates: same CNBC story accumulated once per build with
+        # a fresh salted-hash id each time; title/URL dedup must collapse.
+        base = dict(title="China's record-low bond yields spark Japanification fears",
+                    summary='', category='市场・资产', importance='normal',
+                    source='CNBC Economy',
+                    url='https://www.cnbc.com/2026/12/22/china-bond-yields.html',
+                    published=(NOW - timedelta(hours=5)).isoformat(),
+                    fetched=NOW.isoformat(), status='ok')
+        archive = [dict(base, id=f'cnbc-{i}') for i in range(15)]
+        items = load_news(mock_download, NOW, archive)
+        matches = [i for i in items if 'record-low bond yields' in i['title']]
+        self.assertEqual(len(matches), 1)
+        # Punctuation/case variants and same-URL retitles also collapse.
+        variants = [dict(base, id='a'),
+                    dict(base, id='b', title="china's record low bond yields spark japanification fears!"),
+                    dict(base, id='c', title='Retitled same story')]
+        self.assertEqual(len(deduplicate(variants)), 1)
+        # Distinct items sharing a generic fallback URL must survive.
+        generic = [dict(base, id='d', title='黄金价格走高', url='https://wallstreetcn.com/live/global'),
+                   dict(base, id='e', title='原油价格回落', url='https://wallstreetcn.com/live/global')]
+        self.assertEqual(len(deduplicate(generic)), 2)
+
+    def test_cnbc_id_is_stable(self):
+        raw = mock_download('https://search.cnbc.com/rs/search/combinedcms/view.xml')
+        first = parse_cnbc_rss(raw, NOW)
+        second = parse_cnbc_rss(raw, NOW + timedelta(hours=1))
+        self.assertEqual(first[0]['id'], second[0]['id'])

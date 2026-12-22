@@ -999,14 +999,15 @@ function other(p){
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
     p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
-    const items=news.sort((a,b)=>(b.importance==='high')-(a.importance==='high')||Date.parse(b.published)-Date.parse(a.published))
+    const seenTitles=new Set(),uniqueNews=news.filter(n=>{const keys=[n.title,n.titleZh].filter(Boolean).map(t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''));if(keys.some(k=>seenTitles.has(k)))return false;keys.forEach(k=>seenTitles.add(k));return true})
+    const items=uniqueNews.sort((a,b)=>(b.importance==='high')-(a.importance==='high')||Date.parse(b.published)-Date.parse(a.published))
     body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
   }
   if(id==='calendar'){
-    body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
+    const seenEvents=new Set();body.innerHTML=(snapshot.calendar||[]).filter(e=>{const k=e.title+'|'+e.start;return !seenEvents.has(k)&&seenEvents.add(k)}).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
   }
   if(id==='predictions'){
-    const items=(snapshot.predictions||[]).filter(e=>Date.parse(e.end)>Date.now()&&Date.now()-Date.parse(e.fetched)<21600000&&Number.isFinite(e.probability)&&/^[\w-]+$/.test(e.slug)&&beijing(e.fetched)===end.value)
+    const seenSlugs=new Set(),items=(snapshot.predictions||[]).filter(e=>!seenSlugs.has(e.slug)&&seenSlugs.add(e.slug)).filter(e=>Date.parse(e.end)>Date.now()&&Date.now()-Date.parse(e.fetched)<21600000&&Number.isFinite(e.probability)&&/^[\w-]+$/.test(e.slug)&&beijing(e.fetched)===end.value)
     items.sort((a,b)=>Date.parse(a.end)-Date.parse(b.end))
     p.coverage.textContent='按合约截止时间从近到远排列 · 北京时间 · 最近 6 小时内的快照'
     table(p,['合约事件','发生概率','截止时间','24 小时变化'],items.map(e=>{

@@ -204,7 +204,7 @@ function openFinder(p,inline=false){
         
         if(scope!=='news'&&match(name)){option(name,()=>openResult('#'+id),false,'模块');resultCount++}
       }
-      for(const n of snapshot.news||[])if(scope!=='market'&&match(n.titleZh||n.title)&&n.url?.startsWith('https://')){option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'),false,'快讯');resultCount++}
+      const seenNews=new Set();for(const n of snapshot.news||[]){const k=String(n.titleZh||n.title||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');if(k&&!seenNews.has(k)&&seenNews.add(k)&&scope!=='market'&&match(n.titleZh||n.title)&&n.url?.startsWith('https://')){option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'),false,'快讯');resultCount++}}
     }
     if(inline&&term&&!resultCount){
       const empty=document.createElement('div');empty.className='search-empty'
@@ -277,9 +277,10 @@ function related(p,start=p.start.value,end=p.end.value){
   news.linked=p.keys.length?{keys:p.keys.slice(),start,end}:null
   update(news)
 }
+const newsTitleKey=n=>String(n.titleZh||n.title||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
 function readNews(data){
-  const incoming=data.news||[]
-  const fresh=incoming.filter(n=>!newsData.some(o=>n.id===o.id))
+  const seen=new Set(),incoming=(data.news||[]).filter(n=>{const k=newsTitleKey(n);return k&&!seen.has(k)&&seen.add(k)})
+  const known=new Set(newsData.map(newsTitleKey)),fresh=incoming.filter(n=>!known.has(newsTitleKey(n)))
   if(newsData.length&&fresh.length){
     pendingNews=incoming
     $('#incoming').hidden=false

@@ -2,10 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+import hashlib
 import html
 import json
 import re
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 BJ = ZoneInfo('Asia/Shanghai')
@@ -248,7 +250,7 @@ def parse_cnbc_rss(raw, now):
         if not link.startswith('https://'):
             link = 'https://www.cnbc.com/economy/'
         items.append(dict(
-            id='cnbc-' + str(abs(hash(title)) % 10**9),
+            id='cnbc-' + hashlib.sha1((link or title).encode('utf-8')).hexdigest()[:12],
             title=title[:120],
             summary=summary[:180],
             category=category,
@@ -284,14 +286,54 @@ def validate_item(item, now):
     return item
 
 
+# Fallback landing pages shared by unrelated items; never a dedup key.
+GENERIC_URLS = {
+    'https://www.federalreserve.gov/newsevents/pressreleases.htm',
+    'https://wallstreetcn.com/live/global',
+    'https://finance.sina.com.cn/7x24',
+    'https://www.cnbc.com/economy',
+}
+
+
+def normalize_title(title):
+    return re.sub(r'[\W_]+', '', clean_text(title or '').lower())
+
+
+def normalize_url(url):
+    try:
+        parts = urlsplit(str(url or '').strip())
+    except ValueError:
+        return ''
+    if parts.scheme not in ('http', 'https') or not parts.netloc:
+        return ''
+    return f'{parts.scheme}://{parts.netloc.lower()}{parts.path.rstrip("/")}'
+
+
 def deduplicate(items):
-    seen = set()
+    """Dedup by normalized title, specific URL, or id (any match wins).
+
+    CNBC ids used to come from Python's salted hash(), so every build
+    minted a fresh id and id-only dedup let the archive accumulate one
+    copy per build. Title/URL keys also clean those stock duplicates.
+    """
+    seen_ids, seen_titles, seen_urls = set(), set(), set()
     unique = []
     for item in items:
-        key = item.get('id') or re.sub(r'[\W_]+', '', item['title'].lower())[:28]
-        if not key or key in seen:
+        item_id = str(item.get('id') or '')
+        title_key = normalize_title(item.get('title'))
+        url_key = normalize_url(item.get('url'))
+        if url_key in GENERIC_URLS:
+            url_key = ''
+        if ((item_id and item_id in seen_ids)
+                or (title_key and title_key in seen_titles)
+                or (url_key and url_key in seen_urls)):
             continue
-        seen.add(key)
+        if item_id:
+            seen_ids.add(item_id)
+        if title_key:
+            seen_titles.add(title_key)
+        if url_key:
+            seen_urls.add(url_key)
         unique.append(item)
     return unique
 
@@ -344,7 +386,7 @@ def load_news(download, now, previous=None):
     fresh = fed_items + cn_items + cnbc_items
     if not fresh:
         return [dict(item, status='fallback') for item in
-                sorted(archive, key=lambda x: x['published'], reverse=True)[:MAX_ITEMS]]
+                deduplicate(sorted(archive, key=lambda x: x['published'], reverse=True))[:MAX_ITEMS]]
     combined = deduplicate(fresh + archive)
     combined = [x for x in combined
                 if now - datetime.fromisoformat(x['published']) <= RETENTION]
