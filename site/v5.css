@@ -310,3 +310,137 @@ body.keyboard-open .v5-nav{transform:translateY(calc(100% + 24px));opacity:0;poi
 .v5 input[type=search]{-webkit-appearance:none;appearance:none}
 .v5 input[type=search]::-webkit-search-cancel-button,.v5 input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none!important}
 .v5 .segments button,.v5 .segments button:hover{text-decoration:none}
+
+/* V0.1.2: unified layout tokens, 1920 app cap (sidebar + content), HIG audit fixes. */
+:root{
+  --app-max:1920px;              /* whole app: sidebar + content */
+  --page-gutter:24px;            /* desktop content side gutter, all five pages */
+  --page-gutter-mobile:16px;
+  --section-gap:28px;
+  --card-radius:16px;
+  --control-radius:999px;
+  --reading-max:860px;           /* brief/search reading column, left-aligned with title */
+  --accent-fill:#0071ec;         /* white text on blue >= 4.5:1 (tokens.md) */
+  --accent-text:#0062ce;         /* blue text on light surfaces >= 4.5:1 */
+  --placeholder:rgba(60,60,67,.76);
+}
+:root[data-mode=dark]{--accent-fill:#0974df;--accent-text:#3f9eff;--placeholder:rgba(235,235,245,.6)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--accent-fill:#0974df;--accent-text:#3f9eff;--placeholder:rgba(235,235,245,.6)}}
+@media(min-width:768px){
+  /* Center the whole app (fixed sidebar + content) once viewport exceeds 1920. */
+  body.v5{padding-left:calc(var(--v5-sidebar) + max(0px,(100vw - var(--app-max))/2))}
+  .v5 .v5-nav{left:calc(18px + max(0px,(100vw - var(--app-max))/2))}
+  .v5 main:not(.editing),.v5 #loading{
+    width:calc(100% - var(--page-gutter)*2);
+    max-width:calc(var(--app-max) - var(--v5-sidebar) - var(--page-gutter)*2);
+    margin-inline:var(--page-gutter);
+  }
+  .v5 main:not(.editing){gap:var(--section-gap)}
+  /* Brief/search share the same left edge as every other page; only the
+     reading column is narrower, it is not re-centered. */
+  .v5 main #daily-brief,.v5 #search-pane{width:min(100%,var(--reading-max));margin-inline:0}
+  .v5[data-page=daily-brief] #page-heading{width:auto;margin-inline:0}
+}
+@media(max-width:767px){
+  .v5 main:not(.editing){gap:24px}
+  .v5 #page-heading,.v5 #search-pane,.v5 main #daily-brief{padding-inline:var(--page-gutter-mobile)}
+}
+/* Card radius consistency across pages. */
+.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,.v5 .tiles>div,
+.v5 #daily-brief #report .card{border-radius:var(--card-radius)}
+/* Contrast: blue text/fills use computed tokens, placeholders meet 4.5:1. */
+.v5 .tools button.ai{color:var(--accent-text)}
+.v5 .tools button.ai[aria-expanded=true],.v5 #tabDone{background:var(--accent-fill)}
+#settingsDone{background:var(--accent-fill)}
+html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #settingsDone{background:var(--accent-fill)}}
+.v5-search-field input::placeholder,.v5 input::placeholder{color:var(--placeholder)}
+.settings-caption,.settings-value{color:rgba(60,60,67,.73)}
+/* Touch targets: 44pt on coarse pointers (accessibility.md > Mobility). */
+@media(pointer:coarse),(max-width:767px){
+  .v5 select,.v5 .tools>button,.v5 .again,.v5 .retry,.v5 .segments button,
+  .search-scope button,.recent-clear,#inline-matches .recent-clear{min-height:44px}
+  .page-settings{min-height:44px}
+  #searchCancel{width:44px;height:44px}
+  #searchClear{position:relative}
+  #searchClear:before{content:"";position:absolute;inset:-9px}
+  .legend button{min-width:44px;min-height:44px}
+}
+/* Increase Contrast: stronger separators, opaque navigation. */
+@media(prefers-contrast:more){
+  :root{--line:rgba(60,60,67,.55)}
+  :root[data-mode=dark]{--line:rgba(235,235,245,.5)}
+  .v5 .v5-nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--line)}
+  .nav-indicator{background:color-mix(in srgb,var(--accent) 22%,var(--paper));-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* Settings version line + brief retry (feedback in place, not an alert). */
+.settings-footer{align-items:center;justify-content:space-between;gap:16px}
+.app-version{font-size:13px;color:var(--muted)}
+.brief-retry{color:var(--accent-text);font-weight:600;min-height:44px;padding:6px 10px}
+
+/* Muse-style dialog actions: circular close, full-width pill primary. */
+#settingsDialog{border-radius:28px;padding:26px 24px 24px}
+.dialog-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(120,120,128,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;z-index:2}
+.dialog-close .ui-icon{width:16px;height:16px}
+.dialog-close:active{transform:scale(.94)}
+#settingsDialog .settings-footer{flex-direction:column;align-items:stretch;gap:12px;margin-top:18px}
+#settingsDialog .app-version{text-align:center}
+#settingsDialog #themes #settingsDone{width:100%;min-height:52px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:none}
+@media(max-width:767px){#settingsDialog{border-radius:28px 28px 0 0}}
+/* Muse-style segmented tabs: pale track, white sliding pill, hairline dividers. */
+.v5 .segments{background:rgba(120,120,128,.12);border-radius:999px;padding:4px}
+.v5 .segments .seg-lens{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+:root[data-mode=dark] .v5 .segments{background:rgba(120,120,128,.24)}
+:root[data-mode=dark] .v5 .segments .seg-lens{background:#636366}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .segments{background:rgba(120,120,128,.24)}:root[data-mode=auto] .v5 .segments .seg-lens{background:#636366}}
+.v5 .segments button+button{box-shadow:inset 1px 0 0 rgba(60,60,67,.14)}
+.v5 .segments button[aria-pressed=true]+button,.v5 .segments button:has(+button[aria-pressed=true]){box-shadow:none}
+/* Softer elevation: hairline edge carries separation, shadow stays faint. */
+.v5{--v5-shadow:0 4px 18px rgba(0,0,0,.07)}
+.v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.55)}
+:root[data-mode=dark] .v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16)}}
+.nav-indicator{box-shadow:0 2px 10px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.7)}
+.v5-nav.dragging .nav-indicator{box-shadow:0 6px 20px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.85)}
+#settingsDialog{box-shadow:0 12px 40px rgba(0,0,0,.16)}
+.v5-search-field:focus-within{box-shadow:0 4px 16px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.5)}
+#searchCancel{box-shadow:0 3px 12px rgba(0,0,0,.07)}
+.v5 .segments .seg-lens{box-shadow:0 1px 5px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.03)}
+.ios-switch:before{box-shadow:0 1px 4px rgba(0,0,0,.16)}
+/* Hero quote cards: icon+name / price / meta / full-width trend. */
+@media(min-width:768px){
+#cards .quote{display:grid;grid-template-columns:30px 1fr auto;grid-template-rows:auto auto auto 52px;gap:4px 10px;padding:18px 20px 14px;align-items:center}
+#cards .quote:before{grid-row:1;grid-column:1;width:30px;height:30px;filter:none}
+#cards .quote>span{grid-row:1;grid-column:2;font-size:14px;font-weight:600;color:var(--muted)}
+#cards .quote>div:not(.card-trend){grid-row:1;grid-column:3;font-size:14px;font-weight:650;white-space:nowrap}
+#cards .quote>div:not(.card-trend) small{color:var(--muted);font-weight:400;margin-left:4px}
+#cards .quote strong{grid-row:2;grid-column:1/4;font-size:clamp(26px,2vw,34px);letter-spacing:-.02em;line-height:1.15;margin-top:6px}
+#cards .quote strong small{font-size:13px;color:var(--muted);font-weight:500}
+#cards .quote>small.original{grid-row:3;grid-column:1/4;font-size:13px;color:var(--muted);min-height:18px}
+#cards .card-trend{grid-row:4;grid-column:1/4;width:100%;align-self:end}
+#cards .card-trend .spark{width:100%;height:48px;display:block}
+}
+@media(max-width:767px){#cards .card-trend{width:100%}#cards .card-trend .spark{width:100%;height:36px}}
+/* Muse/iOS sidebar: flat card, hairline, gray selected pill, settings below card. */
+@media(min-width:768px){
+.v5 .v5-nav{background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.04);padding:6px;gap:2px;overflow:visible}
+.v5-nav a{border-radius:14px;padding:10px 14px;min-height:44px;color:var(--muted)}
+.v5-nav a:hover{background:rgba(120,120,128,.08)}
+.v5-nav a.active,.v5-nav a.preview{color:var(--ink);font-weight:650}
+.nav-indicator{background:rgba(120,120,128,.14);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:14px}
+.v5-nav.dragging .nav-indicator{background:rgba(120,120,128,.20);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#settings{position:absolute;top:calc(100% + 10px);left:6px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;border-radius:12px}
+#settings:hover{background:rgba(120,120,128,.08);color:var(--ink)}
+#settings .ui-icon{width:18px;height:18px}
+}
+/* Chart tooltip: name / pct / price aligned, tabular numbers. */
+.plot output div{display:grid;grid-template-columns:1fr auto;gap:1px 14px;align-items:baseline}
+.plot output div small{grid-column:2;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.plot output strong{font-variant-numeric:tabular-nums}
+/* Settings: one left edge, no click jitter. */
+#settingsDialog .settings-group,#settingsDialog .settings-label{padding-left:16px}
+#settingsDialog .settings-row,#settingsDialog #edit{padding-left:16px;padding-right:16px;text-align:left}
+#settingsDialog button:active,#settingsDialog .settings-row:active{transform:none}
+#settingsDialog button{transition:background .15s,color .15s}
+#settingsDialog :focus{outline:none}
+#settingsDialog :focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}

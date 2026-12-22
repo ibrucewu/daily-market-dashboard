@@ -129,7 +129,7 @@ function marketPlot(p,rows,lines){
       const s=points[i]
       const pts=dates.map(d=>[d,multi?(s.get(d)/s.get(first)-1)*100:s.get(d)])
       if(multi)common.set(k,pts.at(-1)[1])
-      lines.push({key:k,name:assets[k].name,points:pts,delta:multi?common.get(k):rows[k]?.delta})
+      lines.push({key:k,name:assets[k].name,points:pts,prices:multi?dates.map(d=>[d,s.get(d)]):null,delta:multi?common.get(k):rows[k]?.delta})
     })
     if(p.id!=='rates')plot(p.plot,lines,multi?'区间累计涨跌（%）':'价格走势（'+assets[keys[0]].unit+'）',p.id==='crypto'&&!multi?'area':'line')
   }
@@ -282,7 +282,7 @@ function syncAnchor(){
   return top
 }
 const pageGroups={
-  home:['overview','briefing','sentiment','alerts','calendar','news'],
+  home:['overview','briefing','sentiment','alerts','news'],
   asia:['stocks','cnrates'],
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]

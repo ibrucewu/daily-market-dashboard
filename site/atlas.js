@@ -42,6 +42,7 @@ function openSettings(event){
 }
 all('.settings-open').forEach(b=>b.addEventListener('click',openSettings))
 $('#settingsDone').onclick=()=>settingsDialog.close()
+$('#settingsClose').onclick=()=>settingsDialog.close()
 settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)settingsDialog.close()})
 settingsDialog.addEventListener('close',()=>{
   setSettingsExpanded(false)
@@ -73,7 +74,7 @@ function arrange(ids){
   }
   const idsNow=order(), i=idsNow.indexOf('stocks')
   const pair=idsNow.slice(i+1,i+3)
-  main.classList.toggle('paired',wide.matches&&pair.includes('news')&&pair.includes('calendar'))
+  main.classList.toggle('paired',wide.matches&&false)
   if(main.classList.contains('paired')){
     const rail=document.createElement('div')
     rail.className='rail'
@@ -568,7 +569,9 @@ function plot(host,lines,unit,mode='line'){
         ? formatPrice(v,line.key).split('.')[1]?.length??2 : 2
       const value=Number.isFinite(v)?number(v,digits)+(suffix==='%'?'':' ')+suffix:'—'
       const name=lines.length>1?`<span style="--swatch:var(--c${i})">${esc(line.name)}</span>`:''
-      return `<div>${name}<strong>${esc(value)}</strong></div>`
+      const raw=line.prices?.find(point=>point[0]===d)?.[1]
+      const rawText=Number.isFinite(raw)?`<small>${esc(price(line.key,raw)+' '+(assets[line.key]?.unit||''))}</small>`:''
+      return `<div>${name}<strong>${esc(value)}</strong>${rawText}</div>`
     })
     tip.innerHTML=`<time>${esc(d)}</time>${cells.join('')}`
     tip.hidden=false
