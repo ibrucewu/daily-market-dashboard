@@ -194,3 +194,12 @@ html[data-mode=dark] #daily-brief{--bg:#1c1c1e;--panel:#2c2c2e;--line:rgba(235,2
 html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
 @media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:#1c1c1e}}
 #daily-brief #report>.card .card{background:var(--panel)}
+
+/* V0.2.3 H5 flat brief: sections tile on the page background with
+   hairline separators, no card border/radius/inset. */
+@media(max-width:767px){
+ .v5 main:not(.editing) #daily-brief #report section{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;padding:22px 0 8px}
+ html #daily-brief #report>.card,html[data-mode=dark] #daily-brief #report>.card{background:transparent;border:0;border-radius:0;box-shadow:none;margin:0;padding:8px 0 4px}
+ #daily-brief #report .card{border:0;border-radius:0;box-shadow:none}
+}
+@media(max-width:767px) and (prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:transparent}}
