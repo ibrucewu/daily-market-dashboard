@@ -686,14 +686,21 @@ function plot(host,lines,unit,mode='line'){
   host.redraw=draw;draw()
 }
 const observer=new ResizeObserver(items=>items.forEach(({target})=>target.redraw?.()))
+// Unified range labels; first entry is each module's default. Market history
+// is retained ~420 days, so market modules cap at 近1年; macro/cnrates are
+// monthly series and cap at 近2年; news is retained 7 days.
+const marketRanges=[['近1天',1],['近3天',3],['近7天',7],['近30天',30],['近60天',60],['近90天',90],['近180天',180],['近1年',365]]
+const byDefault=(list,value)=>[...list].sort((a,b)=>(b[1]===value)-(a[1]===value))
 const ranges={
-  stocks:[['近1月',30],['1日',1],['近7日',7],['5日',5],['3月',90],['1年',365]],
-  crypto:[['近7日',7],['30日',30],['90日',90]],
-  cnrates:[['2年',730],['1年',365],['6月',182]],rates:[['近3月',90],['1月',30],['1年',365]],
-  macro:[['2年',730],['1年',365],['6月',182]],
-  news:[['今日',0],['近三天',2],['近七天',6]],
+  stocks:marketRanges,
+  crypto:byDefault(marketRanges,7),
+  oil:byDefault(marketRanges,30),fx:byDefault(marketRanges,30),
+  cnrates:[['近1年',365],['近180天',180],['近2年',730]],
+  rates:byDefault(marketRanges.slice(3),90),
+  macro:[['近1年',365],['近180天',180],['近2年',730]],
+  news:[['近1天',0],['近3天',2],['近7天',6]],
   calendar:[['今日',0],['明日','tomorrow'],['本周','week'],['下周','next']],
-  alerts:[['近30日',30],['7日',7],['90日',90],['1年',365]],
+  alerts:[['近30天',30],['近7天',7],['近90天',90],['近180天',180],['近1年',365]],
   predictions:[['最新快照',0]],chart:[['最新',0]]
 }
 const initial={stocks:['SP500','NASDAQ','DOW'],crypto:['BTC'],oil:['XAUUSD'],fx:['DEXCHUS'],rates:['DGS10'],chart:['SHANGHAI','SP500','BTC']}
@@ -711,7 +718,7 @@ function applyRange(p){
 function initPanel(el){
   const id=el.id
   const p=panels[id]={el,id,keys:[...(initial[id]||[])],revision:0}
-  const options=ranges[id]||[['近1月',30],['1日',1],['7日',7],['3月',90],['1年',365]]
+  const options=ranges[id]||byDefault(marketRanges,30)
   const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','突发']}
   const head=document.createElement('div')
   head.className='head'
@@ -719,7 +726,7 @@ function initPanel(el){
   el.querySelector('.handles').after(head)
   head.insertAdjacentHTML('beforeend',`<div class="tools">
   ${filters[id]?`<select class="category" aria-label="分类">${filters[id].map(t=>'<option>'+t+'</option>').join('')}</select>`:''}
-  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}${['macro','cnrates','news'].includes(id)?'':'<option value="custom">自定义</option>'}</select></div>`)
+  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}</select></div>`)
   head.insertAdjacentHTML('afterend',`<div class="dates" hidden><input type="date" aria-label="起日"> 至 <input type="date" aria-label="止日"></div>`)
   el.insertAdjacentHTML('beforeend','<div class="coverage"></div><div class="plot"></div><div class="body"></div><aside hidden></aside>')
   for(const k of ['range','category','dates','plot','body','coverage'])p[k]=el.querySelector('.'+k)
@@ -1045,7 +1052,7 @@ function segment(select){
   }
   for(const option of options){
     const button=document.createElement('button')
-    button.textContent=option.textContent.replace(/^近(?=\d)/,'')
+    button.textContent=option.textContent
     button.value=option.value
     button.onclick=()=>{
       if(select.value===button.value)return

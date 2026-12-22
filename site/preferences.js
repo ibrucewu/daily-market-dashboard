@@ -63,7 +63,7 @@ const interfaceText={
   '最新快照':'Latest','最新':'Latest','今日':'Today','突发':'Breaking','高影响':'High impact','美国':'US','中国':'China','国内':'China','海外':'Global','加密':'Crypto',
   '点':'pts','元':'CNY','美元/盎司':'USD/oz','美元/桶':'USD/bbl','标普500':'S&P 500','纳斯达克综合':'Nasdaq Composite','纳斯达克100':'Nasdaq 100','道琼斯':'Dow Jones',
   '上证指数':'Shanghai Composite','深证成指':'Shenzhen Component','沪深300':'CSI 300','恒生指数':'Hang Seng','日经225':'Nikkei 225','创业板指':'ChiNext','科创50':'STAR 50',
-  '合约事件':'Contract','发生概率':'Probability','截止时间':'Deadline','24 小时变化':'24h change','搜索资产':'Search assets','重磅':'Major','暂无报价':'No quote','近7日':'7D','近1月':'1M','近3月':'3M','年初至今':'YTD'
+  '合约事件':'Contract','发生概率':'Probability','截止时间':'Deadline','24 小时变化':'24h change','搜索资产':'Search assets','重磅':'Major','暂无报价':'No quote','近1天':'1D','近3天':'3D','近7天':'7D','近30天':'30D','近60天':'60D','近90天':'90D','近180天':'180D','近1年':'1Y','近2年':'2Y','年初至今':'YTD'
 }
 function translateNode(node){
   if(node.nodeType===Node.TEXT_NODE){
