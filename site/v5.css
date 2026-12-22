@@ -76,3 +76,5 @@ html:has(body.v5){scroll-snap-type:none!important}
  .v5 #cards .quote strong,.v5 #cards .quote .original,.v5 #cards .quote span{white-space:normal;overflow-wrap:anywhere}
  .v5 #cards .quote{min-width:0}
 }
+
+@media(min-width:768px){.v5 main:not(.editing):not(.grouped-page){padding-top:14px}}
