@@ -211,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.3'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.4'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -334,6 +334,8 @@ with sync_playwright() as pw:
                 assert page.evaluate("[...document.querySelectorAll('.segments')].filter(s=>s.offsetParent).every(s=>{const b=[...s.querySelectorAll('button')];return !b.length||new Set(b.map(x=>x.offsetTop)).size===1})")
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
+                # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='0px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;

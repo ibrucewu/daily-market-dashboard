@@ -74,3 +74,21 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
  #report .card{border:0;border-radius:0;box-shadow:none}
 }
 @media(max-width:767px) and (prefers-color-scheme:dark){html[data-mode=auto] #report>.card,:root[data-mode=auto] #report section{background:transparent}}
+
+
+/* V0.2.4 H5 side margins (standalone brief): header bar and main
+   share the 16px page gutter; report blocks add no extra horizontal
+   inset, table edge columns align, inner tiles pad 16px. */
+@media(max-width:767px){
+ .bar{padding-inline:16px}
+ main{width:100%;max-width:100%;margin-inline:0;padding-inline:16px;box-sizing:border-box}
+ .toolbar,#report,#status{margin-inline:0;padding-inline:0;max-width:100%}
+ #report section,:root[data-mode=dark] #report section{margin-inline:0;padding-inline:0}
+ #report>.card,html[data-mode=dark] #report>.card{margin-inline:0;padding-inline:0}
+ #report .card{margin-inline:0;padding-inline:16px}
+ html #report>.card{padding-inline:0}
+ .table-scroll{margin-inline:0}
+ :is(th,td):first-child{padding-left:0}
+ :is(th,td):last-child{padding-right:0}
+ .notice,.empty{padding-inline:16px}
+}

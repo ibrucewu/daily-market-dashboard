@@ -80,6 +80,8 @@ try:
             if w==390:
                 # V0.2.3: H5 flat brief, sections have no card border/radius/background.
                 assert page.evaluate("""(()=>{const c=getComputedStyle(document.querySelector('#report section'));return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderTopLeftRadius==='0px'})()""")
+                # V0.2.4: standalone brief shares the 16px H5 side gutter.
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight]};const cell=document.querySelector('#report th:first-child');const last=document.querySelector('#report th:last-child');return JSON.stringify(pad('main'))===JSON.stringify(['16px','16px'])&&JSON.stringify(pad('.bar'))===JSON.stringify(['16px','16px'])&&JSON.stringify(pad('#report section'))===JSON.stringify(['0px','0px'])&&JSON.stringify(pad('#report>.card'))===JSON.stringify(['0px','0px'])&&(!cell||getComputedStyle(cell).paddingLeft==='0px')&&(!last||getComputedStyle(last).paddingRight==='0px')})()""")
             page.select_option("#theme",mode)
             page.screenshot(path=out/f"daily-brief-{w}-{mode}.png",full_page=True)
             def mock(route):
