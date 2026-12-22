@@ -514,7 +514,7 @@ async function navigate(hash,remember=false,state=null){
     await Promise.all(Object.entries(state.selection).map(([k,v])=>{
       const m=panels[k];m.keys=v.keys
       if(m.category)m.category.value=v.region
-      m.range.value=v.range;m.start.value=v.start;m.end.value=v.end;m.dates.hidden=v.range!=='custom'
+      m.range.value=all('option',m.range).some(o=>o.value===v.range)?v.range:m.range.options[0].value;m.start.value=v.start;m.end.value=v.end;m.dates.hidden=true
       return update(m)
     }))
   }else if(stock||key&&lists[el.id]){
@@ -529,10 +529,7 @@ async function navigate(hash,remember=false,state=null){
     const q=new URLSearchParams(params),r=q.get('range'),a=q.get('start'),b=q.get('end')
     const period=({'1W':'7','7D':'7','1M':'30','3M':'90','1Y':'365'})[r?.toUpperCase()]||r
     if(period!=='custom'&&all('option',p.range).some(o=>o.value===period))p.range.value=period
-    if(a&&b&&a<=b&&b<=today()&&Number.isFinite(Date.parse(a))&&Number.isFinite(Date.parse(b))){
-      p.range.value='custom';p.start.value=a;p.end.value=b
-    }
-    p.dates.hidden=p.range.value!=='custom';applyRange(p)
+    p.dates.hidden=true;applyRange(p)
     await update(p)
   }else if(el.id==='news'||el.id==='overview'){
     activePanel=null;news.linked=null;update(news)
