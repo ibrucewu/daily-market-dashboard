@@ -525,3 +525,14 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 .badge-neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,var(--paper))}
 :root[data-mode=dark] .badge-warning{color:#e8b858}
 @media(prefers-color-scheme:dark){:root[data-mode=auto] .badge-warning{color:#e8b858}}
+
+/* V0.1.8 Unified surfaces: page soft grey, white module cards,
+   neutral inner cards — brief sections match every other page. */
+:root{--page-bg:#f2f2f7;--card-bg:#ffffff;--card-inner:#f5f5f7}
+:root[data-mode=dark]{--page-bg:#000000;--card-bg:#1c1c1e;--card-inner:#2c2c2e}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--page-bg:#000000;--card-bg:#1c1c1e;--card-inner:#2c2c2e}}
+body.v5{background:var(--page-bg)}
+.v5 main section:not(#overview),.v5 .insights section,.v5 #cards .quote,
+.v5 main:not(.editing) #daily-brief #report section{background:var(--card-bg)}
+.v5 #daily-brief #report .card{background:var(--card-inner)}
+#daily-brief .signal{grid-template-columns:1fr auto}

@@ -167,7 +167,7 @@ function openFinder(p,inline=false){
         for(const value of recent)option(value,()=>{query.value=value;renderList();query.focus()})
       }
       const cats=document.createElement('div');cats.className='search-cats'
-      for(const [name,hash,color] of [['亚盘','#asia','#007aff'],['全球','#global','#34c759'],['加密货币','#crypto','#ff9500'],['商品','#oil','#ff3b30'],['外汇','#fx','#32ade6'],['国债','#rates','#00c7be'],['宏观','#macro','#ff2d55'],['预测市场','#predictions','#30b0c7']]){
+      for(const [name,hash,color] of [['全球','#global','#34c759'],['亚盘','#asia','#007aff'],['加密货币','#crypto','#ff9500'],['商品','#oil','#ff3b30'],['外汇','#fx','#32ade6'],['国债','#rates','#00c7be'],['宏观','#macro','#ff2d55'],['预测市场','#predictions','#30b0c7']]){
         const card=document.createElement('button');card.className='search-cat';card.style.background=color;card.textContent=name
         card.onclick=()=>openResult(hash);cats.append(card)
       }
@@ -287,7 +287,7 @@ const pageGroups={
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]
 }
-const pageNames={home:['首页',''],asia:['亚盘','中国、日本、韩国及亚太市场'],global:['全球','欧美股市、加密资产与宏观市场'],'daily-brief':['简报',''],search:['搜索','']}
+const pageNames={home:['首页',''],global:['全球','欧美股市、加密资产与宏观市场'],asia:['亚盘','中国、日本、韩国及亚太市场'],'daily-brief':['简报',''],search:['搜索','']}
 let closeNav=()=>{}
 /* Liquid Glass nav: sliding lens indicator + drag-to-select (Apple Music style). */
 let navLens=null,navLensPlaced=false,navDrag=null,navSuppressClick=false
