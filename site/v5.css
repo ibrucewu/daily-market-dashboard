@@ -1,0 +1,80 @@
+/* ATLAS V5: original market identity, translucent navigation and continuous reading. */
+:root{--v5-glass:rgba(250,250,255,.83);--v5-edge:rgba(255,255,255,.92);--v5-shadow:0 10px 34px rgba(27,24,52,.13);--v5-sidebar:224px}
+:root[data-mode=dark]{--v5-glass:rgba(28,31,46,.84);--v5-edge:rgba(255,255,255,.14);--v5-shadow:0 10px 34px #0008}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--v5-glass:rgba(28,31,46,.84);--v5-edge:rgba(255,255,255,.14);--v5-shadow:0 10px 34px #0008}}
+body.v5{font-family:-apple-system,BlinkMacSystemFont,system-ui,"PingFang SC","Noto Sans CJK SC",sans-serif}
+.v5>header{background:var(--v5-glass);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);border-bottom:1px solid var(--line)}
+.v5 .top{border:none;min-height:56px}
+.v5 .v5-nav{position:fixed;z-index:55;display:flex;isolation:isolate;gap:5px;align-items:stretch;padding:7px;border:1px solid var(--v5-edge);border-radius:26px;background:var(--v5-glass);box-shadow:var(--v5-shadow),inset 0 1px 1px var(--v5-edge);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
+.v5-nav a{display:flex;align-items:center;justify-content:flex-start;gap:12px;color:var(--muted);border-radius:20px;padding:12px 15px;text-decoration:none;min-height:48px;transition:background .2s,color .2s,transform .22s cubic-bezier(.2,.85,.25,1.35)}
+.v5-nav a svg{width:24px;height:24px;flex-shrink:0}
+.v5-nav a.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:690;box-shadow:inset 0 1px 1px var(--v5-edge)}
+.v5-nav a.active:after{display:none}
+.v5-nav a:hover{text-decoration:none;background:var(--soft)}
+.v5-nav a:active{transform:scale(.94)}
+.v5 #search{display:none}
+.v5 #subnav{display:none!important}
+.v5 main:not(.editing){display:flex;flex-direction:column;align-items:stretch;gap:28px;max-width:1280px}
+.v5 main:not(.editing) section.mobile-current{order:var(--page-order,1);margin:0}
+.v5 main:not(.editing) .insights,.v5 main:not(.editing) .rail{display:contents}
+.v5 #page-heading{order:0;margin:8px 0 0}
+.v5 #page-heading h1{font-size:clamp(28px,4vw,36px);line-height:1.2;letter-spacing:-.045em}
+.v5 #page-heading p{color:var(--muted);margin-top:8px}
+.v5[data-page=daily-brief] #page-heading{width:min(100%,768px);margin-inline:auto}
+.v5[data-page=asia] main.grouped-page #stocks .category,.v5[data-page=global] main.grouped-page #stocks .category,.v5[data-page=asia] main.grouped-page #stocks .category+.segments,.v5[data-page=global] main.grouped-page #stocks .category+.segments{display:none!important}
+.v5 #daily-brief,.v5 #search-pane{order:1;min-width:0}
+.v5 main #daily-brief{width:min(100%,768px);margin:0 auto 24px;background:transparent}
+.v5 main:not(.editing) #daily-brief #report section{display:block!important;width:100%;min-width:0;max-width:100%;min-height:0;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:24px 0 0;margin:30px 0 36px;--bg:var(--brief-paper,var(--paper))}
+.v5 #daily-brief #report section .card{background:transparent}
+.v5 #daily-brief #report table{table-layout:auto}
+.v5 #daily-brief #report :is(th,td){height:auto;min-height:0;white-space:normal}
+.v5 #daily-brief #report .num{white-space:nowrap}
+.v5 #daily-brief .toolbar{position:static}
+.v5 #search-pane{max-width:860px;width:100%;margin-inline:auto}
+.v5-search-field{display:flex;gap:12px;align-items:center;background:var(--soft);padding:12px 16px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+.v5-search-field input{background:transparent!important;font-size:16px;border:none!important;min-width:0;flex:1;outline-offset:2px}
+#inline-matches{margin-top:24px;display:grid;gap:0}
+#inline-matches h3{font-size:18px;margin:18px 0 6px}
+#inline-matches button{display:block;text-align:left;min-height:48px;padding:12px 10px;border-bottom:1px solid var(--line);text-decoration:none}
+#inline-matches button:hover{background:var(--soft)}
+html:has(body.v5){scroll-snap-type:none!important}
+@media(min-width:768px){
+ .v5{padding-left:var(--v5-sidebar)}
+ .v5-nav{inset:80px auto auto 18px;width:calc(var(--v5-sidebar) - 36px);flex-direction:column}
+ .v5 main,.v5 .top,.v5 #loading{width:calc(100% - 48px)}
+ .v5 main:not(.editing){padding-top:26px}
+}
+@media(max-width:767px){
+ .v5 .top{width:100%;padding-inline:16px}
+ .v5 main:not(.editing){width:100%;padding:12px 0 calc(112px + env(safe-area-inset-bottom));gap:24px}
+ .v5 #page-heading,.v5 #search-pane,.v5 main #daily-brief{width:100%;padding-inline:16px}
+ .v5 .v5-nav{inset:auto max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));width:auto;border-radius:29px;padding:5px;gap:3px}
+ .v5-nav a{flex:1;min-width:0;min-height:54px;flex-direction:column;gap:3px;padding:6px 0;font-size:11px;justify-content:center;border-radius:23px}
+ .v5-nav a svg{width:24px;height:24px}
+ .v5-nav a:last-child{margin-left:3px;border-left:1px solid var(--v5-edge)}
+ .v5 #toTop{bottom:calc(86px + env(safe-area-inset-bottom))}
+ .v5 main #daily-brief #report section{padding-inline:0}
+ .v5 #daily-brief .grid .card{min-width:0}
+}
+@supports not (backdrop-filter:blur(1px)){.v5 .v5-nav,.v5>header{background:var(--paper)}}
+@media(prefers-reduced-motion:reduce){.v5-nav a{transition:none}.v5-nav a:active{transform:none}}
+@media(prefers-reduced-transparency:reduce){.v5 .v5-nav,.v5>header{background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+#daily-brief{--brief-paper:#fff}html[data-mode=dark] #daily-brief{--brief-paper:#212121}@media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief{--brief-paper:#212121}}
+
+.regional-brief{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}.regional-brief h3{margin-bottom:4px}.regional-rows>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.regional-rows small{grid-column:1/-1}.regional-rows b{font-variant-numeric:tabular-nums}
+/* A narrower content rail must never force price/sparkline overflow. */
+@media(min-width:768px){
+ .v5 #cards .quote{grid-template-columns:34px minmax(0,1fr);gap:5px 9px;padding:12px;align-content:start}
+ .v5 #cards .quote::before{width:32px;height:32px;grid-row:1/5}
+ .v5 #cards .quote strong{min-width:0;font-size:clamp(14px,7cqi,22px);white-space:normal;overflow-wrap:anywhere}
+ .v5 #cards .quote .original,.v5 #cards .quote>span,.v5 #cards .quote>div:not(.card-trend){min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .v5 #cards .card-trend{grid-column:1/-1;grid-row:5;width:100%;min-width:0;overflow:hidden}
+ .v5 #cards .spark{max-height:40px}
+}
+@media(max-width:767px){
+ .v5 #cards .quote strong,.v5 #cards .quote .original,.v5 #cards .quote span{white-space:normal;overflow-wrap:anywhere}
+ .v5 #cards .quote{min-width:0}
+}
+
+@media(min-width:768px){.v5 main:not(.editing):not(.grouped-page){padding-top:14px}}

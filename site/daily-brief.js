@@ -2,22 +2,26 @@
 (() => {
 const officialOrigin='https://ibrucewu.github.io';
 const officialPath='/daily-market-dashboard/daily-brief.html';
-if(location.origin!==officialOrigin||location.pathname!==officialPath||window.self!==window.top){
-    document.querySelector('.toolbar').hidden=true;
-    const report=document.querySelector('#report');
+const embedded=document.getElementById('daily-brief');
+const officialRoot='/daily-market-dashboard/';
+const validPath=embedded?[officialRoot,officialRoot+'index.html'].includes(location.pathname):location.pathname===officialPath;
+const host=embedded||document;
+const $=s=>host.querySelector(embedded&&['#status','#archive','#preview'].includes(s)?s.replace('#','#brief-'):s);
+if(location.origin!==officialOrigin||!validPath||window.self!==window.top){
+    $('.toolbar').hidden=true;
+    const report=$('#report');
     report.replaceChildren();
     report.hidden=true;
-    const status=document.querySelector('#status');
+    const status=$('#status');
     status.textContent='未经授权的访问。ATLAS 简报仅支持在官方网站直接打开。';
     const link=document.createElement('a');
-    link.href=officialOrigin+officialPath;
+    link.href=officialOrigin+officialRoot+'#daily-brief';
     link.target='_top';
     link.textContent='前往官方网站';
     status.append(document.createElement('br'),link);
-    document.querySelector('.back').href=officialOrigin+'/daily-market-dashboard/';
+    if(!embedded)document.querySelector('.back').href=officialOrigin+officialRoot;
     return;
 }
-const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const money=(v,d=2)=>finite(v)?'$'+v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'待核实';
@@ -101,12 +105,14 @@ function render(d){
  '<footer>'+cap(supp?'补充行情：'+supp:'')+cap(d.limitations||'各项行情的观测时间可能不同；上期数据及缺失项已标注。')+cap('仅供参考，不构成投资建议。')+'</footer>';
  $('#report').hidden=false;
 }
-const theme=$('#theme');theme.value=document.documentElement.dataset.mode||'auto';theme.addEventListener('change',()=>{document.documentElement.dataset.mode=theme.value;try{localStorage.setItem('atlas-theme',JSON.stringify(theme.value))}catch{}});
+const theme=$('#theme');if(theme){theme.value=document.documentElement.dataset.mode||'auto';theme.addEventListener('change',()=>{document.documentElement.dataset.mode=theme.value;try{localStorage.setItem('atlas-theme',JSON.stringify(theme.value))}catch{}});}
 const path='api/v1/daily-brief/';
 async function json(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('load');return r.json()}
 const archive=$('#archive');let latest='',ticket=0;
 async function load(date){const t=++ticket;$('#status').hidden=false;$('#status').textContent='正在加载日报…';$('#report').hidden=true;
 try{const d=await json(date?path+date+'.json':path+'latest.json');if(t!==ticket)return;if(!d)throw Error('empty');render(d);$('#status').textContent=d.date===new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())?'':'历史日报 · '+d.date+'（尚未发布今日新版）';$('#status').hidden=!$('#status').textContent;}catch{if(t!==ticket)return;$('#status').textContent='暂未发布有效日报，或网络加载失败。可查看排版样例。'}}
-(async()=>{if(new URLSearchParams(location.search).get('preview')==='1'){try{render(await json('daily-brief-preview.json'));$('#status').hidden=true;archive.innerHTML='<option>设计样例</option>';$('#preview').href='daily-brief.html';$('#preview').textContent='返回正式日报'}catch{$('#status').textContent='排版样例加载失败'}return}try{const manifest=await json(path+'index.json');latest=manifest.latest; const dates=manifest.dates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));archive.replaceChildren(...dates.map(d=>new Option(d,d)));archive.disabled=!dates.length;if(!dates.length)archive.append(new Option('暂无归档'));archive.addEventListener('change',()=>load(archive.value));await load(latest)}catch{$('#status').textContent='暂未发布有效日报。可查看排版样例。';archive.innerHTML='<option>暂无归档</option>'}})();
+let started=false;async function start(){if(started)return;started=true;if(new URLSearchParams(location.search).get('preview')==='1'){try{render(await json('daily-brief-preview.json'));$('#status').hidden=true;archive.innerHTML='<option>设计样例</option>';$('#preview').href=embedded?'./#daily-brief':'daily-brief.html';$('#preview').textContent='返回正式日报'}catch{$('#status').textContent='排版样例加载失败'}return}try{const manifest=await json(path+'index.json');latest=manifest.latest; const dates=manifest.dates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));archive.replaceChildren(...dates.map(d=>new Option(d,d)));archive.disabled=!dates.length;if(!dates.length)archive.append(new Option('暂无归档'));archive.addEventListener('change',()=>load(archive.value));await load(latest)}catch{$('#status').textContent='暂未发布有效日报。可查看排版样例。';archive.innerHTML='<option>暂无归档</option>'}}
+if(embedded){document.addEventListener('atlas:brief-open',start);if(!embedded.hidden)start()}else start();
 
 })();
+

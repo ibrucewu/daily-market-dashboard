@@ -100,3 +100,12 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 - 不禁用复制、不强制分支审批、不改变仓库可见性，保持正常开发、预览与部署。GitHub 管理员可在 Settings → Advanced Security 开启 Secret scanning、Push protection 和 Dependabot alerts；有凭据泄露应立即轮换。
 
 - 简报 JS 使用构建期轻量混淆（Terser：压缩并改名局部标识符；无 source map、无反调试、无属性改名）。`site/daily-brief.js` 始终是可读源码，只在 Actions 临时工作区生成的发布产物中替换脚本，按产物 SHA-256 自动更新缓存参数。构建依赖固定在 `tools/daily-brief-build/package-lock.json`，独立的无 AI Secrets 作业运行依赖，发布前仍执行原有密钥泄露检查。PR 和正式 push 使用混淆后产物执行响应式浏览器验收。日常修改原始 JS/CSS/HTML 即可，不需要手工混淆或维护生成文件。此为复制阻碍，不加密公开 JSON，也不能防止取得公开仓库源码。
+
+
+## ATLAS V5.0
+
+- 一级导航：**首页 / 亚盘 / 全球 / 简报 / 搜索**。移动端浮动半透明底栏，桌面侧栏。连续纵向阅读；原有资产与模块深链接保持兼容。
+- 简报使用原 V4 八模块渲染器和同一份历史 JSON；直接访问旧 `daily-brief.html` 仍有效。简报仅在项目官方域名和路径下的顶层窗口请求数据。它是静态网站的前端访问限制，并非真正的服务端鉴权。
+- 台湾、恒生科技及欧洲补充行情使用已有简报快照，明确标记观测日期、上期或缺失；不额外调用付费 AI。
+- CSS 玻璃背景支持系统浅/深色、透明度和减少动态效果偏好，旧浏览器回退不透明背景。没有新增生产密钥或付费服务。
+- 回滚：通过 GitHub 的 Revert 撤回 V5 合并提交，再执行 Market daily / reuse_published_data；发布前基线提交 `e2a2f4f92db4b38fd59edd2c88c5303ef6af3894`。不覆盖历史数据或修改已有计划任务。

@@ -7,29 +7,31 @@
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
 <link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=260">
 <script defer src="brand.js?v=3"></script>
-<script defer src="app.js?v=239"></script><script defer src="preferences.js"></script><script defer src="reader.js?v=260"></script><script defer src="atlas.js?v=260"></script>
+<script defer src="app.js?v=239"></script><script defer src="preferences.js?v=500"></script><script defer src="reader.js?v=500"></script><script defer src="atlas.js?v=502"></script>
+<link rel="stylesheet" href="v5.css?v=503"><link rel="stylesheet" href="brief-embed.css?v=500">
+<script defer src="daily-brief.js?v=500"></script>
 </head>
-<body>
+<body class="v5">
 <header><div class="top">
-<a class="brand" href="#overview" aria-label="ATLAS · 总览"><svg width="95" height="25" viewBox="0 0 118 30" fill="currentColor" aria-hidden="true">
+<a class="brand" href="#home" aria-label="ATLAS · 总览"><svg width="95" height="25" viewBox="0 0 118 30" fill="currentColor" aria-hidden="true">
   <path fill-rule="evenodd" d="M0 29 12 1h7l12 28h-8l-2-5H10l-2 5Zm12-11h7l-3.5-9Z"/>
   <path d="M27 1h25l-2 7h-7v21h-8V8h-8ZM54 1h8v21h12l-3 7H54Z"/>
   <path fill-rule="evenodd" d="M69 29 81 1h7l12 28h-8l-2-5H79l-2 5Zm12-11h7l-3.5-9Z"/>
   <path transform="translate(96)" d="M21 1l-2 7H8q-3 0-3 2 0 1 3 2l6 2q7 2 7 7 0 8-10 8H0l-3-7h13q3 0 3-2 0-1-3-2l-6-2q-7-2-7-7 0-8 11-8Z"/>
 </svg></a>
-<nav class="site-nav" aria-label="页面模块"><a class="nav-top" href="#overview"><img width="24" height="24" src="nav-overview.png" alt="">总览</a><div class="nav-group"><button class="nav-top" type="button" aria-haspopup="true" aria-expanded="false">资讯<span class="caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="daily-brief.html#daily-brief" data-external="true"><img width="24" height="24" src="nav-news.png" alt="">简报</a><a href="#briefing"><img width="24" height="24" src="bull.svg" alt="">AI研判</a><a href="#news"><img width="24" height="24" src="nav-news.png" alt="">快讯</a><a href="#calendar">日历</a></div></div><div class="nav-group"><button class="nav-top" type="button" aria-haspopup="true" aria-expanded="false">市场<span class="caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="#stocks"><img width="24" height="24" src="nav-stocks.png" alt="">全球市场</a><a href="#chart"><img width="24" height="24" src="equity.svg" alt="">周期涨跌</a><a href="#sentiment"><img width="24" height="24" src="nav-sentiment.png" alt="">恐贪指标</a></div></div><div class="nav-group"><button class="nav-top" type="button" aria-haspopup="true" aria-expanded="false">资产<span class="caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="#crypto"><img width="24" height="24" src="coin.svg" alt="">加密货币</a><a href="#oil"><img width="24" height="24" src="barrel.svg" alt="">商品</a><a href="#fx"><img width="24" height="24" src="cash.svg" alt="">外汇</a></div></div><div class="nav-group"><button class="nav-top" type="button" aria-haspopup="true" aria-expanded="false">利率与宏观<span class="caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="#rates"><img width="24" height="24" src="bank.svg" alt="">美国国债</a><a href="#cnrates"><img width="24" height="24" src="tiananmen.svg" alt="">中国国债</a><a href="#macro"><img width="24" height="24" src="nav-macro.png" alt="">宏观数据</a></div></div><div class="nav-group"><button class="nav-top" type="button" aria-haspopup="true" aria-expanded="false">风险<span class="caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="#alerts"><img width="24" height="24" src="nav-alerts.png" alt="">风险监控</a><a href="#predictions"><img width="24" height="24" src="gold.svg" alt="">预测市场</a></div></div><button id="navMore" type="button" aria-haspopup="dialog"><img width="24" height="24" src="nav-badges.png" alt="">更多</button><dialog id="navSheet" aria-labelledby="navSheetTitle"><h2 id="navSheetTitle">全部模块</h2><div id="navSheetGroups"></div><div class="sheet-actions"><button id="navSheetEdit" type="button">编辑常用入口</button><button id="navSheetClose" type="button">关闭</button></div></dialog></nav>
+
 <div class="actions"><button id="search" aria-label="搜索"><svg width="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg></button>
 <button id="settings" aria-label="设置" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 2 1 3-.3 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5 3 .3 2-1Z"/></svg></button>
 <div id="themes" hidden>
 <label>语言<select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label>
 <label>货币<select id="currency"><option>CNY</option><option>USD</option></select></label>
-外观<button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button><label><input type="checkbox" id="clickTone">点击与图表音效</label><label><input type="checkbox" id="haptic">图表触感</label><label><input type="checkbox" id="snapPages">模块吸附</label><button id="edit">编辑布局</button></div></div>
-</div><div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div></header>
+外观<button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button><label><input type="checkbox" id="clickTone">点击与图表音效</label><label><input type="checkbox" id="haptic">图表触感</label><label hidden><input type="checkbox" id="snapPages">模块吸附</label><button id="edit" hidden>编辑布局</button></div></div>
+</div><div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div></header><nav class="v5-nav" aria-label="页面模块"><a href="#home" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg><span>首页</span></a><a href="#asia" data-page="asia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 5-6 13 0 18m0-18c6 5 6 13 0 18"/></svg><span>亚盘</span></a><a href="#global" data-page="global"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M4 15l5-5 4 3 7-8m-5 0h5v5"/></svg><span>全球</span></a><a href="#daily-brief" data-page="daily-brief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>简报</span></a><a href="#search" data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索</span></a></nav>
 <div id="loading">正在载入全球行情…</div>
-<main hidden>
+<main hidden data-release="5.0"><div id="page-heading" hidden><h1></h1><p></p></div>
 <section id="overview"><div class="cover">
 <div class="mast"><div id="date"></div><div><h1>全球行情</h1>
-<div class="sub"><span id="breadth"></span> <a class="daily-brief-entry" href="daily-brief.html">简报 ↗</a> <a id="readBrief" href="#briefing" hidden>✦ AI 研判</a></div>
+<div class="sub"><span id="breadth"></span> <a class="daily-brief-entry" data-page="daily-brief" href="#daily-brief">简报 ↗</a> <a id="readBrief" href="#briefing" hidden>✦ AI 研判</a></div>
 <small id="status" role="status"></small></div></div>
 <div id="map"><div class="planet"><canvas id="globe" aria-hidden="true"></canvas></div><div id="pins"></div><div id="mapTip" class="map-tip" role="tooltip" hidden></div></div></div>
 <div id="cards"></div><small id="fxNote"></small></section>
@@ -58,6 +60,8 @@
 <section id="macro"><h2>宏观经济</h2></section>
 <section id="alerts"><h2>全球流动性预警</h2></section>
 <section id="predictions"><h2>预测市场 · Polymarket</h2></section>
+<div id="daily-brief" hidden><div class="toolbar"><label for="brief-archive">历史日报</label><select id="brief-archive" disabled><option>加载中</option></select><a id="brief-preview" href="?preview=1#daily-brief">查看排版样例</a></div><p id="brief-status" role="status">正在加载日报…</p><article id="report" hidden></article></div>
+<div id="search-pane" hidden><label class="v5-search-field"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="inline-query" type="search" autocomplete="off" placeholder="搜索市场、资产或快讯" aria-label="搜索市场、资产或快讯"></label><div id="inline-matches"></div></div>
 </main>
 <button id="toTop" aria-label="返回顶部" title="返回顶部" hidden><svg viewBox="0 0 16 16" width="24" aria-hidden="true" fill="currentColor"><path d="M2 1h12v2H2zm5 3h2v2h2v2h2v2h2v2h-4v-2H9v5H7v-5H5v2H1v-2h2V8h2V6h2Z"/></svg></button>
 <dialog><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><div id="detail"></div></dialog>
@@ -65,4 +69,5 @@
 <dialog id="finder" aria-labelledby="finderTitle"><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><h2 id="finderTitle"></h2><input id="query" type="search" placeholder="输入名称或代码" aria-label="搜索名称或代码"><div id="matches"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>
+
 

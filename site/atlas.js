@@ -12,7 +12,7 @@ const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityIt
 const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:unit||'%'}]))
 const panels={}
 const main=$('main')
-const defaults=all('main section').map(s=>s.id)
+const defaults=all('main section:not(#daily-brief section)').map(s=>s.id)
 let timer
 function notify(msg){
   $('#toast').textContent=msg
@@ -37,7 +37,7 @@ document.addEventListener('click',e=>{
 })
 const wide=matchMedia('(min-width:1200px)')
 const layoutKey=()=>wide.matches?'atlas-layout-v1-wide':'atlas-layout-v1-small'
-const order=()=>all('main section').map(s=>s.id)
+const order=()=>all('main section:not(#daily-brief section)').map(s=>s.id)
 // Keep saved relative order of other panels when migrating the two insights.
 function startingOrder(){
   const saved=read(layoutKey(),defaults)
@@ -83,7 +83,7 @@ $('#edit').onclick=()=>{
 }
 $('#cancel').onclick=()=>{visibility(hiddenBefore);arrange(before);edit(false)}
 $('#reset').onclick=()=>{visibility([]);arrange(wide.matches?defaults:['overview','briefing','sentiment',...defaults.filter(k=>!['overview','briefing','sentiment'].includes(k))])}
-wide.onchange=()=>{visibility(read(hideKey(),[]));edit(false);arrange(startingOrder())}
+wide.onchange=()=>{edit(false);arrange(startingOrder())}
 function handles(section){
   const box=document.createElement('div')
   box.className='handles'
@@ -1168,8 +1168,9 @@ news.high.onchange=()=>update(news)
 initReader()
 initPreferences()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],#readBrief,header a,.site-nav a,.again,.retry')
-  if(!b||!snapshot||b.hasAttribute('data-external'))return
+  const b=e.target.closest('[data-go],#readBrief,header a,.v5-nav a,.daily-brief-entry,.again,.retry')
+  if(!b||b.hasAttribute('data-external'))return
+  if(!snapshot){if(b.hash==='#daily-brief'){e.preventDefault();main.hidden=false;navigate(b.hash,true)}return}
   e.preventDefault()
   const p=panels[b.closest('section')?.id]
   if(b.matches('.again'))return summary(p,true)
@@ -1179,7 +1180,7 @@ document.addEventListener('click',e=>{
   const id=Object.keys(lists).find(i=>lists[i].some(([key])=>k===key))
   navigate(k?'#'+id+'/'+k:b.hash,true)
 })
-window.onpopstate=e=>navigate(location.hash||'#overview',false,e.state)
+window.onpopstate=e=>navigate(location.hash||'#home',false,e.state)
 function render(data){
   const initialLoad=!snapshot
   if(snapshot?.updated===data.updated)return
@@ -1294,10 +1295,10 @@ function render(data){
   }
   if(initialLoad&&location.hash){
     const hash=location.hash
-    if(hash.startsWith('#stocks/'))navigate(hash)
+    if(hash.startsWith('#stocks/')||pageGroups[hash.slice(1)])navigate(hash)
     else Promise.allSettled(loads).then(()=>{if(location.hash===hash)navigate(hash)})
   }
-  else if(initialLoad)mark('overview')
+  else if(initialLoad)pageView('home',pageGroups.home)
 }
 async function refresh(){
   try{
@@ -1313,6 +1314,7 @@ async function refresh(){
   }
 }
 const cache=read('atlas-data',null)
+if(location.hash==='#daily-brief'){main.hidden=false;pageView('daily-brief',[])}
 if(cache?.quotes){render(cache);$('#status').textContent='缓存 · '+time(cache.updated)}
 refresh()
 setInterval(refresh,60000)
@@ -1376,4 +1378,5 @@ new ResizeObserver(([entry])=>{
     renderMarkets(curveRows)
   }
 }).observe($('#curve'))
+
 
