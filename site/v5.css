@@ -395,3 +395,15 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 @media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .segments{background:rgba(120,120,128,.24)}:root[data-mode=auto] .v5 .segments .seg-lens{background:#636366}}
 .v5 .segments button+button{box-shadow:inset 1px 0 0 rgba(60,60,67,.14)}
 .v5 .segments button[aria-pressed=true]+button,.v5 .segments button:has(+button[aria-pressed=true]){box-shadow:none}
+/* Softer elevation: hairline edge carries separation, shadow stays faint. */
+.v5{--v5-shadow:0 4px 18px rgba(0,0,0,.07)}
+.v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.55)}
+:root[data-mode=dark] .v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .v5-nav{box-shadow:0 6px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16)}}
+.nav-indicator{box-shadow:0 2px 10px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.7)}
+.v5-nav.dragging .nav-indicator{box-shadow:0 6px 20px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.85)}
+#settingsDialog{box-shadow:0 12px 40px rgba(0,0,0,.16)}
+.v5-search-field:focus-within{box-shadow:0 4px 16px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.5)}
+#searchCancel{box-shadow:0 3px 12px rgba(0,0,0,.07)}
+.v5 .segments .seg-lens{box-shadow:0 1px 5px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.03)}
+.ios-switch:before{box-shadow:0 1px 4px rgba(0,0,0,.16)}
