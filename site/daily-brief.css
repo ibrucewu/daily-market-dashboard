@@ -65,3 +65,12 @@ hr{height:1px;background:var(--line);border:0;margin:16px 0}.status-line{display
 html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
 @media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:#1c1c1e}}
 #daily-brief #report>.card .card{background:var(--panel)}
+
+/* V0.2.3 H5 flat brief (standalone): same flat tiling as embedded. */
+@media(max-width:767px){
+ main{width:100%;margin-top:12px;padding-inline:16px;box-sizing:border-box}
+ #report section,:root[data-mode=dark] #report section{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;padding:22px 0 8px}
+ #report>.card,html[data-mode=dark] #report>.card{background:transparent;border:0;border-radius:0;box-shadow:none;margin:0;padding:8px 0 4px}
+ #report .card{border:0;border-radius:0;box-shadow:none}
+}
+@media(max-width:767px) and (prefers-color-scheme:dark){html[data-mode=auto] #report>.card,:root[data-mode=auto] #report section{background:transparent}}

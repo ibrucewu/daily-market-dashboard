@@ -77,6 +77,9 @@ try:
                 assert gone not in report_text,gone
             assert not any(ord(c)>=0x1F000 for c in report_text)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if w==390:
+                # V0.2.3: H5 flat brief, sections have no card border/radius/background.
+                assert page.evaluate("""(()=>{const c=getComputedStyle(document.querySelector('#report section'));return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderTopLeftRadius==='0px'})()""")
             page.select_option("#theme",mode)
             page.screenshot(path=out/f"daily-brief-{w}-{mode}.png",full_page=True)
             def mock(route):

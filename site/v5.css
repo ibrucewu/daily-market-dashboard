@@ -587,3 +587,19 @@ body.v5{background:var(--page-bg)}
 .month-end span{color:var(--muted)}
 @media(max-width:900px){.month-end{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.month-end{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
+
+/* V0.2.3 H5 flat layout: no card style on phones. Modules tile
+   full-width on the page background, separated by hairlines and
+   whitespace; desktop cards unchanged. Inner tiles keep a light
+   fill but lose border/radius stacking. */
+@media(max-width:767px){
+ body.v5,body.v5 main{background:var(--page-bg)}
+ .v5 #page-heading{padding-inline:16px}
+ .v5 main section:not(#overview),.v5 main .insights section{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin-inline:0;padding:22px 16px 8px}
+ .v5 .insights section+section{margin-top:0}
+ .v5 main #overview{padding-inline:16px}
+ .v5 #cards{gap:0}
+ .v5 #cards .quote{background:transparent;border:0;border-radius:0;box-shadow:none;padding:16px 0 12px}
+ .v5 #cards .quote+.quote{border-top:1px solid var(--line)}
+ .v5 .signals article,.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,.v5 .tiles>div{border:0;border-radius:0;box-shadow:none}
+}
