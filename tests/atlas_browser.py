@@ -18,7 +18,12 @@ def check_mobile(page, width, height, errors):
     nav.wait_for(state="visible")
     box=nav.bounding_box()
     assert box and abs(box["y"]+box["height"]-height)<2
-    brief=nav.locator('a[data-external]')
+    entries=nav.locator('a.fav,#navMore')
+    assert entries.count()==5,entries.all_inner_texts()
+    assert all(e.is_visible() for e in entries.all())
+    assert nav.evaluate('el=>el.scrollWidth<=el.clientWidth')
+    assert page.locator('#contents').count()==0
+    brief=nav.locator('a.fav[data-external]')
     assert brief.inner_text()=="简报"
     assert brief.bounding_box()["x"]+brief.bounding_box()["width"]<=width
     brief.click()
@@ -30,9 +35,22 @@ def check_mobile(page, width, height, errors):
     page.go_back(wait_until="networkidle")
     page.wait_for_selector("#overview.mobile-current",state="visible")
     def go(module):
-        nav.locator(f'a[href="#{module}"]').click()
+        bar=nav.locator(f'a.fav[href="#{module}"]')
+        was_fav=bool(bar.count() and bar.is_visible())
+        if was_fav:
+            bar.click()
+        else:
+            nav.locator('#navMore').click()
+            sheet=page.locator('#navSheet')
+            assert sheet.is_visible()
+            assert sheet.locator('a[href="#calendar"]').count()==0
+            assert [h.inner_text() for h in sheet.locator('h3').all()]==["资讯","市场","资产","利率与宏观","风险"]
+            sheet.locator(f'a[href="#{module}"]').click()
+            assert not sheet.is_visible()
         page.wait_for_selector(f"#{module}.mobile-current",state="visible")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        if not was_fav:
+            assert 'active' in (nav.locator('#navMore').get_attribute('class') or '')
     for module in ("stocks","rates","crypto","oil","fx"):
         go(module)
         rows=page.locator(f'#{module} tbody tr[data-key]')
@@ -69,6 +87,19 @@ def check_mobile(page, width, height, errors):
         go("stocks")
         page.screenshot(path=out/f"{width}-{mode}-markets.png")
         go("overview")
+    # Favorites editor: exactly four, reachable from the 更多 sheet.
+    nav.locator('#navMore').click()
+    page.locator('#navSheetEdit').click()
+    assert page.locator('#tabEditor').is_visible()
+    assert page.locator('#tabDone').is_enabled()
+    page.locator('#tabChoices input[aria-label="常用入口 加密货币"]').uncheck()
+    assert not page.locator('#tabDone').is_enabled()
+    page.locator('#tabChoices input[aria-label="常用入口 风险监控"]').check()
+    assert page.locator('#tabDone').is_enabled()
+    page.locator('#tabDone').click()
+    assert nav.locator('a.fav[href="#alerts"]').is_visible()
+    assert nav.locator('a.fav[href="#crypto"]').count()==0
+    assert nav.locator('a.fav,#navMore').count()==5
     assert not errors,errors
 
 with sync_playwright() as pw:
@@ -106,6 +137,39 @@ with sync_playwright() as pw:
         page.evaluate('scrollTo(0,0)')
         assert page.locator('h1').inner_text()=='全球行情'
         assert page.locator('#pins details').count()==0
+        assert page.locator('#contents').count()==0
+        top=page.locator('header nav.site-nav')
+        entries=top.locator(':scope>a.nav-top,.nav-group>button.nav-top')
+        assert entries.count()==6
+        assert [e.inner_text().replace('▾','').strip() for e in entries.all()]==["总览","资讯","市场","资产","利率与宏观","风险"]
+        assert all(e.is_visible() for e in entries.all())
+        assets_group=top.locator('.nav-group').nth(2)
+        assets_group.locator('button').click()
+        assert assets_group.locator('button').get_attribute('aria-expanded')=='true'
+        assert assets_group.locator('.nav-menu').is_visible()
+        assets_group.locator('.nav-menu a[href="#crypto"]').click()
+        page.wait_for_function("location.hash==='#crypto'")
+        assert 'active' in (assets_group.locator('button').get_attribute('class') or '')
+        assert not assets_group.locator('.nav-menu').is_visible()
+        market_group=top.locator('.nav-group').nth(1)
+        market_group.locator('button').click()
+        assert market_group.locator('.nav-menu').is_visible()
+        page.keyboard.press('Escape')
+        assert market_group.locator('button').get_attribute('aria-expanded')=='false'
+        assert not market_group.locator('.nav-menu').is_visible()
+        risk_group=top.locator('.nav-group').nth(4)
+        risk_group.locator('button').hover()
+        assert risk_group.locator('.nav-menu').is_visible()
+        page.mouse.move(0,0)
+        if width==1440:
+            page.set_viewport_size(dict(width=768,height=900))
+            page.wait_for_timeout(100)
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for e in entries.all():
+                box=e.bounding_box()
+                assert box and box['x']>=0 and box['x']+box['width']<=768,box
+            page.set_viewport_size(dict(width=width,height=height))
+        page.evaluate('scrollTo(0,0)')
         assert page.evaluate('''()=>{
           const panels=[...document.querySelectorAll('main section:not(#overview)')]
           return panels.every(el=>{

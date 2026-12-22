@@ -1162,7 +1162,7 @@ news.ai.innerHTML='<img src="ai-icon.svg" width="22" height="22" alt="">'
 news.high.onchange=()=>update(news)
 initReader()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],header a,#contents a,.site-nav a,.again,.retry')
+  const b=e.target.closest('[data-go],header a,.site-nav a,.again,.retry')
   if(!b||!snapshot||b.hasAttribute('data-external'))return
   e.preventDefault()
   const p=panels[b.closest('section')?.id]
@@ -1207,7 +1207,7 @@ function render(data){
   const bValid = b && b.headline && b.summary && Array.isArray(b.highlights) && b.highlights.length
     && Number.isFinite(Date.parse(b.generatedAt)) && now - Date.parse(b.generatedAt) < 25 * 3600 * 1000
   $('#briefing').hidden = !bValid
-  $('nav a[href="#briefing"]').hidden=!bValid
+  all('nav a[href="#briefing"]').forEach(a=>a.hidden=!bValid)
   if (bValid) {
     const sent = $('#briefing-sentiment')
     sent.textContent = b.sentiment || ''
