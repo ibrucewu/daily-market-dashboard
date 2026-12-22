@@ -97,4 +97,6 @@ BTC 为 USDT 交易对。日变动与滚动 24 小时分开，现有日度观测
 - 简报的官方 origin 与路径集中定义在 `site/daily-brief.js` 开头；正式换域名时一起更新测试 URL、拦截链接及缓存版本号，不修改八模块渲染。禁止 iframe 与本地/其他域名运行原版页面。测试通过浏览器拦截官网 URL、使用本地 fixture，不开放生产环境的 localhost 或 URL 参数绕过。
 - 此机制只是前端复制阻碍，不是服务端鉴权；公开仓库、公开 Pages JSON、已下载数据仍可被读取或修改，未实施付费 Key 或加密存储。
 - Actions 固定到已核验的同版本 commit SHA，保留版本注释；更新依赖时核对官方 release 并跑 PR 测试。PR 不接收生产 AI 密钥，发布前检查已配置密钥未进入公开产物；不改变原有更新时段与限额。
-- 不启用代码混淆、禁用复制、强制分支审批或改变仓库可见性，保持正常开发、预览与部署。GitHub 管理员可在 Settings → Advanced Security 开启 Secret scanning、Push protection 和 Dependabot alerts；有凭据泄露应立即轮换。
+- 不禁用复制、不强制分支审批、不改变仓库可见性，保持正常开发、预览与部署。GitHub 管理员可在 Settings → Advanced Security 开启 Secret scanning、Push protection 和 Dependabot alerts；有凭据泄露应立即轮换。
+
+- 简报 JS 使用构建期轻量混淆（Terser：压缩并改名局部标识符；无 source map、无反调试、无属性改名）。`site/daily-brief.js` 始终是可读源码，只在 Actions 临时工作区生成的发布产物中替换脚本，按产物 SHA-256 自动更新缓存参数。构建依赖固定在 `tools/daily-brief-build/package-lock.json`，独立的无 AI Secrets 作业运行依赖，发布前仍执行原有密钥泄露检查。PR 和正式 push 使用混淆后产物执行响应式浏览器验收。日常修改原始 JS/CSS/HTML 即可，不需要手工混淆或维护生成文件。此为复制阻碍，不加密公开 JSON，也不能防止取得公开仓库源码。

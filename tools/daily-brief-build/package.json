@@ -1,0 +1,7 @@
+{
+  "name": "atlas-brief-build",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {"obfuscate:brief": "node obfuscate-brief.mjs"},
+  "devDependencies": {"terser": "5.51.4"}
+}
