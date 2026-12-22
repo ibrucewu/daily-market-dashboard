@@ -454,3 +454,5 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 .head>.ai:hover .ai-label,.head>.ai:focus-visible .ai-label{max-width:64px;opacity:1;margin-left:5px}
 .head>.ai:active{transform:scale(.92)}
 .head>.ai[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+/* Custom range date pickers sit on the right. */
+.dates{justify-content:flex-end;margin-left:auto}
