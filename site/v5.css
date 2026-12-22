@@ -387,3 +387,11 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 #settingsDialog .app-version{text-align:center}
 #settingsDialog #themes #settingsDone{width:100%;min-height:52px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:none}
 @media(max-width:767px){#settingsDialog{border-radius:28px 28px 0 0}}
+/* Muse-style segmented tabs: pale track, white sliding pill, hairline dividers. */
+.v5 .segments{background:rgba(120,120,128,.12);border-radius:999px;padding:4px}
+.v5 .segments .seg-lens{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+:root[data-mode=dark] .v5 .segments{background:rgba(120,120,128,.24)}
+:root[data-mode=dark] .v5 .segments .seg-lens{background:#636366}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .segments{background:rgba(120,120,128,.24)}:root[data-mode=auto] .v5 .segments .seg-lens{background:#636366}}
+.v5 .segments button+button{box-shadow:inset 1px 0 0 rgba(60,60,67,.14)}
+.v5 .segments button[aria-pressed=true]+button,.v5 .segments button:has(+button[aria-pressed=true]){box-shadow:none}
