@@ -519,9 +519,9 @@ html[data-mode=dark] #settingsDone{background:var(--accent-fill)}
 
 /* Status tags: red/yellow/green/gray, light tint + deep text (dark-safe via vars). */
 .badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:550}
-.badge-danger{color:var(--down);background:color-mix(in srgb,var(--down) 12%,var(--paper))}
+.badge-danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper))}
 .badge-warning{color:#936000;background:color-mix(in srgb,#ff9500 16%,var(--paper))}
-.badge-success{color:var(--up);background:color-mix(in srgb,var(--up) 12%,var(--paper))}
+.badge-success{color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--paper))}
 .badge-neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,var(--paper))}
 :root[data-mode=dark] .badge-warning{color:#e8b858}
 @media(prefers-color-scheme:dark){:root[data-mode=auto] .badge-warning{color:#e8b858}}
