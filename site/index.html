@@ -5,33 +5,19 @@
 <meta name="apple-mobile-web-app-title" content="全球市场"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="bull-day-180.png"><link rel="manifest" href="bull-day.webmanifest">
 <title>ATLAS · 全球行情</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light'}catch{}</script>
-<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=260">
+<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=261">
 <script defer src="brand.js?v=3"></script>
-<script defer src="app.js?v=239"></script><script defer src="preferences.js?v=500"></script><script defer src="reader.js?v=500"></script><script defer src="atlas.js?v=502"></script>
-<link rel="stylesheet" href="v5.css?v=503"><link rel="stylesheet" href="brief-embed.css?v=500">
-<script defer src="daily-brief.js?v=500"></script>
+<script defer src="app.js?v=240"></script><script defer src="preferences.js?v=501"></script><script defer src="reader.js?v=501"></script><script defer src="atlas.js?v=503"></script>
+<link rel="stylesheet" href="v5.css?v=505"><link rel="stylesheet" href="brief-embed.css?v=501">
+<script defer src="daily-brief.js?v=501"></script>
 </head>
 <body class="v5">
-<header><div class="top">
-<a class="brand" href="#home" aria-label="ATLAS · 总览"><svg width="95" height="25" viewBox="0 0 118 30" fill="currentColor" aria-hidden="true">
-  <path fill-rule="evenodd" d="M0 29 12 1h7l12 28h-8l-2-5H10l-2 5Zm12-11h7l-3.5-9Z"/>
-  <path d="M27 1h25l-2 7h-7v21h-8V8h-8ZM54 1h8v21h12l-3 7H54Z"/>
-  <path fill-rule="evenodd" d="M69 29 81 1h7l12 28h-8l-2-5H79l-2 5Zm12-11h7l-3.5-9Z"/>
-  <path transform="translate(96)" d="M21 1l-2 7H8q-3 0-3 2 0 1 3 2l6 2q7 2 7 7 0 8-10 8H0l-3-7h13q3 0 3-2 0-1-3-2l-6-2q-7-2-7-7 0-8 11-8Z"/>
-</svg></a>
-
-<div class="actions"><button id="search" aria-label="搜索"><svg width="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg></button>
-<button id="settings" aria-label="设置" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 2 1 3-.3 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5 3 .3 2-1Z"/></svg></button>
-<div id="themes" hidden>
-<label>语言<select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label>
-<label>货币<select id="currency"><option>CNY</option><option>USD</option></select></label>
-外观<button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button><label><input type="checkbox" id="clickTone">点击与图表音效</label><label><input type="checkbox" id="haptic">图表触感</label><label hidden><input type="checkbox" id="snapPages">模块吸附</label><button id="edit" hidden>编辑布局</button></div></div>
-</div><div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div></header><nav class="v5-nav" aria-label="页面模块"><a href="#home" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg><span>首页</span></a><a href="#asia" data-page="asia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 5-6 13 0 18m0-18c6 5 6 13 0 18"/></svg><span>亚盘</span></a><a href="#global" data-page="global"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M4 15l5-5 4 3 7-8m-5 0h5v5"/></svg><span>全球</span></a><a href="#daily-brief" data-page="daily-brief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>简报</span></a><a href="#search" data-page="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索</span></a></nav>
+<div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div><nav class="v5-nav" aria-label="页面模块"><a href="#home" data-page="home"><span class="ui-icon" style="--icon:url(home.svg)" aria-hidden="true"></span><span>首页</span></a><a href="#asia" data-page="asia"><span class="ui-icon" style="--icon:url(globe.svg)" aria-hidden="true"></span><span>亚盘</span></a><a href="#global" data-page="global"><span class="ui-icon" style="--icon:url(chart.svg)" aria-hidden="true"></span><span>全球</span></a><a href="#daily-brief" data-page="daily-brief"><span class="ui-icon" style="--icon:url(brief.svg)" aria-hidden="true"></span><span>简报</span></a><a href="#search" data-page="search"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><span>搜索</span></a><button id="settings" class="settings-open" aria-haspopup="dialog" aria-expanded="false"><span class="ui-icon" style="--icon:url(settings.svg)" aria-hidden="true"></span><span>设置</span></button></nav>
 <div id="loading">正在载入全球行情…</div>
 <main hidden data-release="5.0"><div id="page-heading" hidden><h1></h1><p></p></div>
 <section id="overview"><div class="cover">
 <div class="mast"><div id="date"></div><div><h1>全球行情</h1>
-<div class="sub"><span id="breadth"></span> <a class="daily-brief-entry" data-page="daily-brief" href="#daily-brief">简报 ↗</a> <a id="readBrief" href="#briefing" hidden>✦ AI 研判</a></div>
+<div class="sub"><span id="breadth"></span></div>
 <small id="status" role="status"></small></div></div>
 <div id="map"><div class="planet"><canvas id="globe" aria-hidden="true"></canvas></div><div id="pins"></div><div id="mapTip" class="map-tip" role="tooltip" hidden></div></div></div>
 <div id="cards"></div><small id="fxNote"></small></section>
@@ -61,12 +47,33 @@
 <section id="alerts"><h2>全球流动性预警</h2></section>
 <section id="predictions"><h2>预测市场 · Polymarket</h2></section>
 <div id="daily-brief" hidden><div class="toolbar"><label for="brief-archive">历史日报</label><select id="brief-archive" disabled><option>加载中</option></select><a id="brief-preview" href="?preview=1#daily-brief">查看排版样例</a></div><p id="brief-status" role="status">正在加载日报…</p><article id="report" hidden></article></div>
-<div id="search-pane" hidden><label class="v5-search-field"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="inline-query" type="search" autocomplete="off" placeholder="搜索市场、资产或快讯" aria-label="搜索市场、资产或快讯"></label><div id="inline-matches"></div></div>
+<div id="search-pane" hidden><div class="search-head"><label class="v5-search-field"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><input id="inline-query" type="search" autocomplete="off" placeholder="搜索市场、资产或快讯" aria-label="搜索市场、资产或快讯"></label></div><div id="inline-matches"></div></div>
+<div class="page-footer"><button class="settings-open page-settings" aria-haspopup="dialog" aria-expanded="false"><span class="ui-icon" style="--icon:url(settings.svg)" aria-hidden="true"></span><span>设置</span></button></div>
 </main>
-<button id="toTop" aria-label="返回顶部" title="返回顶部" hidden><svg viewBox="0 0 16 16" width="24" aria-hidden="true" fill="currentColor"><path d="M2 1h12v2H2zm5 3h2v2h2v2h2v2h2v2h-4v-2H9v5H7v-5H5v2H1v-2h2V8h2V6h2Z"/></svg></button>
+<button id="toTop" aria-label="返回顶部" title="返回顶部" hidden><span class="ui-icon" style="--icon:url(arrow-up.svg)" aria-hidden="true"></span></button>
 <dialog><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><div id="detail"></div></dialog>
 <dialog id="tabEditor" aria-labelledby="tabEditorTitle"><h2 id="tabEditorTitle">选择常用入口</h2><p id="tabHint"></p><div id="tabChoices"></div><div class="tab-actions"><button id="tabReset">恢复默认</button><button id="tabCancel">取消</button><button id="tabDone">保存</button></div></dialog>
 <dialog id="finder" aria-labelledby="finderTitle"><form method="dialog"><button class="dismiss" aria-label="关闭" title="关闭"></button></form><h2 id="finderTitle"></h2><input id="query" type="search" placeholder="输入名称或代码" aria-label="搜索名称或代码"><div id="matches"></div></dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle"><div id="themes">
+<h2 id="settingsTitle">设置</h2>
+<div class="settings-group">
+<label class="settings-row"><span>语言</span><span class="settings-value"><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></span></label>
+<label class="settings-row"><span>货币</span><span class="settings-value"><select id="currency"><option>CNY</option><option>USD</option></select></span></label>
+</div>
+<div class="settings-caption">外观</div>
+<div class="settings-group" role="group" aria-label="外观">
+<button class="settings-row settings-choice" data-mode="auto"><span>跟随系统</span></button>
+<button class="settings-row settings-choice" data-mode="light"><span>浅色</span></button>
+<button class="settings-row settings-choice" data-mode="dark"><span>深色</span></button>
+</div>
+<div class="settings-group">
+<label class="settings-row"><span>点击与图表音效</span><input class="ios-switch" type="checkbox" id="clickTone"></label>
+<label class="settings-row"><span>图表触感</span><input class="ios-switch" type="checkbox" id="haptic"></label>
+<label class="settings-row" hidden><span>模块吸附</span><input class="ios-switch" type="checkbox" id="snapPages"></label>
+</div>
+<div class="settings-group"><button class="settings-row settings-link" id="edit"><span>编辑布局</span></button></div>
+<div class="settings-footer"><button id="settingsDone">完成</button></div>
+</div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>
 

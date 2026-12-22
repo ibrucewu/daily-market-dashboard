@@ -1,6 +1,6 @@
-:root{color-scheme:light;--bg:#f5f6fe;--paper:#ffffff;--ink:#171930;--muted:#59617d;--line:#d8dbef;--accent:#8046be;--active:#6140ad;--inverse:white;--up:#08775e;--down:#c42d56;--c0:#6140ad;--c1:#af387b;--c2:#126964;--c3:#844c88;--c4:#765526;--land:#7a65bb;--offset:76px;--serif:system-ui,"Noto Sans CJK SC",sans-serif;--soft:color-mix(in srgb,var(--ink) 5%,var(--bg))}
-:root[data-mode=dark]{color-scheme:dark;--bg:#03050e;--paper:#0b1023;--ink:#f4f5ff;--muted:#aeb6d5;--line:#343e62;--accent:#d6afff;--active:#c7a9ff;--inverse:#03050e;--up:#54e2bf;--down:#ff829f;--c0:#bda1ff;--c1:#f4f5ff;--c2:#63cfbb;--c3:#de92c3;--c4:#a3acfb;--land:#a290ff;--filter:invert(90%)}
-@media(prefers-color-scheme:dark){:root[data-mode=auto]{color-scheme:dark;--bg:#03050e;--paper:#0b1023;--ink:#f4f5ff;--muted:#aeb6d5;--line:#343e62;--accent:#d6afff;--active:#c7a9ff;--inverse:#03050e;--up:#54e2bf;--down:#ff829f;--c0:#bda1ff;--c1:#f4f5ff;--c2:#63cfbb;--c3:#de92c3;--c4:#a3acfb;--land:#a290ff;--filter:invert(90%)}}
+:root{color-scheme:light;--bg:#f2f2f7;--paper:#ffffff;--ink:#000000;--muted:#3c3c4399;--line:#3c3c434a;--accent:#007aff;--active:#007aff;--inverse:#ffffff;--up:#34c759;--down:#ff3b30;--c0:#007aff;--c1:#ff9500;--c2:#32ade6;--c3:#34c759;--c4:#ff2d55;--land:#007aff;--offset:16px;--serif:system-ui,"Noto Sans CJK SC",sans-serif;--soft:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+:root[data-mode=dark]{color-scheme:dark;--bg:#000000;--paper:#1c1c1e;--ink:#ffffff;--muted:#ebebf599;--line:#54545899;--accent:#0a84ff;--active:#0a84ff;--inverse:#ffffff;--up:#30d158;--down:#ff453a;--c0:#0a84ff;--c1:#ff9f0a;--c2:#64d2ff;--c3:#30d158;--c4:#ff375f;--land:#64d2ff;--filter:invert(90%)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{color-scheme:dark;--bg:#000000;--paper:#1c1c1e;--ink:#ffffff;--muted:#ebebf599;--line:#54545899;--accent:#0a84ff;--active:#0a84ff;--inverse:#ffffff;--up:#30d158;--down:#ff453a;--c0:#0a84ff;--c1:#ff9f0a;--c2:#64d2ff;--c3:#30d158;--c4:#ff375f;--land:#64d2ff;--filter:invert(90%)}}
 *{box-sizing:border-box}
 [hidden],.concealed{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
@@ -290,7 +290,7 @@ dialog article.comp-row{display:block;padding:10px 0}
 .comp-bar i{display:block;height:100%;border-radius:999px}
 @media(max-width:900px){.sentiment-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.sentiment-hist{grid-template-columns:repeat(2,minmax(0,1fr))}.sentiment-card{padding:14px}}
-aside .ai-meta{font-size:12px;font-weight:650;color:var(--purple);margin-bottom:6px}
+aside .ai-meta{font-size:12px;font-weight:650;color:var(--accent);margin-bottom:6px}
 aside .ai-note{font-size:12px;color:var(--muted);margin-bottom:6px}
 aside .ai-text{color:var(--ink);font-size:14px;line-height:1.65;white-space:normal}
 aside .ai-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
@@ -339,7 +339,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 /* Native keyboard and touch behavior, branded picker where supported. */
 #news select,select{
   appearance:none;padding:6px 32px 6px 10px;border-radius:9px;min-height:36px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23968168' stroke-width='1.8'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.8'/%3E%3C/svg%3E");
   background-size:15px;background-repeat:no-repeat;background-position:right 11px center
 }
 select option{background:var(--paper);color:var(--ink)}
@@ -526,7 +526,7 @@ nav .active:after{left:0;right:0;bottom:-18px;width:auto;height:3px;border-radiu
 .brand img{filter:brightness(0) saturate(100%) invert(66%) sepia(44%) saturate(1137%) hue-rotate(294deg)}
 h1{font-weight:780;line-height:.94}
 h1 em{font-style:normal}
-h1 i{color:#f369ad}
+h1 i{color:var(--accent)}
 #date strong{font-weight:650}
 #date{padding-bottom:6px}
 #overview{padding-top:12px}
@@ -543,7 +543,7 @@ main section h2{letter-spacing:.01em}
 #cards{height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border:none;margin-top:12px;padding:0}
 #cards .quote{width:auto;text-align:left;display:grid;grid-template-columns:auto 1fr auto;gap:5px 14px;align-items:center;position:relative}
 #cards .quote:hover{border-color:var(--accent);text-decoration:none}
-.quote:before{content:'';grid-row:1/4;width:46px;height:46px;background:center/contain no-repeat;filter:drop-shadow(0 3px 9px #946aff30)}
+.quote:before{content:'';grid-row:1/4;width:46px;height:46px;background:center/contain no-repeat;filter:drop-shadow(0 3px 9px rgba(0,122,255,.18))}
 .quote[data-go=BTC]:before{background-image:url(coin.svg)}
 .quote[data-go=XAUUSD]:before{background-image:url(gold.svg)}
 .quote[data-go=DEXCHUS]:before{background-image:url(cash.svg)}

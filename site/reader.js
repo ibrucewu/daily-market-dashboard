@@ -229,7 +229,7 @@ function readNews(data){
   }else newsData=incoming
 }
 function syncAnchor(){
-  const top=$('header').getBoundingClientRect().height+16
+  const top=16
   document.documentElement.style.setProperty('--offset',top+'px')
   return top
 }
@@ -298,9 +298,8 @@ async function regionalQuotes(id){
 function initReader(){
   visibility(read(hideKey(),[]))
   pageView('home',pageGroups.home)
-  $('#search').onclick=()=>{if(snapshot)navigate('#search',true)}
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}
-  new ResizeObserver(syncAnchor).observe($('header'))
+  syncAnchor()
   document.addEventListener('click',e=>{
     const b=e.target.closest('button')
     if(!b)return
@@ -414,7 +413,7 @@ window.addEventListener('scroll',syncTopButton,{passive:true})
 window.addEventListener('resize',syncTopButton)
 syncTopButton()
 topButton.onclick=()=>{
-  document.querySelector('.brand').focus({preventScroll:true})
+  document.querySelector('.v5-nav a[data-page=home]')?.focus({preventScroll:true})
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
 

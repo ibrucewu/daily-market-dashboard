@@ -33,7 +33,14 @@ def check_mobile(page, width, height, errors):
     page.locator("#brief-status").filter(has_text="未经授权的访问").wait_for()
     assert page.locator("#report").is_hidden()
     assert nav.is_visible()
+    assert page.locator('header').count()==0
+    assert page.locator('.daily-brief-entry,#readBrief').count()==0
     nav.locator('[href="#search"]').click()
+    page.locator('.page-settings').scroll_into_view_if_needed()
+    page.locator('.page-settings').click()
+    assert page.locator('#settingsDialog[open]').count()==1
+    page.locator('#settingsDone').click()
+    assert page.locator('#settingsDialog[open]').count()==0
     page.locator('#inline-query').fill('BTC')
     page.locator('#inline-matches button').filter(has_text='BTC').first.click()
     page.wait_for_url("**/#crypto/BTC")
@@ -100,7 +107,8 @@ with sync_playwright() as pw:
         if width in (320,1440):
             assert page.input_value('#currency')=='CNY'
             assert page.locator('.quote').evaluate_all('(cards)=>cards.every(c=>c.scrollWidth<=c.clientWidth)')
-            page.click('#settings')
+            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
+            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
             page.select_option('#currency','USD')
             assert 'USD/oz' in page.locator('.quote[data-go="XAUUSD"] strong').inner_text()
             with page.expect_navigation():
@@ -108,7 +116,9 @@ with sync_playwright() as pw:
             page.wait_for_selector('.quote strong')
             assert page.input_value('#currency')=='USD'
             assert page.locator('html').get_attribute('lang')=='en'
-            page.click('#settings')
+            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
+            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
+            assert page.locator('#settingsDialog[open]').count()==1
             page.select_option('#currency','CNY')
             with page.expect_navigation():
                 page.select_option('#language','zh')
@@ -153,6 +163,11 @@ with sync_playwright() as pw:
         entries=top.locator('a')
         assert entries.all_inner_texts()==["首页","亚盘","全球","简报","搜索"]
         assert all(e.is_visible() for e in entries.all())
+        assert page.locator('header').count()==0
+        assert page.locator('.daily-brief-entry,#readBrief').count()==0
+        assert top.locator('a .ui-icon').count()==5
+        assert page.locator('#settings').is_visible()
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") in ('#007aff','#0a84ff')
         top.locator('[href="#global"]').click()
         page.wait_for_selector('#crypto.mobile-current',state='visible')
         assert page.locator('#fx').is_visible()
@@ -252,7 +267,7 @@ with sync_playwright() as pw:
                     visit(section)
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
-                    block.screenshot(style='header{position:static!important}', path=out/f'{width}-{mode}-{section}.png')
+                    block.screenshot( path=out/f'{width}-{mode}-{section}.png')
             visit('sentiment')
             assert not page.locator('.sentiment-asset').count()
             assert page.locator('.comp-row:visible').count()==page.evaluate('Object.values(snapshot.sentiment).reduce((n,s)=>n+(s?.components?.length||0),0)')
@@ -265,7 +280,7 @@ with sync_playwright() as pw:
         page.locator('#chart .comparison').nth(2).wait_for()
         assert page.locator('#chart .bar').count()==27
         if width in (390,1440):
-            page.locator('#chart').screenshot(style='header{position:static!important}',path=out/f'{width}-periods.png')
+            page.locator('#chart').screenshot(path=out/f'{width}-periods.png')
         page.locator('#chart .groups button').first.click()
         page.locator('#chart .instruments button[value=ETH]').click()
         page.locator('#chart .instruments button[value=ETH][aria-pressed=true]').wait_for()
@@ -330,7 +345,7 @@ with sync_playwright() as pw:
                             panel.locator('.secondary canvas').hover()
                             assert panel.locator('.secondary output strong').first.inner_text().endswith('BP')
                             page.screenshot(path=out/f'{width}-hover.png')
-                    panel.screenshot(style='header{position:static!important}',path=out/f'{width}-{section}.png')
+                    panel.screenshot(path=out/f'{width}-{section}.png')
             page.locator('#settings').click()
             page.locator('#haptic').uncheck()
             assert not page.evaluate("JSON.parse(localStorage.getItem('atlas-haptic'))")
@@ -339,7 +354,8 @@ with sync_playwright() as pw:
             assert page.locator('#snapPages').is_hidden()
             assert page.evaluate("getComputedStyle(document.documentElement).scrollSnapType==='none'")
             page.locator('#clickTone').check()
-            page.locator('#settings').click()
+            page.locator('#settingsDone').click()
+            assert page.locator('#settingsDialog[open]').count()==0
             page.evaluate('scrollTo(0,0)')
         print('Checking data',width,flush=True)
         keys = page.evaluate('Object.keys(snapshot.quotes).sort()')
@@ -387,7 +403,7 @@ with sync_playwright() as pw:
             page.evaluate('theme',mode)
             page.wait_for_timeout(150)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            y=L('#stocks').bounding_box()['y']-L('header').bounding_box()['height']
+            y=L('#stocks').bounding_box()['y']
             assert 10<=y<=18,y
             if L('#stocks canvas').count():
                 chart=L('#stocks canvas').bounding_box()
