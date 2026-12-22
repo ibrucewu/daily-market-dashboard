@@ -35,13 +35,14 @@ const settingsDialog=$('#settingsDialog')
 let settingsReturnFocus=null
 function setSettingsExpanded(open){all('.settings-open').forEach(b=>b.setAttribute('aria-expanded',open))}
 function openSettings(event){
+  resetSettingsPreferences()
   settingsReturnFocus=event?.currentTarget||document.activeElement
   if(!settingsDialog.open)settingsDialog.showModal()
   setSettingsExpanded(true)
   $('#settingsDone').focus()
 }
 all('.settings-open').forEach(b=>b.addEventListener('click',openSettings))
-$('#settingsDone').onclick=()=>settingsDialog.close()
+$('#settingsDone').onclick=()=>{settingsDialog.close();applySettingsPreferences()}
 $('#settingsClose').onclick=()=>settingsDialog.close()
 settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)settingsDialog.close()})
 settingsDialog.addEventListener('close',()=>{
@@ -88,9 +89,10 @@ function edit(on){
   main.classList.toggle('editing',on)
   $('#editing').hidden=!on
   if(on&&settingsDialog.open)settingsDialog.close()
-  $('#edit').textContent=on?'完成布局':'编辑布局'
+  const editButton=$('#edit');if(editButton)editButton.textContent=on?'完成布局':'编辑布局'
 }
-$('#edit').onclick=()=>{
+const editButton=$('#edit')
+if(editButton)editButton.onclick=()=>{
   if($('#editing').hidden) edit(true)
   else {save(layoutKey(),order());save(layoutKey()+'-insights',true);save(hideKey(),hiddenIds);edit(false)}
 }
