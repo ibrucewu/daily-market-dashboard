@@ -41,6 +41,29 @@ def check_mobile(page, width, height, errors):
     assert page.locator('#settingsDialog[open]').count()==1
     page.locator('#settingsDone').click()
     assert page.locator('#settingsDialog[open]').count()==0
+    assert page.locator('.search-cat').count()==8
+    page.locator('#inline-query').click()
+    page.locator('#inline-query').fill('BT')
+    assert page.locator('#searchClear').is_visible()
+    assert page.locator('#inline-matches button').count()>=1
+    page.locator('#searchClear').click()
+    assert page.locator('#inline-query').input_value()==''
+    page.evaluate("localStorage.setItem('atlas-recent-search',JSON.stringify(['BTC']))")
+    page.locator('#searchCancel').click(); page.wait_for_timeout(350)
+    nav.locator('[href="#home"]').click(); page.wait_for_selector("#overview.mobile-current",state="visible")
+    nav.locator('[href="#search"]').click(); page.wait_for_timeout(300)
+    assert page.locator('.recent-clear').is_visible()
+    page.locator('.recent-clear').click()
+    assert page.locator('.recent-clear').count()==0
+    page.locator('#inline-query').fill('不存在的词xyz')
+    page.wait_for_selector('.search-empty')
+    assert '未找到' in page.locator('.search-empty').inner_text()
+    assert page.locator('#searchClear').is_visible()
+    page.locator('#searchClear').click()
+    assert page.locator('#inline-query').input_value()==''
+    assert page.locator('#searchCancel').is_visible()
+    page.locator('#searchCancel').click(); page.wait_for_timeout(300)
+    assert page.locator('#searchCancel').is_hidden()
     page.locator('#inline-query').fill('BTC')
     page.locator('#inline-matches button').filter(has_text='BTC').first.click()
     page.wait_for_url("**/#crypto/BTC")
@@ -156,7 +179,7 @@ with sync_playwright() as pw:
         page.reload(wait_until='networkidle')
         visit('overview')
         page.evaluate('scrollTo(0,0)')
-        assert page.locator('#overview h1').inner_text()=='全球行情'
+        assert page.locator('#page-heading h1').inner_text()=='首页'
         assert page.locator('#pins details').count()==0
         assert page.locator('#contents').count()==0
         top=page.locator('nav.v5-nav')
@@ -168,6 +191,10 @@ with sync_playwright() as pw:
         assert top.locator('a .ui-icon').count()==5
         assert page.locator('#settings').is_visible()
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") in ('#007aff','#0a84ff')
+        assert top.locator('.nav-indicator').count()==1
+        assert 'blur' in page.evaluate("getComputedStyle(document.querySelector('.v5-nav')).backdropFilter")
+        title_home=page.locator('#page-heading h1').bounding_box()
+        lens_home=page.evaluate("document.querySelector('.nav-indicator').getBoundingClientRect().x+document.querySelector('.nav-indicator').getBoundingClientRect().y")
         top.locator('[href="#global"]').click()
         page.wait_for_selector('#crypto.mobile-current',state='visible')
         assert page.locator('#fx').is_visible()
@@ -175,6 +202,23 @@ with sync_playwright() as pw:
         assert page.locator('#subnav').is_hidden()
         top.locator('[href="#asia"]').click()
         page.wait_for_selector('#cnrates.mobile-current',state='visible')
+        page.wait_for_timeout(600)
+        title_asia=page.locator('#page-heading h1').bounding_box()
+        assert abs(title_asia['x']-title_home['x'])<=2 and abs(title_asia['y']-title_home['y'])<=2,(title_home,title_asia)
+        lens_asia=page.evaluate("document.querySelector('.nav-indicator').getBoundingClientRect().x+document.querySelector('.nav-indicator').getBoundingClientRect().y")
+        assert lens_asia!=lens_home
+        # Drag the glass lens across tabs and release on 全球.
+        nav_box=top.bounding_box(); asia_box=top.locator('[href="#asia"]').bounding_box(); global_box=top.locator('[href="#global"]').bounding_box()
+        vertical=nav_box['height']>nav_box['width']
+        sx,sy=asia_box['x']+asia_box['width']/2,asia_box['y']+asia_box['height']/2
+        tx,ty=global_box['x']+global_box['width']/2,global_box['y']+global_box['height']/2
+        page.mouse.move(sx,sy); page.mouse.down()
+        for i in range(1,9): page.mouse.move(sx+(tx-sx)*i/8,sy+(ty-sy)*i/8)
+        assert page.evaluate("document.querySelector('.v5-nav').classList.contains('dragging')")
+        assert page.evaluate('document.querySelector(".v5-nav a[data-page=global]").classList.contains("preview")')
+        page.mouse.up()
+        page.wait_for_selector('#crypto.mobile-current',state='visible')
+        assert page.evaluate("document.body.dataset.page")=='global'
         assert page.locator('#stocks').is_visible()
         if width==1440:
             page.set_viewport_size(dict(width=768,height=900))
