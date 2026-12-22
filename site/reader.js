@@ -135,11 +135,12 @@ function marketPlot(p,rows,lines){
   }
   return common
 }
-function openFinder(p){
-  const dlg=$('#finder'),query=$('#query'),list=$('#matches')
+function openFinder(p,inline=false){
+  const dlg=$('#finder'),query=$(inline?'#inline-query':'#query'),list=$(inline?'#inline-matches':'#matches')
   dlg.classList.toggle('search-page',!p)
   async function openResult(hash){
-    dlg.close()
+    if(!inline)dlg.close()
+    if(inline&&query.value.trim()){const value=query.value.trim();save('atlas-recent-search',[value,...read('atlas-recent-search',[]).filter(x=>x!==value)].slice(0,8))}
     await navigate(hash,true)
     await refresh()
   }
@@ -151,6 +152,11 @@ function openFinder(p){
     function option(name,run,disabled=false){
       const b=document.createElement('button');b.textContent=name;b.disabled=disabled
       b.onclick=run;list.append(b)
+    }
+    if(inline&&!term){
+      const recent=read('atlas-recent-search',[])
+      if(recent.length){const title=document.createElement('h3');title.textContent='最近搜索';list.append(title);for(const value of recent)option(value,()=>{query.value=value;renderList();query.focus()})}
+      const title=document.createElement('h3');title.textContent='热门市场';list.append(title)
     }
     for(const [k] of (lists[p?.id]||Object.values(lists).flat())){
       const q=snapshot.quotes[k]
@@ -164,16 +170,17 @@ function openFinder(p){
     }
     if(p?.keys.length>=5)list.prepend(limitText)
     if(!p){
+      if(inline&&match('简报 Daily Brief'))option('简报',()=>openResult('#daily-brief'))
       for(const id of defaults){
         const name=$('#'+id+' h2')?.textContent||'总览'
-        if(id==='calendar' && matchMedia('(max-width:767px)').matches)continue
+        
         if(match(name))option(name,()=>openResult('#'+id))
       }
       for(const n of snapshot.news||[])if(match(n.titleZh||n.title)&&n.url?.startsWith('https://'))option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'))
     }
     if(!list.childNodes.length)list.textContent='未找到该资产'
   }
-  query.value='';query.oninput=renderList;renderList();dlg.showModal();query.focus()
+  if(!inline)query.value='';query.oninput=renderList;renderList();if(!inline){dlg.showModal();query.focus()}
 }
 
 const hideKey=()=>layoutKey()+'-hidden'
@@ -226,211 +233,72 @@ function syncAnchor(){
   document.documentElement.style.setProperty('--offset',top+'px')
   return top
 }
-let navFavorites=[],closeNav=()=>{}
-function mark(id){
-  const nav=$('nav')
-  const current=nav.querySelector('.nav-menu a[href="#'+id+'"]')
-  const bar=$('#subnav')
-  bar.hidden=!current
-  bar.replaceChildren()
-  if(current){
-    for(const link of current.parentElement.children){
-      if(link.hidden||link.hash==='#calendar'&&innerWidth<768)continue
-      const tab=link.cloneNode(true)
-      tab.removeAttribute('style')
-      tab.className=''
-      if(link===current)tab.setAttribute('aria-current','page')
-      bar.append(tab)
-    }
-    const selected=bar.querySelector('[aria-current]')
-    if(selected)bar.scrollLeft=selected.offsetLeft-(bar.clientWidth-selected.offsetWidth)/2
+const pageGroups={
+  home:['overview','briefing','sentiment','alerts','calendar','news'],
+  asia:['stocks','cnrates'],
+  global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
+  'daily-brief':[],search:[]
+}
+const pageNames={home:['首页','全球行情、市场洞察与重要动态'],asia:['亚盘','中国、日本、韩国及亚太市场'],global:['全球','欧美股市、加密资产与宏观市场'],'daily-brief':['简报',''],search:['搜索','']}
+let closeNav=()=>{}
+function mark(id,key){
+  const current=pageGroups[id]?id:id==='stocks'?(panels.stocks?.category?.value==='亚太'?'asia':'global'):id==='cnrates'?'asia':pageGroups.home.includes(id)?'home':'global'
+  document.body.dataset.page=current
+  for(const a of all('.v5-nav a')){
+    const active=a.dataset.page===current
+    a.classList.toggle('active',active)
+    if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }
-  for(const link of all('a',nav))link.classList.toggle('active',link.hash==='#'+id)
-  for(const group of all('.nav-group',nav))group.querySelector('button').classList.toggle('active',!!group.querySelector('.nav-menu a.active'))
-  $('#navMore')?.classList.toggle('active',!navFavorites.includes('#'+id))
+}
+function pageView(id,ids){
+  for(const key of defaults){const section=document.getElementById(key);section.classList.toggle('mobile-current',ids.includes(key));if(pageGroups[id])section.classList.remove('concealed')}
+  const heading=$('#page-heading')
+  heading.hidden=id==='home'||!pageGroups[id]
+  heading.querySelector('h1').textContent=pageNames[id]?.[0]||''
+  heading.querySelector('p').textContent=pageNames[id]?.[1]||''
+  heading.querySelector('p').hidden=!pageNames[id]?.[1]
+  $('#daily-brief').hidden=id!=='daily-brief'
+  $('#search-pane').hidden=id!=='search'
+  main.classList.toggle('grouped-page',!!pageGroups[id])
+  for(const [i,key] of ids.entries())document.getElementById(key).style.setProperty('--page-order',i+1)
+  mark(id)
+}
+// Region coverage not present in the live snapshot is explicitly a dated Daily Brief observation.
+let regionalBrief;
+async function regionalQuotes(id){
+  const p=panels.stocks;
+  let el=p.el.querySelector('.regional-brief');
+  if(!el){el=document.createElement('div');el.className='regional-brief';p.el.append(el)}
+  if(id!=='asia'&&id!=='global'){el.hidden=true;return}
+  el.hidden=false;el.replaceChildren();
+  const h=document.createElement('h3');h.textContent=id==='asia'?'香港与台湾补充行情':'欧洲市场';el.append(h)
+  const ids=id==='asia'?['HSTECH','TAIEX']:['DAX','STOXX50'];
+  const names={HSTECH:'恒生科技',TAIEX:'台湾加权指数',DAX:'德国 DAX',STOXX50:'欧洲斯托克 50'};
+  const note=document.createElement('small');note.textContent='简报最近核实快照 · 非实时';el.append(note)
+  const rows=document.createElement('div');rows.className='regional-rows';el.append(rows)
+  function draw(data){
+    if(document.body.dataset.page!==id||!main.classList.contains('grouped-page'))return;
+    rows.replaceChildren();
+    const available=[...(data?.stocks||[]),...(data?.supplementalStocks||[])];
+    for(const key of ids){
+      const r=available.find(x=>x.id===key);
+      const row=document.createElement('div');const name=document.createElement('span');name.textContent=names[key];
+      const value=document.createElement('b');value.textContent=Number.isFinite(r?.value)?number(r.value):'待核实';
+      const change=document.createElement('span');change.textContent=Number.isFinite(r?.change)?(r.change>0?'+':'')+r.change.toFixed(2)+'%':'—';
+      change.className=Number.isFinite(r?.change)?r.change>0?'up':r.change<0?'down':'':'';
+      const stamp=document.createElement('small');stamp.textContent=r?.date?(r.date+(r.status==='stale'||r.status==='fallback'?' · 上期':'')):'暂无有效观测';
+      row.append(name,value,change,stamp);rows.append(row)
+    }
+  }
+  draw(null);
+  if(location.origin!=='https://ibrucewu.github.io'||!['/daily-market-dashboard/','/daily-market-dashboard/index.html'].includes(location.pathname)||window.top!==window.self)return;
+  regionalBrief??=fetch('api/v1/daily-brief/latest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  draw(await regionalBrief);
 }
 function initReader(){
-  const nav=$('nav'),marker=document.createComment('desktop navigation')
-  nav.before(marker)
-  const mobile=matchMedia('(max-width:767px)')
-  const storageKey='atlas-mobile-tab-order'
-  const editor=$('#tabEditor'),sheet=$('#navSheet')
-  const links=all(':scope>a,.nav-menu>a',nav)
-  const byHash=hash=>links.find(a=>a.hash===hash)
-  const candidates=links.filter(a=>a.hash!=='#calendar')
-  const defaults=['#overview','#daily-brief','#stocks','#crypto']
-  function favorites(saved){
-    const picked=[]
-    for(const hash of Array.isArray(saved)?saved:[])if(byHash(hash)&&hash!=='#calendar'&&!picked.includes(hash))picked.push(hash)
-    for(const hash of defaults)if(picked.length<4&&!picked.includes(hash))picked.push(hash)
-    return picked.slice(0,4)
-  }
-  let favs=favorites(read(storageKey,[]))
-  save(storageKey,favs)
-  function renderFavorites(){
-    const shown=favs.filter(hash=>!byHash(hash).hidden)
-    for(const hash of defaults)if(shown.length<4&&!shown.includes(hash)&&!byHash(hash).hidden)shown.push(hash)
-    navFavorites=shown.slice(0,4)
-    for(const link of links){
-      const i=navFavorites.indexOf(link.hash)
-      link.classList.toggle('fav',i>=0)
-      link.style.order=i>=0?i:''
-    }
-    mark($('.mobile-current')?.id||'overview')
-  }
-  function buildSheet(){
-    const box=$('#navSheetGroups')
-    box.replaceChildren()
-    const overview=byHash('#overview').cloneNode(true)
-    overview.className='sheet-overview'
-    box.append(overview)
-    for(const group of all('.nav-group',nav)){
-      const category=document.createElement('details')
-      category.name='more-group'
-      const h=document.createElement('summary')
-      h.textContent=group.querySelector('button').textContent.replace('▾','')
-      const row=document.createElement('div')
-      row.className='sheet-links'
-      for(const link of all('.nav-menu>a',group))if(link.hash!=='#calendar'){
-        const clone=link.cloneNode(true)
-        clone.classList.remove('fav')
-        clone.style.order=''
-        row.append(clone)
-      }
-      category.append(h,row)
-      box.append(category)
-    }
-  }
-  function syncSheet(){
-    for(const clone of all('#navSheetGroups a')){
-      const original=byHash(clone.hash)
-      clone.hidden=!!original?.hidden
-      clone.classList.toggle('active',original?.classList.contains('active'))
-    }
-    for(const group of all('#navSheetGroups details'))group.open=!!group.querySelector('a.active')
-  }
-  const groups=all('.nav-group',nav)
-  function closeMenus(except){
-    for(const group of groups)if(group!==except){
-      group.classList.remove('open')
-      group.querySelector('button').setAttribute('aria-expanded','false')
-    }
-  }
-  closeNav=()=>{closeMenus();if(sheet.open)sheet.close()}
-  for(const group of groups){
-    const button=group.querySelector('button')
-    const set=open=>{
-      closeMenus(open?group:null)
-      group.classList.toggle('open',open)
-      button.setAttribute('aria-expanded',open)
-    }
-    button.onclick=()=>{
-      const first=group.querySelector('.nav-menu a:not([hidden]):not([data-external])')
-      if(first&&snapshot)navigate(first.hash,true)
-    }
-    button.onkeydown=e=>{
-      if(e.key==='ArrowDown'){e.preventDefault();set(true);group.querySelector('.nav-menu a:not([hidden])')?.focus()}
-    }
-    const hover=()=>matchMedia('(hover:hover) and (min-width:768px)').matches
-    group.addEventListener('mouseenter',()=>{if(hover())set(true)})
-    group.addEventListener('mouseleave',()=>{if(hover())set(false)})
-    group.addEventListener('focusout',e=>{if(!group.contains(e.relatedTarget))set(false)})
-    group.querySelector('.nav-menu').addEventListener('click',e=>{if(e.target.closest('a'))set(false)})
-  }
-  document.addEventListener('click',e=>{if(!e.target.closest('.nav-group'))closeMenus()})
-  document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape')return
-    const open=groups.find(g=>g.classList.contains('open'))
-    if(open){closeMenus();open.querySelector('button').focus()}
-  })
-  function openTabEditor(){
-    let rows=[...favs.map(byHash),...candidates.filter(a=>!favs.includes(a.hash))]
-    const selected=new Set(favs)
-    function syncHint(){
-      $('#tabHint').textContent='选择 4 个常用入口显示在底部导航（已选 '+selected.size+'/4），用 ↑↓ 调整顺序。'
-      $('#tabDone').disabled=selected.size!==4
-    }
-    function draw(){
-      syncHint()
-      const els=rows.map((link,index)=>{
-        const row=document.createElement('div')
-        const box=document.createElement('input')
-        box.type='checkbox'
-        box.checked=selected.has(link.hash)
-        box.setAttribute('aria-label','常用入口 '+link.textContent.trim())
-        box.onchange=()=>{if(box.checked)selected.add(link.hash);else selected.delete(link.hash);syncHint()}
-        const name=document.createElement('span')
-        name.textContent=link.textContent.trim()
-        const icon=link.querySelector('img')
-        row.append(box)
-        if(icon)row.append(icon.cloneNode())
-        row.append(name)
-        for(const step of [-1,1]){
-          const button=document.createElement('button')
-          button.textContent=step<0?'↑':'↓'
-          button.setAttribute('aria-label',link.textContent.trim()+(step<0?'上移':'下移'))
-          button.disabled=!rows[index+step]
-          button.onclick=()=>{
-            rows.splice(index,1)
-            rows.splice(index+step,0,link)
-            draw()
-          }
-          row.append(button)
-        }
-        return row
-      })
-      $('#tabChoices').replaceChildren(...els)
-    }
-    $('#tabCancel').onclick=()=>editor.close()
-    $('#tabReset').onclick=()=>{
-      selected.clear()
-      defaults.forEach(hash=>selected.add(hash))
-      rows=[...defaults.map(byHash),...candidates.filter(a=>!defaults.includes(a.hash))]
-      draw()
-    }
-    $('#tabDone').onclick=()=>{
-      if(selected.size!==4)return
-      favs=rows.filter(a=>selected.has(a.hash)).map(a=>a.hash)
-      save(storageKey,favs)
-      renderFavorites()
-      editor.close()
-      notify('调整成功')
-    }
-    draw()
-    editor.showModal()
-  }
-  $('#navMore').onclick=()=>{syncSheet();sheet.showModal()}
-  $('#navSheetClose').onclick=()=>sheet.close()
-  $('#navSheetEdit').onclick=()=>{sheet.close();openTabEditor()}
-  sheet.addEventListener('click',e=>{if(e.target.closest('a'))sheet.close()})
-  let hold,suppressClick=0
-  nav.addEventListener('touchstart',e=>{
-    if(!mobile.matches||sheet.open||!e.target.closest('a,#navMore'))return
-    clearTimeout(hold)
-    hold=setTimeout(()=>{suppressClick=Date.now()+700;openTabEditor()},550)
-  },{passive:true})
-  for(const type of ['touchmove','touchend','touchcancel'])nav.addEventListener(type,()=>clearTimeout(hold),{passive:true})
-  nav.addEventListener('contextmenu',e=>{if(mobile.matches)e.preventDefault()})
-  nav.addEventListener('click',e=>{
-    if(Date.now()<suppressClick){e.preventDefault();e.stopImmediatePropagation()}
-  },true)
-  const desktopEdit=$('#edit').onclick
-  function placeNavigation(){
-    $('#edit').onclick=mobile.matches?openTabEditor:desktopEdit
-    $('#edit').textContent=mobile.matches?'编辑导航':'编辑布局'
-    closeNav()
-    if(editor.open)editor.close()
-    if(mobile.matches)document.body.append(nav)
-    else marker.after(nav)
-  }
-  buildSheet()
-  placeNavigation()
-  mobile.addEventListener('change',placeNavigation)
-  $('#overview').classList.add('mobile-current')
-  renderFavorites()
-  new MutationObserver(()=>{syncSheet();renderFavorites()}).observe(byHash('#briefing'),{attributes:true,attributeFilter:['hidden']})
   visibility(read(hideKey(),[]))
-  $('#search').onclick=()=>{if(snapshot)openFinder()}
+  pageView('home',pageGroups.home)
+  $('#search').onclick=()=>{if(snapshot)navigate('#search',true)}
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}
   new ResizeObserver(syncAnchor).observe($('header'))
   document.addEventListener('click',e=>{
@@ -451,7 +319,6 @@ function initReader(){
     if(b.hasAttribute('data-week')){p.range.value='week';p.range.onchange()}
   })
   history.scrollRestoration='manual'
-  mobile.addEventListener('change',renderFavorites)
 }
 function savedState(){
   return {y:scrollY,active:activePanel?.id,selection:Object.fromEntries(Object.values(panels).filter(p=>lists[p.id]).map(p=>[p.id,{keys:p.keys,region:p.category?.value,range:p.range.value,start:p.start.value,end:p.end.value}]))}
@@ -462,6 +329,24 @@ async function navigate(hash,remember=false,state=null){
   closeNav()
   const [path,params]=hash.slice(1).split('?')
   const [id,key]=path.split('/')
+  if(pageGroups[id]&&!key){
+    if(remember){history.replaceState(savedState(),'',location.href);history.pushState({},'',hash)}
+    pageView(id,pageGroups[id])
+    if(id==='home'){activePanel=null;news.linked=null;if(snapshot)update(news)}
+    if(id==='asia'||id==='global'){
+      const p=panels.stocks
+      p.category.value=id==='asia'?'亚太':'美洲'
+      p.sortBy=null
+      p.keys=stockList(p).slice(0,3).map(a=>a[0])
+      p.syncSegments?.forEach(sync=>sync())
+      await update(p)
+      if(ticket===routeId)regionalQuotes(id)
+    }
+    if(id==='search'&&snapshot)openFinder(undefined,true)
+    if(id==='daily-brief')document.dispatchEvent(new Event('atlas:brief-open'))
+    if(ticket!==routeId)return
+    syncAnchor();scrollTo(0,state?.y||0);return
+  }
   const stock=['us','asia'].includes(id)
   const el=document.getElementById(stock?'stocks':id)
   if(!el||el.tagName!=='SECTION')return
@@ -469,8 +354,8 @@ async function navigate(hash,remember=false,state=null){
     history.replaceState(savedState(),'',location.href)
     history.pushState({},'',hash)
   }
-  if(matchMedia('(max-width:767px)').matches && el.id==='calendar')return navigate('#overview')
-  for(const section of all('main section'))section.classList.toggle('mobile-current',section===el)
+  pageView(el.id,[el.id])
+  if(el.id==='stocks')regionalQuotes('detail')
   if(el.hidden)return navigate('#overview')
   visibility(hiddenIds,el.id)
   mark(el.id)
@@ -507,6 +392,7 @@ async function navigate(hash,remember=false,state=null){
     activePanel=null;news.linked=null;update(news)
   }
   if(ticket!==routeId)return
+  mark(el.id)
   syncAnchor()
   if(state?.selection)scrollTo(0,state.y)
   else {
@@ -531,4 +417,5 @@ topButton.onclick=()=>{
   document.querySelector('.brand').focus({preventScroll:true})
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
+
 

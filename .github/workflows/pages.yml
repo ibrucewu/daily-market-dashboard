@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "site/daily-brief*"
+      - "site/**"
+      - "tests/**"
       - "tools/daily-brief-build/**"
       - "daily_brief.py"
       - "brief_quotes.py"
@@ -118,12 +119,12 @@ jobs:
           source = Path('site/daily-brief.js')
           assert source.read_bytes() != script, 'Untransformed script cannot be published'
           source.write_bytes(script)
-          page = Path('site/daily-brief.html')
           version = hashlib.sha256(script).hexdigest()[:12]
-          html, count = re.subn(r'src="daily-brief\.js(?:\?v=[^"]*)?"',
+          for page in [Path('site/daily-brief.html'), Path('site/index.html')]:
+            html, count = re.subn(r'src="daily-brief\.js(?:\?v=[^"]*)?"',
                                 'src="daily-brief.js?v=' + version + '"', page.read_text())
-          assert count == 1, 'Daily Brief script reference not found or ambiguous'
-          page.write_text(html)
+            assert count == 1, 'Daily Brief script reference not found or ambiguous'
+            page.write_text(html)
           PY
       - name: Check responsive layouts on the built snapshot
         if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -176,3 +177,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+

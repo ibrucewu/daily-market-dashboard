@@ -23,6 +23,7 @@ def official_fixture(route):
     if not path.startswith(prefix):
         return route.fulfill(status=404)
     f=Path("site") / path[len(prefix):]
+    if f.is_dir(): f=f / "index.html"
     if not f.is_file():
         return route.fulfill(status=404)
     route.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream")
@@ -104,7 +105,20 @@ try:
             assert page.locator("main").bounding_box()["width"]<=768
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             assert not errors,errors
+            # The embedded route uses the same canonical renderer and archive data.
+            page.goto("https://ibrucewu.github.io/daily-market-dashboard/#daily-brief")
+            page.locator("#report").wait_for(state="visible")
+            assert page.locator("#report section:visible").count()==8
+            assert page.locator(".v5-nav a").count()==5
+            assert page.locator(".v5-nav a[aria-current=page]").get_attribute("href")=="#daily-brief"
+            assert page.locator("#daily-brief").bounding_box()["width"]<=768
+            page.select_option("#brief-archive","2026-12-21")
+            page.locator("#report .date-main").filter(has_text="2026 年 12 月 21 日").wait_for()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            assert not errors,errors
+            page.screenshot(path=out/f"v5-brief-{w}-{mode}.png")
             page.close()
         browser.close()
 finally:
     server.shutdown()
+

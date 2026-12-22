@@ -12,48 +12,41 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler,
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
 def check_mobile(page, width, height, errors):
-    # Mobile uses a single active section. Never attempt clicks on hidden desktop
-    # panels: enter each named section through the actual bottom navigation.
-    nav=page.locator("body>nav.site-nav")
+    nav=page.locator("body>nav.v5-nav")
     nav.wait_for(state="visible")
     box=nav.bounding_box()
-    assert box and abs(box["y"]+box["height"]-height)<2
-    entries=nav.locator('a.fav,#navMore')
-    assert entries.count()==5,entries.all_inner_texts()
+    assert box and 0<=height-(box["y"]+box["height"])<=50,box
+    entries=nav.locator('a')
+    assert entries.all_inner_texts()==["首页","亚盘","全球","简报","搜索"]
     assert all(e.is_visible() for e in entries.all())
     assert nav.evaluate('el=>el.scrollWidth<=el.clientWidth')
-    assert page.locator('#contents').count()==0
-    brief=nav.locator('a.fav[data-external]')
-    assert brief.inner_text()=="简报"
-    assert brief.bounding_box()["x"]+brief.bounding_box()["width"]<=width
-    brief.click()
-    page.wait_for_url("**/daily-brief.html#daily-brief")
-    # Localhost intentionally cannot load the protected production brief.
-    page.locator("#status").filter(has_text="未经授权的访问").wait_for()
+    nav.locator('[href="#asia"]').click()
+    page.wait_for_selector("#cnrates.mobile-current",state="visible")
+    assert page.locator("#stocks").is_visible()
+    assert page.locator("#crypto").is_hidden()
+    nav.locator('[href="#global"]').click()
+    page.wait_for_selector("#crypto.mobile-current",state="visible")
+    assert page.locator("#rates").is_visible()
+    assert page.locator("#cnrates").is_hidden()
+    nav.locator('[href="#daily-brief"]').click()
+    page.wait_for_url("**/#daily-brief")
+    page.locator("#brief-status").filter(has_text="未经授权的访问").wait_for()
     assert page.locator("#report").is_hidden()
-    assert page.locator(".back").get_attribute("href")=="https://ibrucewu.github.io/daily-market-dashboard/"
-    page.go_back(wait_until="networkidle")
+    assert nav.is_visible()
+    nav.locator('[href="#search"]').click()
+    page.locator('#inline-query').fill('BTC')
+    page.locator('#inline-matches button').filter(has_text='BTC').first.click()
+    page.wait_for_url("**/#crypto/BTC")
+    assert page.locator("#crypto").is_visible()
+    nav.locator('[href="#home"]').click()
     page.wait_for_selector("#overview.mobile-current",state="visible")
+    assert page.locator("#alerts").is_visible()
+    assert page.locator("#news").is_visible()
     def go(module):
-        bar=nav.locator(f'a.fav[href="#{module}"]')
-        was_fav=bool(bar.count() and bar.is_visible())
-        if was_fav:
-            bar.click()
-        else:
-            nav.locator('#navMore').click()
-            sheet=page.locator('#navSheet')
-            assert sheet.is_visible()
-            assert sheet.locator('a[href="#calendar"]').count()==0
-            assert [h.inner_text() for h in sheet.locator('summary').all()]==["资讯","市场","资产","利率与宏观","风险"]
-            target=sheet.locator(f'a[href="#{module}"]')
-            if not target.is_visible():
-                target.locator('xpath=ancestor::details/summary').click()
-            target.click()
-            assert not sheet.is_visible()
+        # Existing deep links remain supported independently of primary navigation.
+        page.evaluate("id=>navigate('#'+id,true)",module)
         page.wait_for_selector(f"#{module}.mobile-current",state="visible")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        if not was_fav:
-            assert 'active' in (nav.locator('#navMore').get_attribute('class') or '')
     for module in ("stocks","rates","crypto","oil","fx"):
         go(module)
         rows=page.locator(f'#{module} tbody tr[data-key]')
@@ -90,19 +83,7 @@ def check_mobile(page, width, height, errors):
         go("stocks")
         page.screenshot(path=out/f"{width}-{mode}-markets.png")
         go("overview")
-    # Favorites editor: exactly four, reachable from the 更多 sheet.
-    nav.locator('#navMore').click()
-    page.locator('#navSheetEdit').click()
-    assert page.locator('#tabEditor').is_visible()
-    assert page.locator('#tabDone').is_enabled()
-    page.locator('#tabChoices input[aria-label="常用入口 加密货币"]').uncheck()
-    assert not page.locator('#tabDone').is_enabled()
-    page.locator('#tabChoices input[aria-label="常用入口 风险监控"]').check()
-    assert page.locator('#tabDone').is_enabled()
-    page.locator('#tabDone').click()
-    assert nav.locator('a.fav[href="#alerts"]').is_visible()
-    assert nav.locator('a.fav[href="#crypto"]').count()==0
-    assert nav.locator('a.fav,#navMore').count()==5
+    assert nav.locator('a').count()==5
     assert not errors,errors
 
 with sync_playwright() as pw:
@@ -161,33 +142,21 @@ with sync_playwright() as pw:
         page.reload(wait_until='networkidle')
         visit('overview')
         page.evaluate('scrollTo(0,0)')
-        assert page.locator('h1').inner_text()=='全球行情'
+        assert page.locator('#overview h1').inner_text()=='全球行情'
         assert page.locator('#pins details').count()==0
         assert page.locator('#contents').count()==0
-        top=page.locator('header nav.site-nav')
-        entries=top.locator(':scope>a.nav-top,.nav-group>button.nav-top')
-        assert entries.count()==6
-        assert [e.inner_text().replace('▾','').strip() for e in entries.all()]==["总览","资讯","市场","资产","利率与宏观","风险"]
+        top=page.locator('nav.v5-nav')
+        entries=top.locator('a')
+        assert entries.all_inner_texts()==["首页","亚盘","全球","简报","搜索"]
         assert all(e.is_visible() for e in entries.all())
-        assets_group=top.locator('.nav-group').nth(2)
-        assets_group.locator('button').click()
-        page.wait_for_selector('#crypto.mobile-current')
-        assert page.locator('#subnav a[href="#oil"]').is_visible()
-        page.locator('#subnav a[href="#oil"]').click()
-        page.locator('#subnav a[href="#crypto"]').click()
-        page.wait_for_function("location.hash==='#crypto'")
-        assert 'active' in (assets_group.locator('button').get_attribute('class') or '')
-        assert not assets_group.locator('.nav-menu').is_visible()
-        market_group=top.locator('.nav-group').nth(1)
-        market_group.locator('button').hover()
-        assert market_group.locator('.nav-menu').is_visible()
-        page.keyboard.press('Escape')
-        assert market_group.locator('button').get_attribute('aria-expanded')=='false'
-        assert not market_group.locator('.nav-menu').is_visible()
-        risk_group=top.locator('.nav-group').nth(4)
-        risk_group.locator('button').hover()
-        assert risk_group.locator('.nav-menu').is_visible()
-        page.mouse.move(0,0)
+        top.locator('[href="#global"]').click()
+        page.wait_for_selector('#crypto.mobile-current',state='visible')
+        assert page.locator('#fx').is_visible()
+        assert page.locator('#predictions').is_visible()
+        assert page.locator('#subnav').is_hidden()
+        top.locator('[href="#asia"]').click()
+        page.wait_for_selector('#cnrates.mobile-current',state='visible')
+        assert page.locator('#stocks').is_visible()
         if width==1440:
             page.set_viewport_size(dict(width=768,height=900))
             page.wait_for_timeout(100)
@@ -452,4 +421,5 @@ with sync_playwright() as pw:
         assert not errors, errors
         page.close()
 server.shutdown()
+
 
