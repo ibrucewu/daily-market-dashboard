@@ -210,14 +210,15 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.2'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.4'
         title_xs=[]
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
             title_xs.append(page.locator('#page-heading h1').bounding_box()['x'])
         assert max(title_xs)-min(title_xs)<=2,title_xs
         page.locator('#settings').click()
-        assert page.locator('#appVersion').inner_text()=='ATLAS 1.0.0 · 迭代 V0.1.2'
+        assert page.locator('#appVersion,#edit').count()==0
+        assert '编辑布局' not in page.locator('#settingsDialog').inner_text()
         page.locator('#settingsDone').click()
         top.locator('[href="#home"]').click(); page.wait_for_timeout(350)
         page.set_viewport_size(dict(width=2560,height=1200)); page.wait_for_timeout(300)

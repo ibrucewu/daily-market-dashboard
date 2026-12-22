@@ -95,18 +95,8 @@ function initPreferences(){
   currency=read('atlas-currency','CNY')==='USD'?'USD':'CNY'
   $('#language').value=english?'en':'zh'
   $('#currency').value=currency
-  $('#language').onchange=event=>{
-    save('atlas-language',event.target.value)
-    location.reload()
-  }
-  $('#currency').onchange=event=>{
-    currency=event.target.value
-    save('atlas-currency',currency)
-    if(snapshot){
-      masthead()
-      for(const id of ['oil','crypto'])update(panels[id])
-    }
-  }
+  // Language/currency are staged in the dialog and applied only on 完成;
+  // closing via X or scrim discards them (openSettings resets the selects).
   if(!english)return
   document.documentElement.lang='en'
   document.title='ATLAS · Global markets'
@@ -119,3 +109,21 @@ function initPreferences(){
   }).observe(document.body,{childList:true,subtree:true,characterData:true})
 }
 
+
+function resetSettingsPreferences(){
+  const language=$('#language'),currencySelect=$('#currency')
+  if(language)language.value=english?'en':'zh'
+  if(currencySelect)currencySelect.value=currency
+}
+function applySettingsPreferences(){
+  const nextLanguage=$('#language')?.value||(english?'en':'zh')
+  const nextCurrency=$('#currency')?.value==='USD'?'USD':'CNY'
+  const languageChanged=nextLanguage!==(english?'en':'zh')
+  const currencyChanged=nextCurrency!==currency
+  if(currencyChanged){currency=nextCurrency;save('atlas-currency',currency)}
+  if(languageChanged){save('atlas-language',nextLanguage);location.reload();return}
+  if(currencyChanged&&snapshot){
+    masthead()
+    for(const id of ['oil','crypto'])if(panels[id])update(panels[id])
+  }
+}
