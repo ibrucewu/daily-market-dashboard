@@ -691,7 +691,7 @@ const ranges={
   crypto:[['近7日',7],['30日',30],['90日',90]],
   cnrates:[['2年',730],['1年',365],['6月',182]],rates:[['近3月',90],['1月',30],['1年',365]],
   macro:[['2年',730],['1年',365],['6月',182]],
-  news:[['今日',0],['1小时','hour'],['24小时','24h'],['7日',6]],
+  news:[['今日',0],['近三天',2],['近七天',6]],
   calendar:[['今日',0],['明日','tomorrow'],['本周','week'],['下周','next']],
   alerts:[['近30日',30],['7日',7],['90日',90],['1年',365]],
   predictions:[['最新快照',0]],chart:[['最新',0]]
@@ -712,14 +712,14 @@ function initPanel(el){
   const id=el.id
   const p=panels[id]={el,id,keys:[...(initial[id]||[])],revision:0}
   const options=ranges[id]||[['近1月',30],['1日',1],['7日',7],['3月',90],['1年',365]]
-  const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','高影响','突发']}
+  const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国'],news:['全部','突发']}
   const head=document.createElement('div')
   head.className='head'
   head.append(el.querySelector('h2'))
   el.querySelector('.handles').after(head)
   head.insertAdjacentHTML('beforeend',`<div class="tools">
   ${filters[id]?`<select class="category" aria-label="分类">${filters[id].map(t=>'<option>'+t+'</option>').join('')}</select>`:''}
-  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}${['macro','cnrates'].includes(id)?'':'<option value="custom">自定义</option>'}</select></div>`)
+  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}${['macro','cnrates','news'].includes(id)?'':'<option value="custom">自定义</option>'}</select></div>`)
   head.insertAdjacentHTML('afterend',`<div class="dates" hidden><input type="date" aria-label="起日"> 至 <input type="date" aria-label="止日"></div>`)
   el.insertAdjacentHTML('beforeend','<div class="coverage"></div><div class="plot"></div><div class="body"></div><aside hidden></aside>')
   for(const k of ['range','category','dates','plot','body','coverage'])p[k]=el.querySelector('.'+k)
@@ -985,8 +985,7 @@ function other(p){
     p.el.querySelector('.periods').hidden=!!p.linked
     p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
-    const min=p.linked?-Infinity:Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)
-    const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
+    const items=news.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(n=>(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
     body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
   }
   if(id==='calendar'){
@@ -1046,7 +1045,7 @@ function segment(select){
   }
   for(const option of options){
     const button=document.createElement('button')
-    button.textContent=option.textContent.replace(/^近/,'')
+    button.textContent=option.textContent.replace(/^近(?=\d)/,'')
     button.value=option.value
     button.onclick=()=>{
       if(select.value===button.value)return
@@ -1102,6 +1101,7 @@ function renderModuleSummary(p){
   return !!text
 }
 async function summary(p){return renderModuleSummary(p)}
+const statusTone=t=>/待核实|无数据|缺失|暂无|中性|尚待|待进一步/.test(t)?'neutral':/阶段性反弹|短线反弹|反弹未确认|尚未确认|未确认|震荡|分化|谨慎|高位/.test(t)?'warning':/承压|紧缩|偏紧|高风险|避险|下跌|走弱|弱势|暴跌|恐慌|加息/.test(t)?'danger':/转强|宽松|已确认|已触发|上涨|走强|回暖|向好|修复|扩张|降息|反弹/.test(t)?'success':'neutral'
 all('main section:not(#overview):not(#briefing):not(#sentiment)').forEach(initPanel)
 const news=panels.news
 news.topic=document.createElement('select')
@@ -1109,13 +1109,10 @@ news.topic.setAttribute('aria-label','快讯主题')
 news.category.after(news.topic)
 news.topic.onchange=()=>update(news)
 news.category.innerHTML='<option>全部</option><option>突发</option>'
-news.topic.insertAdjacentHTML('afterend','<label><input type="checkbox">高影响</label>')
-news.high=news.el.querySelector('label input')
 for(const p of Object.values(panels)){
   p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
   p.syncSegments.forEach(sync=>sync())
 }
-news.high.onchange=()=>update(news)
 initReader()
 initPreferences()
 document.addEventListener('click',e=>{
@@ -1170,7 +1167,7 @@ function render(data){
     const sent = $('#briefing-sentiment')
     sent.textContent = b.sentiment || ''
     sent.hidden = !b.sentiment
-    sent.className = 'badge' + (/回暖/.test(b.sentiment) ? ' badge-up' : /避险|通胀/.test(b.sentiment) ? ' badge-down' : '')
+    sent.className = 'badge badge-' + statusTone(b.sentiment || '')
     $('#briefing-headline').textContent = b.headline
     $('#briefing-summary').textContent = b.summary
     $('#briefing-highlights').innerHTML = b.highlights.map(h=>

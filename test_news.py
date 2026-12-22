@@ -17,7 +17,7 @@ def mock_download(url):
             <title>Federal Reserve issues FOMC statement</title>
             <link>https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm</link>
             <description>The Committee decided to raise the target range for the federal funds rate by 25 bps.</description>
-            <pubDate>Wed, 09 Dec 2026 19:00:00 GMT</pubDate>
+            <pubDate>Tue, 16 Dec 2026 19:00:00 GMT</pubDate>
           </item>
         </channel></rss>"""
     if 'awtmt.com' in url:
@@ -103,3 +103,16 @@ class NewsTests(unittest.TestCase):
         items = load_news(all_down, NOW + timedelta(hours=1), previous)
         self.assertEqual(len(items), len(previous))
         self.assertTrue(all(i['status'] == 'fallback' for i in items))
+
+    def test_previous_archive_accumulates_seven_days(self):
+        old = dict(id='wscn-old', title='三天前的美联储加息快讯', summary='', category='央行・利率',
+                   importance='high', source='华尔街见闻 7×24', url='https://wallstreetcn.com/livenews/old',
+                   published=(NOW - timedelta(days=3)).isoformat(),
+                   fetched=(NOW - timedelta(days=3)).isoformat(), status='ok')
+        expired = dict(old, id='wscn-expired', title='八天前的过期快讯',
+                       published=(NOW - timedelta(days=8)).isoformat(),
+                       fetched=(NOW - timedelta(days=8)).isoformat())
+        items = load_news(mock_download, NOW, [old, expired])
+        titles = [i['title'] for i in items]
+        self.assertIn('三天前的美联储加息快讯', titles)
+        self.assertNotIn('八天前的过期快讯', titles)
