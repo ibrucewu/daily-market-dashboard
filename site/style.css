@@ -115,7 +115,7 @@ table{width:100%;border-spacing:0;text-align:right;white-space:nowrap;font:14px/
 td,th{height:40px;padding:0 10px;border-bottom:1px solid var(--line)}
 th{border-block:1px solid var(--ink);font-weight:550}
 td:first-child,th:first-child{position:sticky;left:0;text-align:left;padding-left:3px;background:var(--bg);z-index:1;box-shadow:1px 0 var(--line)}
-tr:hover td,.picked td{background:color-mix(in srgb,var(--series,var(--ink)) 4%,var(--bg))}
+.picked td{background:color-mix(in srgb,var(--series,var(--ink)) 4%,var(--bg))}
 td label{display:inline-flex;width:32px;height:36px;align-items:center;vertical-align:middle}
 input[type=checkbox]{width:16px;height:16px;margin:0 5px 0 0;accent-color:var(--series,var(--ink));vertical-align:middle}
 td small{font-size:12px}
@@ -386,11 +386,6 @@ main>section:not(#overview):not(#stocks) canvas{height:clamp(240px,36vh,420px)}
 .plot canvas{cursor:crosshair}
 output{border-radius:9px;max-width:100%;font-size:13px}
 .bar{min-height:36px}
-.bar:hover,.comp-row:hover,.sentiment-hist div:hover{background:var(--action-tint)}
-.bar:hover i{transform:scaleY(1.35)}
-.gauge:hover circle{r:11px}
-.hist i:hover{background:var(--accent)}
-.spark:hover{background:var(--action-tint);transform:scale(1.07)}
 #predictions td:first-child{width:42%;font-weight:550}
 #predictions .chance{display:inline-flex;align-items:center;gap:12px;font-weight:650}
 #predictions time{color:var(--muted)}
