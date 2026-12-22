@@ -603,3 +603,39 @@ body.v5{background:var(--page-bg)}
  .v5 #cards .quote+.quote{border-top:1px solid var(--line)}
  .v5 .signals article,.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,.v5 .tiles>div{border:0;border-radius:0;box-shadow:none}
 }
+
+
+/* V0.2.4 H5 side margins: one 16px page gutter on phones. Every
+   top-level block (title/subtitle, overview/globe/hero cards, module
+   sections, brief, search, settings footer) shares the same left and
+   right edge; inner containers add no extra horizontal inset, table
+   first/last columns and list rows align their text to the gutter,
+   and inner tiles use 16px horizontal padding. The floating glass
+   bottom nav keeps its own inset. Desktop unchanged. */
+@media(max-width:767px){
+ :root{--page-gutter:16px;--page-gutter-mobile:16px;--panel-pad:16px}
+ .v5 main:not(.editing),.v5 #loading{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box}
+ .v5 #loading{padding-inline:16px}
+ .v5 #page-heading,.v5 #search-pane,.v5 main #daily-brief,.v5 .page-footer{width:100%;max-width:100%;margin-inline:0;padding-inline:16px;box-sizing:border-box}
+ .v5 main #overview,.v5 main section:not(#overview),.v5 main .insights section{width:100%;max-width:100%;margin-inline:0;padding-inline:16px;box-sizing:border-box}
+ .v5 main .insights,.v5 main .rail{width:100%;max-width:100%;margin-inline:0;padding-inline:0;box-sizing:border-box}
+ .v5 #overview .cover,.v5 #overview .mast,.v5 #map,.v5 #cards,.v5 #fxNote{margin-inline:0;padding-inline:0}
+ .v5 #cards .quote{margin-inline:0;padding-inline:0}
+ .v5 main section :is(.head,.tools,.focus,.plot,.body,.scroll,.feed,.signals,.tiles,.sentiment-grid,.briefing-grid,.month-end,.coverage,.legend){margin-inline:0;max-width:100%}
+ .v5 .tools .segments,.v5 .segments,.v5 .instruments{margin-inline:0;max-width:100%}
+ .v5 .scroll :is(th,td):first-child{padding-left:0}
+ .v5 .scroll :is(th,td):last-child{padding-right:0}
+ .v5 #predictions .scroll tr{margin-inline:0;padding-inline:0;border-inline:0;border-radius:0}
+ .v5 .feed article,.v5 .components article.comp-row{padding-inline:0}
+ .v5 .signals article,.v5 .sentiment-card,.v5 .insights .sentiment-card,.v5 .briefing-card,.v5 .comparison,.v5 .tiles>div{padding-inline:16px}
+ .v5 .month-end>div{padding-inline:0}
+ .v5 #inline-matches button:not(.search-cat),.v5 .search-suggest{padding-inline:0}
+ .v5 #inline-matches .search-cat{padding-inline:16px}
+ .v5 .recent-clear,.v5 #inline-matches .recent-clear{padding-inline:0}
+ .v5 .page-settings{padding-inline:0}
+ .v5 #settingsDialog{padding-inline:16px}
+ .v5 #date,.v5 .mast .sub,.v5 #status{margin-inline:0;padding-inline:0}
+ .v5 #briefing-watch ul{padding-left:16px}
+ .v5 #search-cats,.v5 .search-cats,.v5 #inline-matches{margin-inline:0}
+ .v5 dialog:not(#settingsDialog):not(#tabEditor):not(#finder){width:calc(100% - 32px);max-width:calc(100% - 32px)}
+}

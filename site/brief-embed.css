@@ -203,3 +203,19 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
  #daily-brief #report .card{border:0;border-radius:0;box-shadow:none}
 }
 @media(max-width:767px) and (prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:transparent}}
+
+
+/* V0.2.4 H5 side margins (embedded brief): the brief container owns
+   the 16px page gutter (see v5.css); report blocks add no extra
+   horizontal inset, table edge columns align to the gutter, inner
+   tiles use 16px horizontal padding. */
+@media(max-width:767px){
+ #daily-brief .toolbar,#daily-brief #report,#daily-brief #brief-status{margin-inline:0;padding-inline:0;max-width:100%}
+ .v5 main:not(.editing) #daily-brief #report section{margin-inline:0;padding-inline:0}
+ html #daily-brief #report>.card,html[data-mode=dark] #daily-brief #report>.card{margin-inline:0;padding-inline:0}
+ #daily-brief #report .card{margin-inline:0;padding-inline:16px}
+ #daily-brief .table-scroll{margin-inline:0}
+ #daily-brief :is(th,td):first-child{padding-left:0}
+ #daily-brief :is(th,td):last-child{padding-right:0}
+ #daily-brief .notice,#daily-brief .empty{padding-inline:16px}
+}
