@@ -700,3 +700,62 @@ body.v5{background:var(--page-bg)}
 @media(max-width:767px) and (prefers-color-scheme:dark){
  :root[data-mode=auto] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 55%),color-mix(in srgb,var(--accent) 14%,rgba(255,255,255,.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 }
+
+/* V0.2.6 (BW checklist, one batch):
+   1 bottom nav like Apple Music (neutral selected capsule, blue
+     icon/label, no blue fill), 2 hero trio no top hairline,
+   3 spark end dot live pulse, 5 inner grey blocks radius 16 +
+     quieter fill, 6 same fixes swept across pages. */
+/* 5/6 Inner blocks: one radius, quieter fill. Dark inner drops
+   #2c2c2e -> #1c1c1e so blocks sit on black instead of glowing
+   grey; light stays a soft neutral on pure white. */
+:root{--card-inner:#f6f6f8}
+:root[data-mode=dark]{--card-inner:#1c1c1e}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--card-inner:#1c1c1e}}
+.v5 .signals article,.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,
+.v5 .tiles>div,.v5 .notice,.v5 .empty{border-radius:16px}
+/* 3 Live pulse on the sparkline end dot (hero trio + table sparks):
+   soft expanding halo in the line colour, dot itself steady. */
+.spark-dot::after{content:'';position:absolute;inset:-1px;border-radius:50%;background:currentColor;opacity:.45;animation:spark-live 2s ease-out infinite}
+@keyframes spark-live{0%{transform:scale(1);opacity:.45}70%{transform:scale(2.6);opacity:0}100%{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.spark-dot::after{animation:none;opacity:0}}
+/* 1/6 Desktop sidebar lens: neutral pill like mobile, no blue wash. */
+.nav-indicator{background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 55%),rgba(120,120,128,.14);border:1px solid rgba(120,120,128,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+:root[data-mode=dark] .nav-indicator{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 55%),rgba(0,0,0,.45);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .nav-indicator{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 55%),rgba(0,0,0,.45);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}}
+.v5-nav.dragging .nav-indicator{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.3) 55%),rgba(120,120,128,.18);box-shadow:0 8px 26px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.85)}
+@media(max-width:767px){
+ /* 2 Hero trio: no hairline on top of the three columns. */
+ .v5 #cards .quote,.v5 #cards .quote+.quote{border-top:0}
+ /* 5 Inner blocks keep radius 16 on phones too (was square). */
+ .v5 .signals article,.v5 .sentiment-card,.v5 .briefing-card,.v5 .comparison,
+ .v5 .tiles>div{border:0;border-radius:16px;box-shadow:none}
+ /* 1 Bottom nav, Apple Music: floating glass capsule bar;
+    selected = neutral capsule (white in light, near-black in
+    dark) + blue icon/label; unselected = full-strength icon,
+    dimmer label. No blue fill anywhere. */
+ .v5 .v5-nav{padding:5px;gap:2px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.18) 50%),rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.65);box-shadow:0 12px 38px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.85);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+ .v5-nav a{color:#1c1c1e}
+ .v5-nav a span:last-child{color:rgba(60,60,67,.72)}
+ .v5-nav a.active,.v5-nav a.preview{color:var(--accent)}
+ .v5-nav a.active span:last-child,.v5-nav a.preview span:last-child{color:var(--accent)}
+ .v5 .nav-indicator{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .v5 .nav-indicator::before{content:'';position:absolute;inset:2px 3px;border-radius:999px;background:linear-gradient(180deg,#ffffff,#f2f2f7);border:1px solid rgba(60,60,67,.08);box-shadow:0 3px 12px rgba(0,0,0,.12),inset 0 1px 0 #ffffff}
+ .v5-nav.dragging .nav-indicator{background:transparent;box-shadow:none}
+ .v5-nav.dragging .nav-indicator::before{box-shadow:0 8px 24px rgba(0,0,0,.20),inset 0 1px 0 #ffffff}
+ .v5-nav a:last-of-type{border-left:0;margin-left:0}
+ :root[data-mode=dark] .v5 .v5-nav{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 50%),rgba(38,38,42,.62);border-color:rgba(255,255,255,.16);box-shadow:0 14px 42px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22)}
+ :root[data-mode=dark] .v5-nav a{color:#ffffff}
+ :root[data-mode=dark] .v5-nav a span:last-child{color:rgba(235,235,245,.62)}
+ :root[data-mode=dark] .v5-nav a.active,:root[data-mode=dark] .v5-nav a.preview{color:var(--accent)}
+ :root[data-mode=dark] .v5-nav a.active span:last-child,:root[data-mode=dark] .v5-nav a.preview span:last-child{color:var(--accent)}
+ :root[data-mode=dark] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%),rgba(0,0,0,.55);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+}
+@media(max-width:767px) and (prefers-color-scheme:dark){
+ :root[data-mode=auto] .v5 .v5-nav{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 50%),rgba(38,38,42,.62);border-color:rgba(255,255,255,.16);box-shadow:0 14px 42px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22)}
+ :root[data-mode=auto] .v5-nav a{color:#ffffff}
+ :root[data-mode=auto] .v5-nav a span:last-child{color:rgba(235,235,245,.62)}
+ :root[data-mode=auto] .v5-nav a.active,:root[data-mode=auto] .v5-nav a.preview{color:var(--accent)}
+ :root[data-mode=auto] .v5-nav a.active span:last-child,:root[data-mode=auto] .v5-nav a.preview span:last-child{color:var(--accent)}
+ :root[data-mode=auto] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%),rgba(0,0,0,.55);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+}

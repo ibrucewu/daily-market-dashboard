@@ -211,7 +211,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.5'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.6'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -339,6 +339,13 @@ with sync_playwright() as pw:
                     assert page.evaluate("getComputedStyle(document.body).backgroundColor")=='rgb(255, 255, 255)'
                     assert page.evaluate("document.querySelector('meta[name=theme-color]').content")=='#ffffff'
                 assert page.evaluate("[...document.querySelectorAll('.segments')].filter(s=>s.offsetParent).every(s=>{const b=[...s.querySelectorAll('button')];return !b.length||new Set(b.map(x=>x.offsetTop)).size===1})")
+                # V0.2.6: hero trio no top hairline, spark dot live pulse,
+                # inner blocks radius 16, nav selected neutral capsule.
+                assert page.evaluate("[...document.querySelectorAll('#cards .quote')].every(c=>getComputedStyle(c).borderTopWidth==='0px')")
+                assert page.evaluate("(()=>{const d=document.querySelector('#cards .spark-dot');return d&&getComputedStyle(d,'::after').animationName==='spark-live'})()")
+                assert page.evaluate("[...document.querySelectorAll('.sentiment-card,.briefing-card,.tiles>div')].filter(e=>e.offsetParent).every(e=>getComputedStyle(e).borderTopLeftRadius==='16px')")
+                assert page.evaluate("(()=>{const a=document.querySelector('.v5-nav a.active');const pill=getComputedStyle(document.querySelector('.nav-indicator'),'::before').backgroundImage;return a&&!pill.includes('0, 122, 255')&&getComputedStyle(a).color!==getComputedStyle(document.querySelector('.v5-nav a:not(.active)')).color})()")
+                assert '≈' not in page.evaluate("document.body.innerText")
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
                 # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.

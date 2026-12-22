@@ -222,3 +222,14 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
 
 /* V0.2.5: brief table rows carry no background fill (header tint gone). */
 #daily-brief #report th,#daily-brief #report td{background:transparent}
+
+/* V0.2.6: brief inner cards radius 16 + quieter fill, all widths;
+   hero card keeps flat/no-border on phones, inner tiles rounded. */
+#daily-brief{--panel:#f6f6f8}
+html[data-mode=dark] #daily-brief{--panel:#1c1c1e}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief{--panel:#1c1c1e}}
+#daily-brief #report .card,#daily-brief .notice,#daily-brief .empty{border-radius:16px}
+@media(max-width:767px){
+ #daily-brief #report .card{border:0;border-radius:16px;box-shadow:none}
+ html #daily-brief #report>.card,html[data-mode=dark] #daily-brief #report>.card{border:0;border-radius:0;background:transparent}
+}

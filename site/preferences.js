@@ -12,7 +12,7 @@ function referencePrice(key){
   if(currency==='CNY'&&(!fx?.source||!fx.asOf))return ''
   const rate=currency==='USD'?1:snapshot.quotes.DEXCHUS?.price
   if(!Number.isFinite(rate)||rate<=0)return ''
-  return '≈'+price(key,q.price*rate)
+  return price(key,q.price*rate)
 }
 
 function referenceLabel(key){
@@ -24,7 +24,7 @@ function referenceLabel(key){
 
 function rateNote(){
   const fx=snapshot.quotes.DEXCHUS
-  const basis=english?'Estimates (≈) assume 1 USDT ≈ 1 USD.':'≈ 为估算，按 1 USDT ≈ 1 USD。'
+  const basis=english?'Estimates assume 1 USDT = 1 USD.':'估算价按 1 USDT = 1 USD。'
   if(currency==='USD')return basis
   if(!Number.isFinite(fx?.price)||fx.price<=0||!fx.source||!fx.asOf)return english?'FX unavailable · Original quotes':'汇率不可用，显示原始报价'
   const source=english?fx.source.replace('欧洲央行 · 同日参考汇率折算','ECB · same-day cross rate'):fx.source
