@@ -687,8 +687,8 @@ const observer=new ResizeObserver(items=>items.forEach(({target})=>target.redraw
 const ranges={
   stocks:[['近1月',30],['1日',1],['近7日',7],['5日',5],['3月',90],['1年',365]],
   crypto:[['近7日',7],['30日',30],['90日',90]],
-  cnrates:[['近1年',365],['3年',1095]],rates:[['近3月',90],['1月',30],['1年',365]],
-  macro:[['近3年',1095],['1年',365],['5年',1825],['10年',3650]],
+  cnrates:[['2年',730],['1年',365],['6月',182]],rates:[['近3月',90],['1月',30],['1年',365]],
+  macro:[['2年',730],['1年',365],['6月',182]],
   news:[['今日',0],['1小时','hour'],['24小时','24h'],['7日',6]],
   calendar:[['今日',0],['明日','tomorrow'],['本周','week'],['下周','next']],
   alerts:[['近30日',30],['7日',7],['90日',90],['1年',365]],
@@ -717,11 +717,10 @@ function initPanel(el){
   el.querySelector('.handles').after(head)
   head.insertAdjacentHTML('beforeend',`<div class="tools">
   ${filters[id]?`<select class="category" aria-label="分类">${filters[id].map(t=>'<option>'+t+'</option>').join('')}</select>`:''}
-  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}<option value="custom">自定义</option></select>
-  <button class="ai" aria-expanded="false">✦ AI 总结</button></div>`)
+  <select class="range" aria-label="选择日期">${options.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}${['macro','cnrates'].includes(id)?'':'<option value="custom">自定义</option>'}</select></div>`)
   head.insertAdjacentHTML('afterend',`<div class="dates" hidden><input type="date" aria-label="起日"> 至 <input type="date" aria-label="止日"></div>`)
   el.insertAdjacentHTML('beforeend','<div class="coverage"></div><div class="plot"></div><div class="body"></div><aside hidden></aside>')
-  for(const k of ['range','category','dates','ai','plot','body','coverage'])p[k]=el.querySelector('.'+k)
+  for(const k of ['range','category','dates','plot','body','coverage'])p[k]=el.querySelector('.'+k)
   p.aside=el.querySelector('aside')
   ;[p.start,p.end]=all('input',p.dates)
   if(id!=='calendar')p.start.max=p.end.max=today()
@@ -756,7 +755,6 @@ function initPanel(el){
     el.querySelector('.focus').before(tabs)
     p.rateTabs=tabs
   }
-  p.ai.onclick=()=>summary(p)
   observer.observe(p.plot)
 }
 function stockList(p){
@@ -1073,10 +1071,7 @@ async function update(p){
   if(lists[p.id]&&(!p.keys.length||p.range.value==='custom'))related(p)
   p.controller?.abort()
   p.result=null
-  if(!p.aside.hidden){
-    if(summaryEndpoint)p.aside.innerHTML='数据已变化，重新总结 <button class="again">重新总结</button>'
-    else renderModuleSummary(p)
-  }
+  renderModuleSummary(p)
   const extra=p.body.querySelector('.secondary')
   if(extra)observer.unobserve(extra)
   if(!lists[p.id] && p.id!=='chart'){p.plot.replaceChildren();p.plot.redraw=null;p.body.replaceChildren()}
@@ -1100,67 +1095,11 @@ function renderModuleSummary(p){
   const b=snapshot?.briefing
   const bValid=b&&Number.isFinite(Date.parse(b.generatedAt))&&Date.now()-Date.parse(b.generatedAt)<25*3600000
   const text=bValid&&typeof b.modules?.[p.id]==='string'?b.modules[p.id].trim():''
-  if(text){
-    const who=(b.providerName||b.provider||'AI')+(b.model?' ('+b.model+')':'')
-    const statusLabel=b.status==='fallback'?' · 沿用上期':b.status==='cached'?' · 3小时内缓存':''
-    const customNote=p.range&&p.range.selectedIndex!==0
-      ?'<div class="ai-note">注：展示基于最新快照的每 3 小时定期 AI 总结，非当前自定义历史区间实时重算。</div>'
-      :''
-    p.aside.innerHTML=`<div class="ai-meta">✦ ${esc(who)} · 更新于 ${esc(time(b.generatedAt).slice(0,-3))}（北京）${statusLabel}</div>${customNote}<p class="ai-text">${esc(text)}</p><div class="ai-foot"><small>${esc(b.disclaimer||'仅供参考，不构成投资建议。')}</small></div>`
-    if(!$('#briefing').hidden){
-      const link=document.createElement('a')
-      link.href='#briefing'
-      link.textContent='查看全市场 AI 研判 ↗'
-      link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
-      p.aside.querySelector('.ai-foot').append(link)
-    }
-    return true
-  }
-  p.aside.textContent='模块 AI 总结未启用（请在后台配置 AI_API_KEY / DEEPSEEK_API_KEY）。'
-  if(!$('#briefing').hidden){
-    const link=document.createElement('a')
-    link.href='#briefing'
-    link.textContent=' 查看全市场 AI 研判 ↗'
-    link.onclick=e=>{e.preventDefault();navigate(link.hash,true)}
-    p.aside.append(link)
-  }
-  return false
+  p.aside.hidden=!text
+  p.aside.innerHTML=text?`<p class="ai-text">${esc(text)}</p>`:''
+  return !!text
 }
-async function summary(p,retry=false){
-  if(!retry&&!p.aside.hidden){
-    p.ai.focus()
-    p.controller?.abort()
-    p.aside.hidden=true;p.ai.setAttribute('aria-expanded',false);return
-  }
-  p.aside.hidden=false;if(p.id!=='news')p.ai.textContent='收起分析';p.ai.setAttribute('aria-expanded',true)
-  requestAnimationFrame(()=>{if(p.aside.getBoundingClientRect().bottom>innerHeight)p.aside.scrollIntoView({block:'center'})})
-  if(!summaryEndpoint){
-    renderModuleSummary(p)
-    return
-  }
-  if(p.result&&!retry){p.aside.textContent=p.result;p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>');return}
-  const rev=p.revision
-  const title=p.el.querySelector('h2').textContent
-  const facts=p.body.querySelector('table')?all('tbody tr',p.body).filter(r=>!lists[p.id]||p.keys.includes(r.dataset.key)).map(r=>all('td',r).map(c=>c.innerText)):p.body.innerText.slice(0,6000)
-  if(!facts.length||facts.includes('暂无')||p.coverage.textContent.includes('失败')){p.aside.textContent='可用数据不足';return}
-  p.aside.textContent='正在分析所选区间…'
-  const controller=p.controller=new AbortController()
-  const keys=p.keys.map(k=>({id:k,source:snapshot.quotes[k]?.sourceUrl}))
-  try{
-    const res=await fetch(summaryEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-      signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]),
-      body:JSON.stringify({module:p.id,keys,category:p.category?.value,period:p.coverage.textContent,updated:snapshot.updated,facts})})
-    const result=await res.json()
-    if(!res.ok||typeof result.summary!=='string'||!result.summary.trim())throw Error()
-    if(p.revision===rev&&!controller.signal.aborted){
-      p.result=title+' · '+p.keys.map(k=>assets[k].name).join('、')+' · '+p.coverage.textContent+' · 截至 '+time(snapshot.updated)+'\n'+result.summary
-      p.aside.textContent=p.result
-      p.aside.insertAdjacentHTML('beforeend',' <button class="again">重新生成</button>')
-    }
-  }catch{
-    if(!controller.signal.aborted&&p.revision===rev)p.aside.innerHTML='分析失败 <button class="again">重试</button>'
-  }
-}
+async function summary(p){return renderModuleSummary(p)}
 all('main section:not(#overview):not(#briefing):not(#sentiment)').forEach(initPanel)
 const news=panels.news
 news.topic=document.createElement('select')
@@ -1173,12 +1112,6 @@ news.high=news.el.querySelector('label input')
 for(const p of Object.values(panels)){
   p.syncSegments=[p.category,p.range].filter(Boolean).map(segment)
   p.syncSegments.forEach(sync=>sync())
-}
-for(const p of Object.values(panels)){
-  p.el.querySelector('.head h2')?.after(p.ai)
-  p.ai.setAttribute('aria-label','AI 总结')
-  p.ai.title='AI 总结'
-  p.ai.innerHTML='<span class="ui-icon" style="--icon:url(ai-icon.svg)" aria-hidden="true"></span><span class="ai-label">AI 总结</span>'
 }
 news.high.onchange=()=>update(news)
 initReader()

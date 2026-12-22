@@ -8,7 +8,7 @@ function spark(pts,live){
   if(!pts||pts.length<2)return ''
   const vals=pts.map(a=>a[1]),min=Math.min(...vals),span=Math.max(...vals)-min
   const path=pts.map(([d,v],i)=>(!i||Date.parse(d)-Date.parse(pts[i-1][0])>5*day?'M':'L')+(i*89/(vals.length-1)).toFixed(1)+' '+(span?26-24*(v-min)/span:14).toFixed(1)).join(' ')
-  return `<svg class="spark ${vals.at(-1)>vals[0]?'up':vals.at(-1)<vals[0]?'down':''}" viewBox="-1 0 91 28" aria-label="区间走势"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="89" cy="${span?26-24*(vals.at(-1)-min)/span:14}" r="2" fill="currentColor" class="${live&&Date.parse(pts.at(-1)[0])>=Date.now()-4*day?'live':''}"/></svg>`
+  return `<svg class="spark ${vals.at(-1)>vals[0]?'up':vals.at(-1)<vals[0]?'down':''}" viewBox="-1 0 91 28" preserveAspectRatio="none" aria-label="区间走势"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="89" cy="${span?26-24*(vals.at(-1)-min)/span:14}" r="2" fill="currentColor" class="${live&&Date.parse(pts.at(-1)[0])>=Date.now()-4*day?'live':''}"/></svg>`
 }
 function masthead(){
   const d=today()
