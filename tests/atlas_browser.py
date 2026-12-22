@@ -210,9 +210,14 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.8'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.1.9'
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
+        # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
+        top.locator('[href="#home"]').click(); page.wait_for_timeout(600)
+        assert page.evaluate("[...document.querySelectorAll('#cards .quote')].every(c=>getComputedStyle(c,'::before').backgroundImage.includes('data:image'))")
+        assert page.evaluate("[...document.querySelectorAll('#cards .quote strong')].every(s=>{const u=s.querySelector('small');return !u||Math.abs(u.getBoundingClientRect().top-s.getBoundingClientRect().top)<s.getBoundingClientRect().height})")
+        assert page.evaluate("[...document.querySelectorAll('#cards .quote')].every(c=>{const sp=c.querySelector('.spark');return !sp||sp.getBoundingClientRect().width>=c.clientWidth-41})")
         # V0.1.7: unified range labels, no custom range anywhere.
         assert page.locator('text=自定义').count()==0
         assert page.locator('#stocks .periods button').all_inner_texts()==['近1天','近3天','近7天','近30天','近60天','近90天','近180天','近1年']
