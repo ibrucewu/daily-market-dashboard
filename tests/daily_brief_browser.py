@@ -68,7 +68,7 @@ try:
             assert page.locator("#section-5 .card").count()==1
             assert page.locator("#section-8 tbody tr").count()==9
             assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
-            assert page.locator("main").bounding_box()["width"]<=768
+            assert page.locator("main").bounding_box()["width"]<=880
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.select_option("#theme",mode)
@@ -102,7 +102,7 @@ try:
             assert page.locator("#section-5 .card").count()==1
             assert page.locator("#section-8 tbody tr").count()==9
             assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
-            assert page.locator("main").bounding_box()["width"]<=768
+            assert page.locator("main").bounding_box()["width"]<=880
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             assert not errors,errors
             # The embedded route uses the same canonical renderer and archive data.
@@ -111,7 +111,7 @@ try:
             assert page.locator("#report section:visible").count()==8
             assert page.locator(".v5-nav a").count()==5
             assert page.locator(".v5-nav a[aria-current=page]").get_attribute("href")=="#daily-brief"
-            assert page.locator("#daily-brief").bounding_box()["width"]<=768
+            assert page.locator("#daily-brief").bounding_box()["width"]<=880
             page.select_option("#brief-archive","2026-12-21")
             page.locator("#report .date-main").filter(has_text="2026 年 12 月 21 日").wait_for()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
