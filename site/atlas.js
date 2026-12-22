@@ -28,12 +28,24 @@ function theme(mode){
 }
 theme(read('atlas-theme','light'))
 document.addEventListener('click',e=>{
-
   const b=e.target.closest('button[data-mode]')
   if(b){theme(b.dataset.mode);save('atlas-theme',b.dataset.mode)}
-  if(e.target.closest('#themes label'))return
-  $('#themes').hidden=!e.target.closest('#settings')||!$('#themes').hidden
-  $('#settings').setAttribute('aria-expanded',!$('#themes').hidden)
+})
+const settingsDialog=$('#settingsDialog')
+let settingsReturnFocus=null
+function setSettingsExpanded(open){all('.settings-open').forEach(b=>b.setAttribute('aria-expanded',open))}
+function openSettings(event){
+  settingsReturnFocus=event?.currentTarget||document.activeElement
+  if(!settingsDialog.open)settingsDialog.showModal()
+  setSettingsExpanded(true)
+  $('#settingsDone').focus()
+}
+all('.settings-open').forEach(b=>b.addEventListener('click',openSettings))
+$('#settingsDone').onclick=()=>settingsDialog.close()
+settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)settingsDialog.close()})
+settingsDialog.addEventListener('close',()=>{
+  setSettingsExpanded(false)
+  settingsReturnFocus?.focus?.({preventScroll:true})
 })
 const wide=matchMedia('(min-width:1200px)')
 const layoutKey=()=>wide.matches?'atlas-layout-v1-wide':'atlas-layout-v1-small'
@@ -74,7 +86,7 @@ function edit(on){
   if(on){before=order();hiddenBefore=hiddenIds.slice()}
   main.classList.toggle('editing',on)
   $('#editing').hidden=!on
-  $(on?'#editing':'#themes').append($('#edit'))
+  if(on&&settingsDialog.open)settingsDialog.close()
   $('#edit').textContent=on?'完成布局':'编辑布局'
 }
 $('#edit').onclick=()=>{
@@ -261,7 +273,7 @@ function drawGlobe(){
   const root=document.documentElement
   const dark=root.dataset.mode==='dark'||(root.dataset.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
   const style=getComputedStyle(root)
-  const landColor=style.getPropertyValue('--land').trim()||(dark?'#ee9044':'#745637')
+  const landColor=style.getPropertyValue('--land').trim()||(dark?'#f5f5f7':'#1d1d1f')
   const rotLon=globeState.lon
   const cosT=Math.cos(globeState.tilt),sinT=Math.sin(globeState.tilt)
 
@@ -271,8 +283,8 @@ function drawGlobe(){
   // 1. Atmospheric outer Fresnel glow (Cobe halo, bottom naturally cropped ~1/3 by #map)
   ctx.save()
   const halo=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.12)
-  halo.addColorStop(0,dark?'rgba(139,96,255,0.18)':'rgba(144,122,225,0.22)')
-  halo.addColorStop(0.55,dark?'rgba(139,96,255,0.06)':'rgba(144,122,225,0.07)')
+  halo.addColorStop(0,dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.10)')
+  halo.addColorStop(0.55,dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)')
   halo.addColorStop(1,'rgba(0,0,0,0)')
   ctx.fillStyle=halo
   ctx.beginPath()
@@ -287,15 +299,15 @@ function drawGlobe(){
   ctx.clip()
   const baseGrad=ctx.createRadialGradient(cx-R*0.36,cy-R*0.38,R*0.04,cx+R*0.1,cy+R*0.12,R*1.18)
   if(dark){
-    baseGrad.addColorStop(0,'#343769')
-    baseGrad.addColorStop(0.42,'#171e47')
-    baseGrad.addColorStop(0.78,'#0b1028')
-    baseGrad.addColorStop(1,'#050717')
+    baseGrad.addColorStop(0,'#3a3a3c')
+    baseGrad.addColorStop(0.42,'#1c1c1e')
+    baseGrad.addColorStop(0.78,'#0a0a0c')
+    baseGrad.addColorStop(1,'#000000')
   }else{
     baseGrad.addColorStop(0,'#ffffff')
-    baseGrad.addColorStop(0.42,'#f0eeff')
-    baseGrad.addColorStop(0.78,'#dcd9fc')
-    baseGrad.addColorStop(1,'#b9b7e9')
+    baseGrad.addColorStop(0.42,'#f5f5f7')
+    baseGrad.addColorStop(0.78,'#e8e8ed')
+    baseGrad.addColorStop(1,'#d2d2d7')
   }
   ctx.fillStyle=baseGrad
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
@@ -1163,12 +1175,12 @@ for(const p of Object.values(panels)){
 news.el.querySelector('.head h2').after(news.ai)
 news.ai.setAttribute('aria-label','AI 总结')
 news.ai.title='AI 总结'
-news.ai.innerHTML='<img src="ai-icon.svg" width="22" height="22" alt="">'
+news.ai.innerHTML='<span class="ui-icon" style="--icon:url(ai-icon.svg)" aria-hidden="true"></span>'
 news.high.onchange=()=>update(news)
 initReader()
 initPreferences()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],#readBrief,header a,.v5-nav a,.daily-brief-entry,.again,.retry')
+  const b=e.target.closest('[data-go],.v5-nav a,.again,.retry')
   if(!b||b.hasAttribute('data-external'))return
   if(!snapshot){if(b.hash==='#daily-brief'){e.preventDefault();main.hidden=false;navigate(b.hash,true)}return}
   e.preventDefault()
@@ -1232,7 +1244,6 @@ function render(data){
     const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
     $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel} · ${b.disclaimer || '仅供参考，不构成投资建议。'}`
   }
-  $('#readBrief').hidden=!bValid
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
   const sentHost = $('#SENTIMENT')
   const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn], ['crypto', data?.sentiment?.crypto]]

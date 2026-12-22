@@ -144,41 +144,89 @@ function openFinder(p,inline=false){
     await navigate(hash,true)
     await refresh()
   }
+  let scope='all'
   const renderList=()=>{
     const term=query.value.trim().toLowerCase()
     const match=s=>s.toLowerCase().includes(term)
     $('#finderTitle').textContent=p?'添加对比 · '+p.keys.length+' / 5':'搜索市场、模块及快讯'
     list.replaceChildren()
-    function option(name,run,disabled=false){
-      const b=document.createElement('button');b.textContent=name;b.disabled=disabled
-      b.onclick=run;list.append(b)
+    function option(name,run,disabled=false,sub=''){
+      const b=document.createElement('button');b.disabled=disabled
+      const label=document.createElement('span');label.className='result-label';label.textContent=name;b.append(label)
+      if(sub){const small=document.createElement('small');small.textContent=sub;b.append(small)}
+      b.onclick=run;list.append(b);return b
     }
     if(inline&&!term){
       const recent=read('atlas-recent-search',[])
-      if(recent.length){const title=document.createElement('h3');title.textContent='最近搜索';list.append(title);for(const value of recent)option(value,()=>{query.value=value;renderList();query.focus()})}
+      if(recent.length){
+        const head=document.createElement('div');head.className='recent-head'
+        const title=document.createElement('h3');title.textContent='最近搜索'
+        const clear=document.createElement('button');clear.className='recent-clear';clear.textContent='清除'
+        clear.onclick=()=>{save('atlas-recent-search',[]);renderList();query.focus()}
+        head.append(title,clear);list.append(head)
+        for(const value of recent)option(value,()=>{query.value=value;renderList();query.focus()})
+      }
+      const cats=document.createElement('div');cats.className='search-cats'
+      for(const [name,hash,color] of [['亚盘','#asia','#007aff'],['全球','#global','#34c759'],['加密货币','#crypto','#ff9500'],['商品','#oil','#ff3b30'],['外汇','#fx','#32ade6'],['国债','#rates','#00c7be'],['宏观','#macro','#ff2d55'],['预测市场','#predictions','#30b0c7']]){
+        const card=document.createElement('button');card.className='search-cat';card.style.background=color;card.textContent=name
+        card.onclick=()=>openResult(hash);cats.append(card)
+      }
+      list.append(cats)
       const title=document.createElement('h3');title.textContent='热门市场';list.append(title)
     }
-    for(const [k] of (lists[p?.id]||Object.values(lists).flat())){
+    let resultCount=0
+    if(inline&&term){const sug=document.createElement('div');sug.className='search-suggest';sug.innerHTML='<span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span>';const t=document.createElement('span');t.textContent=query.value.trim();sug.append(t);list.append(sug)}
+    for(const [k] of (inline&&scope==='news'?[]:(lists[p?.id]||Object.values(lists).flat()))){
       const q=snapshot.quotes[k]
       if(!q)continue
       if(p&&marketOf(k)!==p.id||!match([k,q.symbol,q.name,assets[k].name,...aliases[k]||[]].join(' ')))continue
       const on=p?.keys.includes(k)
-      option((on?'✓ ':'')+assets[k].name+'　'+q.symbol,()=>{
+      option((on?'✓ ':'')+assets[k].name,()=>{
         if(p){changeKeys(p,on?p.keys.filter(v=>v!==k):[...p.keys,k]);renderList();query.focus()}
         else openResult('#'+marketOf(k)+'/'+k)
-      },!!p&&!on&&p.keys.length>=5)
+      },!!p&&!on&&p.keys.length>=5,q.symbol);resultCount++
     }
     if(p?.keys.length>=5)list.prepend(limitText)
     if(!p){
-      if(inline&&match('简报 Daily Brief'))option('简报',()=>openResult('#daily-brief'))
+      if(scope!=='news'&&inline&&match('简报 Daily Brief')){option('简报',()=>openResult('#daily-brief'));resultCount++}
       for(const id of defaults){
         const name=$('#'+id+' h2')?.textContent||'总览'
         
-        if(match(name))option(name,()=>openResult('#'+id))
+        if(scope!=='news'&&match(name)){option(name,()=>openResult('#'+id),false,'模块');resultCount++}
       }
-      for(const n of snapshot.news||[])if(match(n.titleZh||n.title)&&n.url?.startsWith('https://'))option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'))
+      for(const n of snapshot.news||[])if(scope!=='market'&&match(n.titleZh||n.title)&&n.url?.startsWith('https://')){option(n.titleZh||n.title,()=>window.open(n.url,'_blank','noopener'),false,'快讯');resultCount++}
     }
-    if(!list.childNodes.length)list.textContent='未找到该资产'
+    if(inline&&term&&!resultCount){
+      const empty=document.createElement('div');empty.className='search-empty'
+      empty.innerHTML='<span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span>'
+      const h=document.createElement('strong');h.textContent=`未找到“${query.value.trim()}”的相关结果`
+      const sub=document.createElement('small');sub.textContent='检查拼写或尝试新搜索词。'
+      empty.append(h,sub);list.append(empty)
+    }else if(!list.childNodes.length)list.textContent='未找到该资产'
+  }
+  if(inline){
+    const clear=$('#searchClear')
+    const syncClear=()=>{clear.hidden=!query.value}
+    query.onfocus=()=>document.body.classList.add('search-focus')
+    query.onblur=()=>setTimeout(()=>{if(document.activeElement!==query)document.body.classList.remove('search-focus')},120)
+    clear.onclick=()=>{query.value='';syncClear();renderList();query.focus()}
+    const cancel=$('#searchCancel'),scopeEl=$('#searchScope')
+    const syncFocus=()=>{const on=document.body.classList.contains('search-focus');cancel.hidden=!on;scopeEl.hidden=!on;if(on){initSegmented();setTimeout(()=>window.dispatchEvent(new Event('resize')),60)}}
+    query.addEventListener('focus',()=>setTimeout(syncFocus,0))
+    query.addEventListener('blur',()=>setTimeout(syncFocus,160))
+    cancel.onclick=()=>{query.value='';syncClear();renderList();query.blur();document.body.classList.remove('search-focus');syncFocus()}
+    if(window.visualViewport&&!window.__kbBound){
+      window.__kbBound=true
+      const vv=window.visualViewport
+      const syncKb=()=>{
+        const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)
+        document.documentElement.style.setProperty('--kb',kb+'px')
+        document.body.classList.toggle('keyboard-open',kb>120&&document.body.classList.contains('search-focus'))
+      }
+      vv.addEventListener('resize',syncKb);vv.addEventListener('scroll',syncKb)
+    }
+    for(const b of scopeEl.querySelectorAll('button'))b.onclick=()=>{scope=b.dataset.scope;for(const x of scopeEl.querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);renderList();query.focus()}
+    query.addEventListener('input',syncClear);syncClear()
   }
   if(!inline)query.value='';query.oninput=renderList;renderList();if(!inline){dlg.showModal();query.focus()}
 }
@@ -229,7 +277,7 @@ function readNews(data){
   }else newsData=incoming
 }
 function syncAnchor(){
-  const top=$('header').getBoundingClientRect().height+16
+  const top=16
   document.documentElement.style.setProperty('--offset',top+'px')
   return top
 }
@@ -239,8 +287,89 @@ const pageGroups={
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]
 }
-const pageNames={home:['首页','全球行情、市场洞察与重要动态'],asia:['亚盘','中国、日本、韩国及亚太市场'],global:['全球','欧美股市、加密资产与宏观市场'],'daily-brief':['简报',''],search:['搜索','']}
+const pageNames={home:['首页',''],asia:['亚盘','中国、日本、韩国及亚太市场'],global:['全球','欧美股市、加密资产与宏观市场'],'daily-brief':['简报',''],search:['搜索','']}
 let closeNav=()=>{}
+/* Liquid Glass nav: sliding lens indicator + drag-to-select (Apple Music style). */
+let navLens=null,navLensPlaced=false,navDrag=null,navSuppressClick=false
+const navTabs=()=>all('.v5-nav a')
+const navVertical=()=>getComputedStyle($('.v5-nav')).flexDirection==='column'
+function placeLens(tab,animate=true){
+  if(!navLens||!tab)return
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  navLens.classList.toggle('no-anim',!animate||reduced||!navLensPlaced)
+  navLens.style.width=tab.offsetWidth+'px'
+  navLens.style.height=tab.offsetHeight+'px'
+  navLens.style.transform=`translate(${tab.offsetLeft}px,${tab.offsetTop}px)`
+  navLens.classList.add('placed')
+  if(!navLensPlaced){navLensPlaced=true;requestAnimationFrame(()=>navLens.classList.remove('no-anim'))}
+}
+function activeTab(){return navTabs().find(a=>a.classList.contains('active'))}
+function previewTab(tab){
+  for(const a of navTabs())a.classList.toggle('preview',a===tab)
+  if(tab&&navDrag&&navDrag.preview!==tab){
+    navDrag.preview=tab
+    const haptic=$('#haptic')
+    if(haptic?.checked&&navigator.vibrate){try{navigator.vibrate(5)}catch{}}
+  }
+}
+function initNavLens(){
+  const nav=$('.v5-nav');navLens=$('.nav-indicator',nav)
+  if(!nav||!navLens)return
+  placeLens(activeTab()||navTabs()[0],false)
+  nav.addEventListener('dragstart',e=>e.preventDefault())
+  nav.addEventListener('pointerdown',e=>{
+    if(e.button>0||e.pointerType==='mouse'&&e.buttons!==1)return
+    const tab=e.target.closest('a');if(!tab)return
+    navDrag={id:e.pointerId,x:e.clientX,y:e.clientY,dragging:false,preview:null}
+  })
+  nav.addEventListener('pointermove',e=>{
+    if(!navDrag||e.pointerId!==navDrag.id)return
+    const vertical=navVertical()
+    const delta=vertical?e.clientY-navDrag.y:e.clientX-navDrag.x
+    if(!navDrag.dragging){
+      if(Math.abs(delta)<8)return
+      navDrag.dragging=true;nav.classList.add('dragging')
+      try{nav.setPointerCapture(e.pointerId)}catch{}
+    }
+    e.preventDefault()
+    const tabs=navTabs(),rect=nav.getBoundingClientRect()
+    const first=tabs[0],last=tabs.at(-1)
+    const size=vertical?first.offsetHeight:first.offsetWidth
+    const minC=(vertical?first.offsetTop:first.offsetLeft)+size/2
+    const maxC=(vertical?last.offsetTop:last.offsetLeft)+size/2
+    const pos=vertical?e.clientY-rect.top:e.clientX-rect.left
+    const center=Math.max(minC,Math.min(maxC,pos))
+    const cross=vertical?first.offsetLeft:first.offsetTop
+    navLens.classList.add('no-anim')
+    navLens.style.width=(vertical?first.offsetWidth:size)+'px'
+    navLens.style.height=(vertical?size:first.offsetHeight)+'px'
+    navLens.style.transform=vertical?`translate(${cross}px,${center-size/2}px) scale(1.1)`:`translate(${center-size/2}px,${cross}px) scale(1.12)`
+    let nearest=tabs[0],best=1e9
+    for(const a of tabs){const c=(vertical?a.offsetTop:a.offsetLeft)+size/2;const d=Math.abs(c-center);if(d<best){best=d;nearest=a}}
+    previewTab(nearest)
+  })
+  const endDrag=(e,cancelled)=>{
+    if(!navDrag||e.pointerId!==navDrag.id)return
+    const wasDragging=navDrag.dragging,target=navDrag.preview
+    navDrag=null;nav.classList.remove('dragging');previewTab(null)
+    navLens.classList.remove('no-anim')
+    if(!wasDragging)return
+    navSuppressClick=true;setTimeout(()=>navSuppressClick=false,350)
+    if(cancelled||!target){placeLens(activeTab());return}
+    placeLens(target)
+    if(target.dataset.page!==document.body.dataset.page)location.hash=target.getAttribute('href')
+  }
+  nav.addEventListener('pointerup',e=>endDrag(e,false))
+  nav.addEventListener('pointercancel',e=>endDrag(e,true))
+  nav.addEventListener('click',e=>{
+    if(navSuppressClick){e.preventDefault();e.stopPropagation();return}
+    const tab=e.target.closest('a');if(tab)placeLens(tab)
+  },true)
+  let resizeTimer
+  window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!navDrag?.dragging)placeLens(activeTab(),false)},60)})
+  document.fonts?.ready.then(()=>{if(!navDrag?.dragging)placeLens(activeTab(),false)})
+}
+
 function mark(id,key){
   const current=pageGroups[id]?id:id==='stocks'?(panels.stocks?.category?.value==='亚太'?'asia':'global'):id==='cnrates'?'asia':pageGroups.home.includes(id)?'home':'global'
   document.body.dataset.page=current
@@ -249,19 +378,24 @@ function mark(id,key){
     a.classList.toggle('active',active)
     if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }
+  if(navLens&&!navDrag?.dragging)placeLens(activeTab())
+  if(typeof initSegmented==='function')initSegmented()
 }
 function pageView(id,ids){
   for(const key of defaults){const section=document.getElementById(key);section.classList.toggle('mobile-current',ids.includes(key));if(pageGroups[id])section.classList.remove('concealed')}
   const heading=$('#page-heading')
-  heading.hidden=id==='home'||!pageGroups[id]
-  heading.querySelector('h1').textContent=pageNames[id]?.[0]||''
-  heading.querySelector('p').textContent=pageNames[id]?.[1]||''
-  heading.querySelector('p').hidden=!pageNames[id]?.[1]
+  const pageId=id==='overview'?'home':id
+  heading.hidden=!pageGroups[pageId]
+  heading.querySelector('h1').textContent=pageNames[pageId]?.[0]||''
+  heading.querySelector('p').textContent=pageNames[pageId]?.[1]||''
+  heading.querySelector('p').hidden=!pageNames[pageId]?.[1]
   $('#daily-brief').hidden=id!=='daily-brief'
   $('#search-pane').hidden=id!=='search'
   main.classList.toggle('grouped-page',!!pageGroups[id])
   for(const [i,key] of ids.entries())document.getElementById(key).style.setProperty('--page-order',i+1)
   mark(id)
+  const h1=heading.querySelector('h1');h1.classList.remove('title-in');void h1.offsetWidth;h1.classList.add('title-in')
+  main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in')
 }
 // Region coverage not present in the live snapshot is explicitly a dated Daily Brief observation.
 let regionalBrief;
@@ -295,12 +429,24 @@ async function regionalQuotes(id){
   regionalBrief??=fetch('api/v1/daily-brief/latest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
   draw(await regionalBrief);
 }
+function initSegmented(){
+  for(const seg of all('.segments')){
+    if(seg.querySelector('.seg-lens'))continue
+    const lens=document.createElement('span');lens.className='seg-lens';lens.setAttribute('aria-hidden','true');seg.prepend(lens)
+    const place=()=>{const b=seg.querySelector('[aria-pressed=true]');if(!b){lens.style.opacity=0;return}
+      lens.style.opacity=1;lens.style.width=b.offsetWidth+'px';lens.style.height=b.offsetHeight+'px'
+      lens.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+    new MutationObserver(place).observe(seg,{attributes:true,subtree:true,attributeFilter:['aria-pressed']})
+    seg.addEventListener('click',()=>requestAnimationFrame(place))
+    window.addEventListener('resize',place);requestAnimationFrame(place);setTimeout(place,400)
+  }
+}
 function initReader(){
+  initNavLens();initSegmented()
   visibility(read(hideKey(),[]))
   pageView('home',pageGroups.home)
-  $('#search').onclick=()=>{if(snapshot)navigate('#search',true)}
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}
-  new ResizeObserver(syncAnchor).observe($('header'))
+  syncAnchor()
   document.addEventListener('click',e=>{
     const b=e.target.closest('button')
     if(!b)return
@@ -414,7 +560,7 @@ window.addEventListener('scroll',syncTopButton,{passive:true})
 window.addEventListener('resize',syncTopButton)
 syncTopButton()
 topButton.onclick=()=>{
-  document.querySelector('.brand').focus({preventScroll:true})
+  document.querySelector('.v5-nav a[data-page=home]')?.focus({preventScroll:true})
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
 

@@ -82,9 +82,9 @@ function formatMacroChange(row) {
 }
 function sentimentColor(score) {
   if (score < 25) return 'var(--down)'
-  if (score < 45) return '#e07b24'
+  if (score < 45) return '#ff9500'
   if (score <= 55) return 'var(--muted)'
-  if (score <= 75) return '#2ca25f'
+  if (score <= 75) return '#34c759'
   return 'var(--up)'
 }
 function sentimentGauge(score, label) {
@@ -94,11 +94,11 @@ function sentimentGauge(score, label) {
     return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)]
   }
   const segs = [
-    [0, 24.2, '#d62a46'],
-    [25.8, 44.2, '#e07b24'],
+    [0, 24.2, '#ff3b30'],
+    [25.8, 44.2, '#ff9500'],
     [45.8, 54.2, '#8e8e93'],
-    [55.8, 74.2, '#2ca25f'],
-    [75.8, 100, '#008752'],
+    [55.8, 74.2, '#34c759'],
+    [75.8, 100, '#248a3d'],
   ]
   const arcs = segs.map(([a, b, col]) => {
     const [x1, y1] = pt(a), [x2, y2] = pt(b)
