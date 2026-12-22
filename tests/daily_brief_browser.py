@@ -59,17 +59,23 @@ try:
             page.locator("#report").wait_for(state="visible")
             assert page.locator("#report section").count()==8
             assert page.locator("#report a[href^='http'], #report .sources").count()==0
-            assert page.locator("#section-1 tbody tr").count()==13
-            assert page.locator("#section-3 tbody tr").count()==10
-            assert page.locator("#section-4 tbody tr").count()==5
+            assert page.locator("#section-1 tbody tr").count()==12
+            assert page.locator("#section-3 tbody tr").count()==9
+            assert page.locator("#section-4 tbody tr").count()==4
             assert page.locator("#section-2 table").count()==0
-            assert page.locator("#section-2 .grid > div").count()==2
+            assert page.locator("#section-2 .grid > div").count()==1
             assert page.locator("#section-3 .card").count()==5
             assert page.locator("#section-5 .card").count()==1
             assert page.locator("#section-8 tbody tr").count()==9
             assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
+            # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
+            assert page.locator("#report h1").inner_text()=="今日行情（早间版）"
+            report_text=page.locator("#report").inner_text()
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
+                assert gone not in report_text,gone
+            assert not any(ord(c)>=0x1F000 for c in report_text)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.select_option("#theme",mode)
             page.screenshot(path=out/f"daily-brief-{w}-{mode}.png",full_page=True)
@@ -93,17 +99,23 @@ try:
             page.locator("#report .date-main").first.filter(has_text="2026 年 12 月 21 日").wait_for()
             assert page.locator("#report section").count()==8
             assert page.locator("#report a[href^='http'], #report .sources").count()==0
-            assert page.locator("#section-1 tbody tr").count()==13
-            assert page.locator("#section-3 tbody tr").count()==10
-            assert page.locator("#section-4 tbody tr").count()==5
+            assert page.locator("#section-1 tbody tr").count()==12
+            assert page.locator("#section-3 tbody tr").count()==9
+            assert page.locator("#section-4 tbody tr").count()==4
             assert page.locator("#section-2 table").count()==0
-            assert page.locator("#section-2 .grid > div").count()==2
+            assert page.locator("#section-2 .grid > div").count()==1
             assert page.locator("#section-3 .card").count()==5
             assert page.locator("#section-5 .card").count()==1
             assert page.locator("#section-8 tbody tr").count()==9
             assert page.locator("#section-6 .metric").first.inner_text()=="0 / 3"
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
+            # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
+            assert page.locator("#report h1").inner_text()=="今日行情（早间版）"
+            report_text=page.locator("#report").inner_text()
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
+                assert gone not in report_text,gone
+            assert not any(ord(c)>=0x1F000 for c in report_text)
             assert not errors,errors
             # The embedded route uses the same canonical renderer and archive data.
             page.goto("https://ibrucewu.github.io/daily-market-dashboard/#daily-brief")
