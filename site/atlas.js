@@ -74,7 +74,7 @@ function arrange(ids){
   }
   const idsNow=order(), i=idsNow.indexOf('stocks')
   const pair=idsNow.slice(i+1,i+3)
-  main.classList.toggle('paired',wide.matches&&pair.includes('news')&&pair.includes('calendar'))
+  main.classList.toggle('paired',wide.matches&&false)
   if(main.classList.contains('paired')){
     const rail=document.createElement('div')
     rail.className='rail'

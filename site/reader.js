@@ -282,7 +282,7 @@ function syncAnchor(){
   return top
 }
 const pageGroups={
-  home:['overview','briefing','sentiment','alerts','calendar','news'],
+  home:['overview','briefing','sentiment','alerts','news'],
   asia:['stocks','cnrates'],
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]
