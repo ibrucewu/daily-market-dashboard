@@ -50,7 +50,7 @@ hr{height:1px;background:var(--line);border:0;margin:16px 0}.status-line{display
 .good{color:var(--good)}.bad{color:var(--bad)}
 
 /* V0.1.8: standalone brief matches app surfaces. */
-:root{--bg:#f2f2f7;--panel:#f5f5f7;--line:rgba(60,60,67,.16)}
+:root{--bg:#ffffff;--panel:#f5f5f7;--line:rgba(60,60,67,.16)}
 :root[data-mode=dark]{--bg:#000000;--panel:#2c2c2e;--line:rgba(235,235,245,.16)}
 @media(prefers-color-scheme:dark){:root[data-mode=auto]{--bg:#000000;--panel:#2c2c2e;--line:rgba(235,235,245,.16)}}
 #report section{background:#ffffff;border:1px solid var(--line);border-radius:16px;padding:24px;margin:0 0 20px}
@@ -92,3 +92,6 @@ html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
  :is(th,td):last-child{padding-right:0}
  .notice,.empty{padding-inline:16px}
 }
+
+/* V0.2.5: standalone brief table rows carry no background fill. */
+#report th,#report td{background:transparent}
