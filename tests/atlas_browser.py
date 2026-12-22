@@ -224,8 +224,8 @@ with sync_playwright() as pw:
         cap=page.evaluate("""()=>{const nav=document.querySelector('.v5-nav').getBoundingClientRect();
           const main=document.querySelector('main').getBoundingClientRect();
           return {left:nav.left,right:main.right,total:main.right-nav.left+18}}""")
-        assert cap['total']<=1920+2,cap
-        assert abs(cap['left']-(2560-1920)/2-18)<=2,cap
+        assert cap["total"]<=1520+2,cap
+        assert abs(cap['left']-(2560-1520)/2-18)<=2,cap
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.set_viewport_size(dict(width=width,height=height)); page.wait_for_timeout(300)
         # Drag the glass lens across tabs and release on 全球.
