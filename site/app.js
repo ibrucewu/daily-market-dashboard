@@ -1,5 +1,6 @@
 const periods = ['日变动','本周','7天','14天','1个月','3个月','6个月','12个月','YTD']
-const time = iso => new Date(iso).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})
+const stamp = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'numeric',minute:'2-digit',hour12:true,weekday:'short'}).formatToParts(d).map(x=>[x.type,x.value])); const wk={Sun:'日',Mon:'一',Tue:'二',Wed:'三',Thu:'四',Fri:'五',Sat:'六'}[p.weekday]; return `${p.year}-${p.month}-${p.day} · ${p.dayPeriod} ${p.hour}:${p.minute} · 星期${wk}` }
+const time = iso => stamp(new Date(iso))
 function change(x, key) {
   if (!Number.isFinite(x)) return '—'
   const unit = isRate(key) ? ' BP' : key === 'probability' ? ' 个百分点' : '%'

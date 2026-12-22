@@ -58,7 +58,7 @@ const interfaceText={
   '名称':'Name','对比':'Compare','最新价':'Price','日涨跌':'Day','区间涨跌':'Return','走势':'Trend','观测时间':'As of','本周':'Week','上期':'Previous','较前收':'vs close',
   '市场快讯':'Market news','宏观经济':'Economy','市场恐贪指标':'Market sentiment','美国国债与流动性':'US Treasuries & liquidity','中国国债与流动性':'China bonds & liquidity',
   'AI 市场研判':'AI outlook','近期关注焦点':'Watchlist','全球流动性预警':'Liquidity alerts','预测市场 · Polymarket':'Predictions · Polymarket',
-  '搜索':'Search','设置':'Settings','实际':'Actual','前值':'Previous','预期':'Forecast','公布日':'Release','较上期':'Change','查看走势':'View trend','指标 / 统计期':'Indicator / period',
+  '搜索':'Search','页面设置':'Page Settings','设置':'Settings','实际':'Actual','前值':'Previous','预期':'Forecast','公布日':'Release','较上期':'Change','查看走势':'View trend','指标 / 统计期':'Indicator / period',
   '最新快照':'Latest','最新':'Latest','今日':'Today','突发':'Breaking','高影响':'High impact','美国':'US','中国':'China','国内':'China','海外':'Global','加密':'Crypto',
   '点':'pts','元':'CNY','美元/盎司':'USD/oz','美元/桶':'USD/bbl','标普500':'S&P 500','纳斯达克综合':'Nasdaq Composite','纳斯达克100':'Nasdaq 100','道琼斯':'Dow Jones',
   '上证指数':'Shanghai Composite','深证成指':'Shenzhen Component','沪深300':'CSI 300','恒生指数':'Hang Seng','日经225':'Nikkei 225','创业板指':'ChiNext','科创50':'STAR 50',
@@ -71,7 +71,7 @@ function translateNode(node){
     const period=original.match(/^(\d+)(日|天|个月|月|年|小时)$/)
     const translated=interfaceText[original]|| (period&&period[1]+({'日':'D','天':'D','月':'M','个月':'M','年':'Y','小时':'h'})[period[2]])||original
       .replace(/^([↑↓] \d+) 涨$/,'$1 up').replace(/^([↑↓] \d+) 跌$/,'$1 down').replace(/^(\d+) 平$/,'$1 flat')
-      .replace(/^快照陈旧 · (.+) 北京时间$/,'Stale snapshot · $1 CST').replace(/^数据截至 (.+) 北京时间$/,'As of $1 CST')
+      .replace(/^快照陈旧 · /,'Stale snapshot · ').replace(/^数据截至 /,'As of ')
       .replace(/^(CPI|PPI|M1|M2) 同比$/,'$1 YoY').replace(/^共同区间 /,'Shared period ')
       .replace(/^([+-]?[0-9.]+) 个百分点$/,'$1 pp').replace(/^(\d+) 年收益率$/,'$1Y yield')
       .replace(/^([0-9-]+) 至 ([0-9-]+)$/,'$1 to $2').replace(/^价格走势（(.+)）$/,(_,unit)=>'Price ('+(interfaceText[unit]||unit)+')')

@@ -759,3 +759,67 @@ body.v5{background:var(--page-bg)}
  :root[data-mode=auto] .v5-nav a.active span:last-child,:root[data-mode=auto] .v5-nav a.preview span:last-child{color:var(--accent)}
  :root[data-mode=auto] .v5 .nav-indicator::before{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%),rgba(0,0,0,.55);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 }
+
+/* V0.2.8 (BW checklist, one batch):
+   1 no rule under page title, tighter module rhythm,
+   3 brief flat alignment, 4 table lines solid/no verticals,
+   5 H5 sticky module titles, 6 页面设置 entry,
+   7 selected tab always visible, 9 HIG sweep fixes. */
+/* 4 Hairlines are solid colours now: translucent lines darkened
+   where horizontal/vertical met. Same visual weight on the page
+   background, no double-dark intersections. */
+:root{--line:#e3e3e8}
+:root[data-mode=dark]{--line:#2b2b2e}
+@media(prefers-color-scheme:dark){:root[data-mode=auto]{--line:#2b2b2e}}
+@media(prefers-contrast:more){:root{--line:#b9b9c0}:root[data-mode=dark]{--line:#5a5a5e}}
+/* 4 Tables: horizontal hairlines only. No vertical rules, frozen
+   first column keeps its opaque fill but loses the edge line. */
+.v5 table td,.v5 table th{border-inline:0}
+.v5 td:first-child,.v5 th:first-child{box-shadow:none}
+.v5 .compare-price{border-left:0}
+.v5 .paired #stocks:after{display:none}
+/* 7 Selected tab visible even before/without the lens (lens sits
+   on top with the same pill, so no double state). */
+.v5 .segments button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+:root[data-mode=dark] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] .v5 .segments button[aria-pressed=true]{background:#636366;box-shadow:none}}
+/* 9 HIG: Dynamic Type-friendly root, tap highlight off globally,
+   visible focus for keyboard, 44pt targets on icon buttons. */
+.v5{-webkit-tap-highlight-color:transparent;text-size-adjust:100%}
+.v5 button,.v5 a{touch-action:manipulation}
+@media(max-width:767px){
+ /* 1 First module on a page: no rule under the page title,
+    title -> module title gap tightened. */
+ .v5 main section.page-first{border-top:0;padding-top:10px}
+ .v5 #page-heading p{min-height:0}
+ /* 1 Tabs -> data rows -> legend: fixed 148px focus box caused
+    the big empty bands; size to content, tighter margins. */
+ .v5 .head{margin-bottom:8px}
+ .v5 .segments{margin-block:2px}
+ .v5 .market-panel .focus{height:auto;min-height:0;overflow:visible;margin:6px 0 2px}
+ .v5 .market-panel:not(.solo) .focus{display:grid;gap:2px}
+ .v5 .compare-price{flex:none;padding:5px 0}
+ .v5 .plot{margin-top:4px}
+ .v5 .legend{min-height:24px;margin-bottom:2px}
+ .v5 main section:not(#overview){padding-top:18px}
+ /* 5 Module titles stick to the top while scrolling their
+    section, pushed away by the next section (native sticky).
+    .head becomes display:contents so the h2 sticks within the
+    whole section, not just the short head row. */
+ .v5 main section .head{display:contents}
+ .v5 main section .head>h2,.v5 main section>h2{position:sticky;top:0;z-index:30;background:var(--page-bg);padding:10px 0 8px;margin:0 0 4px}
+ .v5 main section .head>.tools{margin-bottom:6px}
+ /* 3 Brief flat rhythm: one 16px edge, sections separated by
+    whitespace + hairline, inner cards radius 16 aligned. */
+ .v5 main:not(.editing) #daily-brief #report section{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:20px 0 4px;margin:0}
+ .v5 main:not(.editing) #daily-brief #report section:first-of-type{border-top:0;padding-top:8px}
+ .v5 main #daily-brief .toolbar{margin-bottom:14px}
+ /* 6 页面设置: centred grey text, 60px below content,
+    40px above the floating tab bar (bar ~72px + safe area). */
+ .v5 .page-footer{display:block;text-align:center;padding:60px 16px calc(40px + 72px + env(safe-area-inset-bottom))}
+ .v5 .page-settings{color:#8e8e93;font-size:14px;min-height:44px;padding:10px 16px}
+}
+/* 6 Web sidebar entry: text only, nudged toward centre. */
+@media(min-width:768px){
+ #settings{left:0;right:0;justify-content:center;text-align:center;padding:10px 12px}
+}

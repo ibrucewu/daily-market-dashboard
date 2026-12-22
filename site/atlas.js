@@ -1254,7 +1254,7 @@ async function refresh(){
     if(!response.ok||!data.quotes||!Number.isFinite(Date.parse(data.updated))||Date.parse(data.updated)<Date.parse(snapshot?.updated))throw Error()
     render(data)
     save('atlas-data',data)
-    $('#status').textContent=(Date.now()-Date.parse(data.updated)>day?'快照陈旧 · ':'数据截至 ')+time(data.updated).slice(-8,-3)+' 北京时间'
+    $('#status').textContent=(Date.now()-Date.parse(data.updated)>day?'快照陈旧 · ':'数据截至 ')+time(data.updated)
   }catch{
     if(snapshot)$('#status').textContent='刷新失败 · 沿用 '+time(snapshot.updated)
     else{$('#loading').innerHTML='行情加载失败 <button>重试</button>';$('#loading button').onclick=refresh}
