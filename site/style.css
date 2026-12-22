@@ -839,3 +839,58 @@ nav.site-nav a{white-space:nowrap;flex:none}
  .sheet-actions button{background:var(--soft);border-radius:8px;padding:10px 14px}
 }
 @media(max-width:767px){#themes #edit{display:none}}
+
+main:not(.editing){display:block}
+main:not(.editing) section:not(.mobile-current){display:none!important}
+main:not(.editing) :is(.rail,.insights){display:contents}
+main:not(.editing) section.mobile-current{width:100%;margin:0}
+main:not(.editing) .insights section.mobile-current{margin:0}
+.top .brand{min-height:44px;padding-right:12px}
+.brand svg{width:86px;height:auto}
+.brand svg path:first-child{fill:var(--accent)}
+#themes{max-height:calc(100dvh - 80px);overflow:auto;width:222px}
+#themes select{margin-left:auto;background:var(--soft);color:var(--ink);border:0;border-radius:7px;padding:6px}
+#subnav{display:flex;gap:6px;max-width:100%;padding:8px 16px;justify-content:safe center;overflow:auto;scrollbar-width:none}
+#subnav a{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;font-weight:550;white-space:nowrap;font-size:14px;color:var(--muted)}
+#subnav img{width:18px;height:18px}
+#subnav a:is(:hover,[aria-current]){color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);text-decoration:none}
+#navSheetGroups summary{padding:13px 6px;font-weight:600;cursor:pointer}
+#navSheetGroups details{border-bottom:1px solid var(--line)}
+#navSheetGroups details[open] summary{color:var(--accent)}
+#navSheetGroups .sheet-links{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));padding-bottom:10px}
+#cards .quote{min-width:0;container-type:inline-size;align-self:stretch;align-content:start}
+#cards .quote strong{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:clamp(14px,6cqi,28px);white-space:nowrap}
+#cards .quote strong small{margin:0;font:500 12px system-ui;white-space:nowrap}
+#cards .original{grid-column:2;margin:0;min-height:16px;display:block;font-size:12px}
+#cards .card-trend{grid-row:1/5}
+#fxNote{display:block;margin:10px 0;line-height:1.6}
+.estimate{display:block;font-size:12px;white-space:nowrap}
+@container (max-width:385px){
+ #cards .quote strong{flex-direction:column;align-items:flex-start;font-size:clamp(14px,6cqi,20px)}
+}
+@media(min-width:768px) and (max-width:1150px){
+ #cards .quote{grid-template-columns:32px minmax(0,1fr);padding:12px}
+ #cards .quote::before{width:30px;height:30px}
+ #cards .card-trend{grid-row:5;grid-column:1/-1;width:100%}
+ #cards .spark{max-height:40px}
+ .top nav.site-nav{gap:8px;font-size:13px}
+ .top .brand{padding:0}
+ .brand svg{width:74px}
+}
+@media(max-width:767px){
+ #subnav{padding:4px 10px 8px;gap:3px}
+ #subnav a{font-size:13px;padding:7px 9px}
+ #subnav img{display:none}
+ #cards .quote strong{align-items:center;flex-direction:column;font-size:clamp(12px,13cqi,19px)}
+ #cards .quote strong small,#cards .original{font-size:clamp(9px,9cqi,11px)}
+ #cards .original{min-height:28px}
+ #cards .quote>span{font-size:clamp(10px,10cqi,13px)}
+ #fxNote{font-size:11px}
+ .brand svg{width:76px}
+}
+@media(min-width:768px){
+ #subnav{padding-block:4px}
+ header:has(#subnav:not([hidden])) ~ main:not(.editing){padding-top:12px}
+ #subnav a{padding-block:5px}
+ #stocks.market-panel{--chart-h:clamp(228px,26.5svh,360px)}
+}

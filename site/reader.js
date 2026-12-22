@@ -12,15 +12,20 @@ function spark(pts,live){
 }
 function masthead(){
   const d=today()
-  $('#date').textContent=new Date(d).toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'UTC'})
+  $('#date').textContent=new Date(d).toLocaleDateString(english?'en-US':'zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'UTC'})
   const changes=lists.stocks.map(([k])=>snapshot.quotes[k]?.returns?.['1D']).filter(Number.isFinite)
   const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length
   $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b><span>${changes.length-up-down} 平</span>`:''
+  $('#fxNote').textContent=rateNote()
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
-    btn.title=(q?.asOf||'暂无报价')+' · 缺少同源滚动 24 小时基准'
+    const unit={BTC:'USDT',XAUUSD:'USD/oz',DEXCHUS:'CNY'}[k]
+    const original=price(k,q?.price)+' '+unit
+    const estimate=referencePrice(k)
+    btn.title=original+' · '+(q?.asOf||'暂无报价')+' · 缺少同源滚动 24 小时基准'
     btn.innerHTML=`<span>${{BTC:'BTC/USDT',XAUUSD:'黄金现货',DEXCHUS:'USD/CNY'}[k]}</span>
-      <strong>${price(k,q?.price)}<small>${{BTC:'USDT',XAUUSD:'美元/盎司',DEXCHUS:'元'}[k]}</small></strong>
+      <strong>${estimate||price(k,q?.price)}<small>${estimate?currency+(k==='XAUUSD'?'/oz':''):unit}</small></strong>
+      <small class="original">${estimate?original:''}</small>
       <div>${q?change(q.returns['1D'],k):'暂无报价'}<small>${q?.dataStatus==='stale'?'上期 · ':''}日变动</small></div>`
     const trend=document.createElement('div')
     trend.className='card-trend'
@@ -76,7 +81,7 @@ function quoteTable(p,items,rows,common){
     const stamp=(snapshot.us?.[k]||snapshot.asia?.[k])?.quoteTime
     const box=`<label><input type="checkbox" data-key="${k}" aria-label="对比 ${name}" ${idx>=0?'checked':''}></label>`
     const label=`${box}<button data-single="${k}">${name}</button>`
-    const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit}</small>${q.dataStatus==='stale'?' · 上期':''}</button>`
+    const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit}</small>${referenceLabel(k)}${q.dataStatus==='stale'?' · 上期':''}</button>`
     const val=idx>=0&&keys.length>1&&!isRate(k)?common.get(k):r.delta
     const fixed=['7D','1M','YTD','WTD','14D','3M','6M','1Y'].map(t=>change(q.returns[t],k))
     const size=p.id==='fx'?snapshot.moneyRanking?.usd[q.symbol.slice(0,3)]:snapshot.caps?.[k]
@@ -224,6 +229,22 @@ function syncAnchor(){
 let navFavorites=[],closeNav=()=>{}
 function mark(id){
   const nav=$('nav')
+  const current=nav.querySelector('.nav-menu a[href="#'+id+'"]')
+  const bar=$('#subnav')
+  bar.hidden=!current
+  bar.replaceChildren()
+  if(current){
+    for(const link of current.parentElement.children){
+      if(link.hidden||link.hash==='#calendar'&&innerWidth<768)continue
+      const tab=link.cloneNode(true)
+      tab.removeAttribute('style')
+      tab.className=''
+      if(link===current)tab.setAttribute('aria-current','page')
+      bar.append(tab)
+    }
+    const selected=bar.querySelector('[aria-current]')
+    if(selected)bar.scrollLeft=selected.offsetLeft-(bar.clientWidth-selected.offsetWidth)/2
+  }
   for(const link of all('a',nav))link.classList.toggle('active',link.hash==='#'+id)
   for(const group of all('.nav-group',nav))group.querySelector('button').classList.toggle('active',!!group.querySelector('.nav-menu a.active'))
   $('#navMore')?.classList.toggle('active',!navFavorites.includes('#'+id))
@@ -264,7 +285,9 @@ function initReader(){
     overview.className='sheet-overview'
     box.append(overview)
     for(const group of all('.nav-group',nav)){
-      const h=document.createElement('h3')
+      const category=document.createElement('details')
+      category.name='more-group'
+      const h=document.createElement('summary')
       h.textContent=group.querySelector('button').textContent.replace('▾','')
       const row=document.createElement('div')
       row.className='sheet-links'
@@ -274,11 +297,17 @@ function initReader(){
         clone.style.order=''
         row.append(clone)
       }
-      box.append(h,row)
+      category.append(h,row)
+      box.append(category)
     }
   }
   function syncSheet(){
-    for(const clone of all('#navSheetGroups a'))clone.hidden=!!byHash(clone.hash)?.hidden
+    for(const clone of all('#navSheetGroups a')){
+      const original=byHash(clone.hash)
+      clone.hidden=!!original?.hidden
+      clone.classList.toggle('active',original?.classList.contains('active'))
+    }
+    for(const group of all('#navSheetGroups details'))group.open=!!group.querySelector('a.active')
   }
   const groups=all('.nav-group',nav)
   function closeMenus(except){
@@ -295,7 +324,10 @@ function initReader(){
       group.classList.toggle('open',open)
       button.setAttribute('aria-expanded',open)
     }
-    button.onclick=e=>{e.stopPropagation();set(e.detail===0?!group.classList.contains('open'):true)}
+    button.onclick=()=>{
+      const first=group.querySelector('.nav-menu a:not([hidden]):not([data-external])')
+      if(first&&snapshot)navigate(first.hash,true)
+    }
     button.onkeydown=e=>{
       if(e.key==='ArrowDown'){e.preventDefault();set(true);group.querySelector('.nav-menu a:not([hidden])')?.focus()}
     }
@@ -419,13 +451,7 @@ function initReader(){
     if(b.hasAttribute('data-week')){p.range.value='week';p.range.onchange()}
   })
   history.scrollRestoration='manual'
-  window.addEventListener('scroll',()=>{
-    if(matchMedia('(max-width:767px)').matches)return
-    const top=$('header').offsetHeight+24
-    const visible=all('main section').filter(s=>s.offsetHeight&&s.getBoundingClientRect().top<=top&&s.getBoundingClientRect().bottom>top)
-    const target=visible.find(s=>location.hash.split('/')[0]==='#'+s.id)||visible[0]
-    if(target)mark(target.id)
-  },{passive:true})
+  mobile.addEventListener('change',renderFavorites)
 }
 function savedState(){
   return {y:scrollY,active:activePanel?.id,selection:Object.fromEntries(Object.values(panels).filter(p=>lists[p.id]).map(p=>[p.id,{keys:p.keys,region:p.category?.value,range:p.range.value,start:p.start.value,end:p.end.value}]))}
@@ -445,7 +471,11 @@ async function navigate(hash,remember=false,state=null){
   }
   if(matchMedia('(max-width:767px)').matches && el.id==='calendar')return navigate('#overview')
   for(const section of all('main section'))section.classList.toggle('mobile-current',section===el)
+  if(el.hidden)return navigate('#overview')
   visibility(hiddenIds,el.id)
+  mark(el.id)
+  syncAnchor()
+  if(!state)scrollTo({top:0,behavior:'instant'})
   const p=panels[el.id]
   if(state?.selection){
     activePanel=panels[state.active]||null
@@ -482,9 +512,8 @@ async function navigate(hash,remember=false,state=null){
   else {
     const title=el.querySelector('.focus:not([hidden]) h3')||el.querySelector('h2,h1')
     if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
-    el.scrollIntoView({block:'start',behavior:'instant'})
+    scrollTo({top:0,behavior:'instant'})
   }
-  mark(el.id)
 }
 
 document.addEventListener('keydown',e=>{
@@ -493,7 +522,7 @@ document.addEventListener('keydown',e=>{
 
 const topButton=$('#toTop')
 function syncTopButton(){
-  topButton.hidden=scrollY<=innerHeight*1.5
+  topButton.hidden=scrollY<=innerHeight*0.65
 }
 window.addEventListener('scroll',syncTopButton,{passive:true})
 window.addEventListener('resize',syncTopButton)

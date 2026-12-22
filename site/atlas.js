@@ -925,6 +925,11 @@ async function market(p,rev){
     const g=snapshot.crypto?.global
     if(g&&p.range.value!=='custom')p.body.innerHTML=`<p>总市值 ${formatUsdCompact(g.marketCapUsd)} ${change(g.marketCapChange24h,'BTC')} · 24h 成交额 ${formatUsdCompact(g.volume24hUsd)} · BTC / ETH 市占率 ${number(g.btcDominance)}% / ${number(g.ethDominance)}%</p>`
   }
+  if(id==='crypto'||id==='oil'){
+    const note=document.createElement('small')
+    note.textContent=rateNote()
+    p.body.append(note)
+  }
   if(id==='crypto'&&snapshot.capsAsOf){
     const note=document.createElement('p')
     note.className='meta'
@@ -968,7 +973,7 @@ function other(p){
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const min=p.linked?-Infinity:Date.now()-({'hour':3600000,'24h':day}[p.range.value]||Infinity)
     const items=news.filter(n=>Date.parse(n.published)>=min&&(!p.high.checked||n.importance==='high')&&(p.category.value==='全部'||/突发|快讯/.test(n.title+n.category))&&(!p.topic.value||p.topic.value===n.category))
-    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
+    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'该区间暂无符合条件的快讯'
   }
   if(id==='calendar'){
     body.innerHTML=(snapshot.calendar||[]).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
@@ -980,7 +985,7 @@ function other(p){
     table(p,['合约事件','发生概率','截止时间','24 小时变化'],items.map(e=>{
       const close=new Date(Date.parse(e.end)+8*3600000).toISOString().slice(0,16).replace('T',' ')
       const pct=number(e.probability*100,1)+'%'
-      return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(e.titleZh||contractTitle(e.question))}</a>`,
+      return [e.slug,`<a title="${esc(e.question)}" href="https://polymarket.com/event/${e.slug}">${esc(english?e.question:e.titleZh||contractTitle(e.question))}</a>`,
         `<span class="chance"><span class="prob-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,e.probability*100))}%"></i></span>${pct}</span>`,
         `<time datetime="${new Date(e.end).toISOString()}">${close}</time>`,
         change(Number.isFinite(e.change)?e.change*100:null,'probability')]
@@ -1161,8 +1166,9 @@ news.ai.title='AI 总结'
 news.ai.innerHTML='<img src="ai-icon.svg" width="22" height="22" alt="">'
 news.high.onchange=()=>update(news)
 initReader()
+initPreferences()
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],header a,.site-nav a,.again,.retry')
+  const b=e.target.closest('[data-go],#readBrief,header a,.site-nav a,.again,.retry')
   if(!b||!snapshot||b.hasAttribute('data-external'))return
   e.preventDefault()
   const p=panels[b.closest('section')?.id]

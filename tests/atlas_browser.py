@@ -44,8 +44,11 @@ def check_mobile(page, width, height, errors):
             sheet=page.locator('#navSheet')
             assert sheet.is_visible()
             assert sheet.locator('a[href="#calendar"]').count()==0
-            assert [h.inner_text() for h in sheet.locator('h3').all()]==["资讯","市场","资产","利率与宏观","风险"]
-            sheet.locator(f'a[href="#{module}"]').click()
+            assert [h.inner_text() for h in sheet.locator('summary').all()]==["资讯","市场","资产","利率与宏观","风险"]
+            target=sheet.locator(f'a[href="#{module}"]')
+            if not target.is_visible():
+                target.locator('xpath=ancestor::details/summary').click()
+            target.click()
             assert not sheet.is_visible()
         page.wait_for_selector(f"#{module}.mobile-current",state="visible")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -109,11 +112,32 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')
+        if width in (320,1440):
+            assert page.input_value('#currency')=='CNY'
+            assert page.locator('.quote').evaluate_all('(cards)=>cards.every(c=>c.scrollWidth<=c.clientWidth)')
+            page.click('#settings')
+            page.select_option('#currency','USD')
+            assert 'USD/oz' in page.locator('.quote[data-go="XAUUSD"] strong').inner_text()
+            with page.expect_navigation():
+                page.select_option('#language','en')
+            page.wait_for_selector('.quote strong')
+            assert page.input_value('#currency')=='USD'
+            assert page.locator('html').get_attribute('lang')=='en'
+            page.click('#settings')
+            page.select_option('#currency','CNY')
+            with page.expect_navigation():
+                page.select_option('#language','zh')
+            page.wait_for_load_state('networkidle')
         if width<600:
             check_mobile(page,width,height,errors)
             page.close()
             continue
+        def visit(section):
+            page.evaluate("id=>navigate('#'+id)",section)
+            page.wait_for_selector('#'+section+'.mobile-current')
+            assert page.locator('main section:visible').count()==1
         for module in ('stocks','rates','crypto','oil','fx'):
+            visit(module)
             rows=page.locator(f'#{module} tbody tr[data-key]')
             order=lambda: rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
             before=order()
@@ -126,6 +150,7 @@ with sync_playwright() as pw:
                     rows.nth(3).locator('input').click()
                     page.wait_for_selector(f'#{module} tbody input[data-key="{before[3]}"]')
                     assert order()==before
+        visit('stocks')
         page.locator('#stocks thead button').nth(1).click()
         market_rows=page.locator('#stocks tbody tr')
         sorted_keys=market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')
@@ -134,6 +159,7 @@ with sync_playwright() as pw:
             page.wait_for_selector('#stocks tbody input')
             assert market_rows.evaluate_all('(rs)=>rs.map(r=>r.dataset.key)')==sorted_keys
         page.reload(wait_until='networkidle')
+        visit('overview')
         page.evaluate('scrollTo(0,0)')
         assert page.locator('h1').inner_text()=='全球行情'
         assert page.locator('#pins details').count()==0
@@ -145,14 +171,15 @@ with sync_playwright() as pw:
         assert all(e.is_visible() for e in entries.all())
         assets_group=top.locator('.nav-group').nth(2)
         assets_group.locator('button').click()
-        assert assets_group.locator('button').get_attribute('aria-expanded')=='true'
-        assert assets_group.locator('.nav-menu').is_visible()
-        assets_group.locator('.nav-menu a[href="#crypto"]').click()
+        page.wait_for_selector('#crypto.mobile-current')
+        assert page.locator('#subnav a[href="#oil"]').is_visible()
+        page.locator('#subnav a[href="#oil"]').click()
+        page.locator('#subnav a[href="#crypto"]').click()
         page.wait_for_function("location.hash==='#crypto'")
         assert 'active' in (assets_group.locator('button').get_attribute('class') or '')
         assert not assets_group.locator('.nav-menu').is_visible()
         market_group=top.locator('.nav-group').nth(1)
-        market_group.locator('button').click()
+        market_group.locator('button').hover()
         assert market_group.locator('.nav-menu').is_visible()
         page.keyboard.press('Escape')
         assert market_group.locator('button').get_attribute('aria-expanded')=='false'
@@ -170,6 +197,7 @@ with sync_playwright() as pw:
                 assert box and box['x']>=0 and box['x']+box['width']<=768,box
             page.set_viewport_size(dict(width=width,height=height))
         page.evaluate('scrollTo(0,0)')
+        visit('overview')
         assert page.evaluate('''()=>{
           const panels=[...document.querySelectorAll('main section:not(#overview)')]
           return panels.every(el=>{
@@ -190,6 +218,7 @@ with sync_playwright() as pw:
           globeState.paused=false
           return lists.stocks.every(([key])=>!snapshot.quotes[key]||seen.has(key))
         }""")
+        visit('stocks')
         sizes=page.evaluate("""async()=>{
           const p=panels.stocks, sizes=[]
           for(const group of ['全部','美洲','亚太','全部']){
@@ -206,6 +235,7 @@ with sync_playwright() as pw:
         assert len(set(tuple(s[:2]) for s in sizes))==1 and len({s[2] for s in sizes if s[2]})==1,sizes
         print('Stable plot',width,sizes[0],flush=True)
         for mode in ['light','dark']:
+            visit('overview')
             page.evaluate('theme',mode)
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(200)
@@ -222,7 +252,7 @@ with sync_playwright() as pw:
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;
             }""")
-            first='#stocks h2' if width>=1200 else '.insights'
+            first='#cards'
             assert page.locator(first).bounding_box()['y'] < height
             assert page.evaluate("""() => {
                 const rects = Array.from(document.querySelectorAll('.dot, #pins summary'))
@@ -232,20 +262,25 @@ with sync_playwright() as pw:
                     s=>r.right<=s.left||s.right<=r.left||r.bottom<=s.top||s.bottom<=r.top))
             }""")
             page.screenshot(path=out/f'{width}-{mode}.png')
+            visit('stocks')
             page.locator('#stocks').scroll_into_view_if_needed()
             page.evaluate("document.querySelector('#stocks').scrollIntoView()")
             page.screenshot(path=out/f'{width}-{mode}-markets.png')
             assert page.locator('.insights #briefing + #sentiment').count()==1
-            page.evaluate("document.querySelector('.insights').scrollIntoView()")
+            if page.evaluate("!document.querySelector('#briefing').hidden"):
+                visit('briefing')
             page.wait_for_timeout(100)
             page.screenshot(path=out/f'{width}-{mode}-insights.png')
             if page.locator('#briefing').is_visible():
                 assert page.locator('#briefing h2').bounding_box()['y'] >= 0
                 assert page.locator('#briefing-meta').is_visible()
             for section in ['briefing','sentiment']:
+                if not page.locator('#'+section).evaluate('el=>el.hidden'):
+                    visit(section)
                 block = page.locator('#'+section)
                 if block.is_visible() and width in (390,1440):
                     block.screenshot(style='header{position:static!important}', path=out/f'{width}-{mode}-{section}.png')
+            visit('sentiment')
             assert not page.locator('.sentiment-asset').count()
             assert page.locator('.comp-row:visible').count()==page.evaluate('Object.values(snapshot.sentiment).reduce((n,s)=>n+(s?.components?.length||0),0)')
             if page.evaluate('!!snapshot.sentiment.crypto'):
@@ -253,6 +288,7 @@ with sync_playwright() as pw:
             if width < 600:
                 assert page.locator('.segments button:visible,select:visible').evaluate_all('els=>els.every(el=>el.offsetHeight<=36)')
             page.evaluate('scrollTo(0,0)')
+        visit('chart')
         page.locator('#chart .comparison').nth(2).wait_for()
         assert page.locator('#chart .bar').count()==27
         if width in (390,1440):
@@ -265,17 +301,21 @@ with sync_playwright() as pw:
         page.locator('#chart .comparison').nth(2).wait_for()
         assert page.locator('#stocks .end-label').count()
         if page.locator('#news .topics button').count()>1:
+            visit('news')
             page.locator('#news .topics button').nth(1).click()
             assert page.locator('#news .topics button').nth(1).get_attribute('aria-pressed')=='true'
             page.locator('#news .topics button').first.click()
+        visit('alerts')
         assert page.locator('#alerts .signals article:visible').count()==3
         assert not page.locator('#alerts .tools').is_visible()
-        page.evaluate('scrollTo(0, innerHeight)')
+        visit('stocks')
+        page.evaluate('scrollTo(0, innerHeight*0.4)')
         page.wait_for_selector('#toTop',state='hidden')
         page.evaluate('scrollTo(0, 2*innerHeight)')
         page.locator('#toTop').click()
         page.wait_for_function('scrollY===0')
         assert page.locator('#toTop').is_hidden()
+        visit('rates')
         tabs=page.locator('#rates .rate-tabs button')
         assert tabs.count()==11
         for tab in tabs.all():
@@ -289,15 +329,20 @@ with sync_playwright() as pw:
         page.locator('#rates .rate-tabs button[value=DGS10]').click()
         page.wait_for_selector('#rates input[data-key=DGS10]:checked')
         page.goto(url,wait_until='networkidle')
+        visit('macro')
         for region in ['美国','中国']:
             page.locator(f'#macro .regions button[value="{region}"]').click()
             assert page.locator('#macro .regions [aria-pressed=true]').inner_text()==region
+        visit('news')
         assert not page.locator('#news .range').is_visible()
+        visit('predictions')
         ends=page.locator('#predictions time').evaluate_all('els=>els.map(el=>el.dateTime)')
         assert ends==sorted(ends)
+        visit('alerts')
         assert page.locator('#alerts').bounding_box()['width'] >= page.locator('main').bounding_box()['width']*.85
         if width in (1440,390):
             for section in ['predictions','rates','alerts','macro']:
+                visit(section)
                 panel=page.locator('#'+section)
                 if panel.is_visible():
                     canvas=panel.locator('canvas').first
@@ -330,7 +375,9 @@ with sync_playwright() as pw:
         assert not page.locator('tbody tr[hidden],button.expand,.focus .meta,.focus h3 small').count()
         assert keys == visible, set(keys)-set(visible)
         if page.evaluate('!!snapshot.briefing && Date.now()-Date.parse(snapshot.briefing.generatedAt)<25*3600000'):
+            visit('briefing')
             assert page.locator('#briefing').is_visible()
+        visit('overview')
         for key, module in [('NIKKEI','stocks'),('BTC','crypto'),('XAUUSD','oil'),('DEXCHUS','fx')]:
             if not page.evaluate('k=>!!snapshot.quotes[k]', key):
                 print('Missing, skipped',key)
@@ -351,6 +398,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(6000)
         if width == 1440 and len(keys)>=5:
             assert L("#cards").evaluate("el=>el.getBoundingClientRect().bottom") <= height
+            visit('stocks')
             L("#stocks").evaluate("el=>el.scrollIntoView()")
             box = L('#stocks tbody tr').nth(2).bounding_box()
             assert box['y']+box['height']<=height,box
