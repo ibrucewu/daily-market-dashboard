@@ -165,7 +165,7 @@ with sync_playwright() as pw:
                 box=e.bounding_box()
                 assert box and box['x']>=0 and box['x']+box['width']<=768,box
             page.set_viewport_size(dict(width=width,height=height))
-        page.evaluate('scrollTo(0,0)')
+        page.evaluate("history.replaceState(null,'',location.pathname);scrollTo(0,0)")
         visit('overview')
         assert page.evaluate('''()=>{
           const panels=[...document.querySelectorAll('main section:not(#overview)')]
