@@ -736,7 +736,6 @@ function initPanel(el){
   if(lists[id]){
     el.classList.add('market-panel')
     head.insertAdjacentHTML('afterend','<div class="focus" hidden></div>')
-    p.ai.insertAdjacentHTML('beforebegin','<button data-compare>＋ 添加对比</button>')
   }
   if(id==='rates'){
     const tabs=document.createElement('div')
