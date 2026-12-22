@@ -445,7 +445,7 @@ function initSegmented(){
     const lens=document.createElement('span');lens.className='seg-lens';lens.setAttribute('aria-hidden','true');seg.prepend(lens)
     const place=()=>{const b=seg.querySelector('[aria-pressed=true]');if(!b){lens.style.opacity=0;return}
       lens.style.opacity=1;lens.style.width=b.offsetWidth+'px';lens.style.height=b.offsetHeight+'px'
-      lens.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+      lens.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;seg.scrollTo({left:Math.max(0,b.offsetLeft-(seg.clientWidth-b.offsetWidth)/2),behavior:'smooth'})}
     new MutationObserver(place).observe(seg,{attributes:true,subtree:true,attributeFilter:['aria-pressed']})
     seg.addEventListener('click',()=>requestAnimationFrame(place))
     window.addEventListener('resize',place);requestAnimationFrame(place);setTimeout(place,400)

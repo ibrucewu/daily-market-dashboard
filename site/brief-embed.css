@@ -187,3 +187,10 @@ html[data-mode=dark] #daily-brief{--bg:#1c1c1e;--panel:#2c2c2e;--line:rgba(235,2
 #daily-brief #report .card{background:var(--panel)}
 #daily-brief .signal{grid-template-columns:1fr auto}
 #daily-brief{background:transparent}
+
+/* V0.2.1: brief hero (theme) card is a white module card like the
+   numbered sections; only its inner tiles use the inner-card grey. */
+#daily-brief #report>.card{background:var(--card-bg,#ffffff);border:1px solid var(--line);border-radius:16px}
+html[data-mode=dark] #daily-brief #report>.card{background:#1c1c1e}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #daily-brief #report>.card{background:#1c1c1e}}
+#daily-brief #report>.card .card{background:var(--panel)}
