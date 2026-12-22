@@ -256,7 +256,7 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
     enabled=env.get("DAILY_BRIEF_ENABLED")=="true"
     slot=brief_slot(now)
     due=slot is not None
-    allow_paid=env.get("DAILY_BRIEF_ALLOW_PAID","true")=="true"
+    allow_paid=True  # attempt guard dedupes per slot; workflow gate dropped slots
     if attempt==today:
         # Old daily guard can be mapped to its actual successful slot.
         migrated=report_slot(archive.get(today,{}))
