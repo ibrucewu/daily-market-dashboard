@@ -221,157 +221,185 @@ function syncAnchor(){
   document.documentElement.style.setProperty('--offset',top+'px')
   return top
 }
+let navFavorites=[],closeNav=()=>{}
 function mark(id){
   const nav=$('nav')
-  const active=nav.querySelector('a[href="#'+id+'"]')
-  if(!active)return
-  for(const item of $('#contents').children){
-    if(item.hash===active.hash)item.setAttribute('aria-current','location')
-    else item.removeAttribute('aria-current')
-  }
-  for(const link of nav.children)link.classList.toggle('active',link===active)
-  const box=active.getBoundingClientRect(), rail=nav.getBoundingClientRect()
-  if(box.left<rail.left || box.right>rail.right)nav.scrollLeft+=box.left-rail.left-(rail.width-box.width)/2
+  for(const link of all('a',nav))link.classList.toggle('active',link.hash==='#'+id)
+  for(const group of all('.nav-group',nav))group.querySelector('button').classList.toggle('active',!!group.querySelector('.nav-menu a.active'))
+  $('#navMore')?.classList.toggle('active',!navFavorites.includes('#'+id))
 }
 function initReader(){
-  const nav=$('nav'), marker=document.createComment('desktop navigation')
+  const nav=$('nav'),marker=document.createComment('desktop navigation')
   nav.before(marker)
   const mobile=matchMedia('(max-width:767px)')
-  const original=Array.from(nav.children)
   const storageKey='atlas-mobile-tab-order'
-  const editor=$('#tabEditor')
-  function applyOrder(saved){
-    const keys=Array.isArray(saved)?saved:[]
-    const sorted=new Set(keys.map(hash=>original.find(link=>link.hash===hash)).filter(Boolean))
-    const ordered=[...new Set([...sorted,...original])]
-    const brief=original.find(link=>link.hasAttribute('data-external'))
-    if(brief&&!keys.includes(brief.hash)){
-      const i=ordered.indexOf(brief)
-      if(i>=0)ordered.splice(i,1)
-      const overview=ordered.findIndex(link=>link.hash==='#overview')
-      ordered.splice(Math.max(0,overview+1),0,brief)
-    }
-    nav.append(...ordered)
+  const editor=$('#tabEditor'),sheet=$('#navSheet')
+  const links=all(':scope>a,.nav-menu>a',nav)
+  const byHash=hash=>links.find(a=>a.hash===hash)
+  const candidates=links.filter(a=>a.hash!=='#calendar')
+  const defaults=['#overview','#daily-brief','#stocks','#crypto']
+  function favorites(saved){
+    const picked=[]
+    for(const hash of Array.isArray(saved)?saved:[])if(byHash(hash)&&hash!=='#calendar'&&!picked.includes(hash))picked.push(hash)
+    for(const hash of defaults)if(picked.length<4&&!picked.includes(hash))picked.push(hash)
+    return picked.slice(0,4)
   }
+  let favs=favorites(read(storageKey,[]))
+  save(storageKey,favs)
+  function renderFavorites(){
+    const shown=favs.filter(hash=>!byHash(hash).hidden)
+    for(const hash of defaults)if(shown.length<4&&!shown.includes(hash)&&!byHash(hash).hidden)shown.push(hash)
+    navFavorites=shown.slice(0,4)
+    for(const link of links){
+      const i=navFavorites.indexOf(link.hash)
+      link.classList.toggle('fav',i>=0)
+      link.style.order=i>=0?i:''
+    }
+    mark($('.mobile-current')?.id||'overview')
+  }
+  function buildSheet(){
+    const box=$('#navSheetGroups')
+    box.replaceChildren()
+    const overview=byHash('#overview').cloneNode(true)
+    overview.className='sheet-overview'
+    box.append(overview)
+    for(const group of all('.nav-group',nav)){
+      const h=document.createElement('h3')
+      h.textContent=group.querySelector('button').textContent.replace('▾','')
+      const row=document.createElement('div')
+      row.className='sheet-links'
+      for(const link of all('.nav-menu>a',group))if(link.hash!=='#calendar'){
+        const clone=link.cloneNode(true)
+        clone.classList.remove('fav')
+        clone.style.order=''
+        row.append(clone)
+      }
+      box.append(h,row)
+    }
+  }
+  function syncSheet(){
+    for(const clone of all('#navSheetGroups a'))clone.hidden=!!byHash(clone.hash)?.hidden
+  }
+  const groups=all('.nav-group',nav)
+  function closeMenus(except){
+    for(const group of groups)if(group!==except){
+      group.classList.remove('open')
+      group.querySelector('button').setAttribute('aria-expanded','false')
+    }
+  }
+  closeNav=()=>{closeMenus();if(sheet.open)sheet.close()}
+  for(const group of groups){
+    const button=group.querySelector('button')
+    const set=open=>{
+      closeMenus(open?group:null)
+      group.classList.toggle('open',open)
+      button.setAttribute('aria-expanded',open)
+    }
+    button.onclick=e=>{e.stopPropagation();set(e.detail===0?!group.classList.contains('open'):true)}
+    button.onkeydown=e=>{
+      if(e.key==='ArrowDown'){e.preventDefault();set(true);group.querySelector('.nav-menu a:not([hidden])')?.focus()}
+    }
+    const hover=()=>matchMedia('(hover:hover) and (min-width:768px)').matches
+    group.addEventListener('mouseenter',()=>{if(hover())set(true)})
+    group.addEventListener('mouseleave',()=>{if(hover())set(false)})
+    group.addEventListener('focusout',e=>{if(!group.contains(e.relatedTarget))set(false)})
+    group.querySelector('.nav-menu').addEventListener('click',e=>{if(e.target.closest('a'))set(false)})
+  }
+  document.addEventListener('click',e=>{if(!e.target.closest('.nav-group'))closeMenus()})
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return
+    const open=groups.find(g=>g.classList.contains('open'))
+    if(open){closeMenus();open.querySelector('button').focus()}
+  })
   function openTabEditor(){
-    let draft=Array.from(nav.children).filter(link=>link.offsetWidth)
+    let rows=[...favs.map(byHash),...candidates.filter(a=>!favs.includes(a.hash))]
+    const selected=new Set(favs)
+    function syncHint(){
+      $('#tabHint').textContent='选择 4 个常用入口显示在底部导航（已选 '+selected.size+'/4），用 ↑↓ 调整顺序。'
+      $('#tabDone').disabled=selected.size!==4
+    }
     function draw(){
-      const rows=draft.map((link,index)=>{
+      syncHint()
+      const els=rows.map((link,index)=>{
         const row=document.createElement('div')
+        const box=document.createElement('input')
+        box.type='checkbox'
+        box.checked=selected.has(link.hash)
+        box.setAttribute('aria-label','常用入口 '+link.textContent.trim())
+        box.onchange=()=>{if(box.checked)selected.add(link.hash);else selected.delete(link.hash);syncHint()}
         const name=document.createElement('span')
-        name.textContent=link.textContent
-        const icon=link.querySelector("img")
+        name.textContent=link.textContent.trim()
+        const icon=link.querySelector('img')
+        row.append(box)
         if(icon)row.append(icon.cloneNode())
         row.append(name)
         for(const step of [-1,1]){
           const button=document.createElement('button')
           button.textContent=step<0?'↑':'↓'
-          button.setAttribute('aria-label',link.textContent+(step<0?'上移':'下移'))
-          button.disabled=!draft[index+step]
+          button.setAttribute('aria-label',link.textContent.trim()+(step<0?'上移':'下移'))
+          button.disabled=!rows[index+step]
           button.onclick=()=>{
-            draft.splice(index,1)
-            draft.splice(index+step,0,link)
+            rows.splice(index,1)
+            rows.splice(index+step,0,link)
             draw()
           }
           row.append(button)
         }
         return row
       })
-      $('#tabChoices').replaceChildren(...rows)
+      $('#tabChoices').replaceChildren(...els)
     }
     $('#tabCancel').onclick=()=>editor.close()
-    $('#tabReset').onclick=()=>{draft=original.filter(link=>draft.includes(link));draw()}
+    $('#tabReset').onclick=()=>{
+      selected.clear()
+      defaults.forEach(hash=>selected.add(hash))
+      rows=[...defaults.map(byHash),...candidates.filter(a=>!defaults.includes(a.hash))]
+      draw()
+    }
     $('#tabDone').onclick=()=>{
-      const hashes=draft.map(link=>link.hash)
-      save(storageKey,hashes)
-      applyOrder(hashes)
+      if(selected.size!==4)return
+      favs=rows.filter(a=>selected.has(a.hash)).map(a=>a.hash)
+      save(storageKey,favs)
+      renderFavorites()
       editor.close()
-      mark($('.mobile-current').id)
+      notify('调整成功')
     }
     draw()
     editor.showModal()
   }
-  let hold, touched, dragging=false, moved=false, originX, originY, suppressClick=0
-  nav.addEventListener('touchstart',event=>{
-    if(!mobile.matches)return
-    touched=event.target.closest('a')
-    if(!touched)return
-    originX=event.touches[0].clientX
-    originY=event.touches[0].clientY
-    moved=false
-    hold=setTimeout(()=>{dragging=true;touched.classList.add('reordering')},450)
-  },{passive:true})
-  nav.addEventListener('touchmove',event=>{
-    const point=event.touches[0]
-    if(!dragging){
-      if(Math.hypot(point.clientX-originX,point.clientY-originY)>7)clearTimeout(hold)
-      return
-    }
-    event.preventDefault()
-    if(Math.abs(point.clientX-originX)<7 && !moved)return
-    moved=true
-    if(point.clientX<32)nav.scrollLeft-=18
-    if(point.clientX>innerWidth-32)nav.scrollLeft+=18
-    const target=document.elementFromPoint(point.clientX,point.clientY)?.closest('nav a')
-    if(target && target!==touched){
-      const after=target.compareDocumentPosition(touched)&Node.DOCUMENT_POSITION_PRECEDING
-      nav.insertBefore(touched,after?target.nextSibling:target)
-    }
-  },{passive:false})
-  function finishGesture(event){
+  $('#navMore').onclick=()=>{syncSheet();sheet.showModal()}
+  $('#navSheetClose').onclick=()=>sheet.close()
+  $('#navSheetEdit').onclick=()=>{sheet.close();openTabEditor()}
+  sheet.addEventListener('click',e=>{if(e.target.closest('a'))sheet.close()})
+  let hold,suppressClick=0
+  nav.addEventListener('touchstart',e=>{
+    if(!mobile.matches||sheet.open||!e.target.closest('a,#navMore'))return
     clearTimeout(hold)
-    if(dragging){
-      suppressClick=Date.now()+700
-      touched.classList.remove('reordering')
-      if(event.type==='touchcancel')applyOrder(read(storageKey,[]))
-      else if(moved){save(storageKey,Array.from(nav.children,a=>a.hash));notify('调整成功')}
-      else openTabEditor()
-    }
-    dragging=false
-    touched=null
-  }
-  nav.addEventListener('touchend',finishGesture)
-  nav.addEventListener('touchcancel',finishGesture)
-  nav.addEventListener('contextmenu',event=>{if(mobile.matches)event.preventDefault()})
-  nav.addEventListener('click',event=>{
-    if(Date.now()<suppressClick){event.preventDefault();event.stopImmediatePropagation()}
+    hold=setTimeout(()=>{suppressClick=Date.now()+700;openTabEditor()},550)
+  },{passive:true})
+  for(const type of ['touchmove','touchend','touchcancel'])nav.addEventListener(type,()=>clearTimeout(hold),{passive:true})
+  nav.addEventListener('contextmenu',e=>{if(mobile.matches)e.preventDefault()})
+  nav.addEventListener('click',e=>{
+    if(Date.now()<suppressClick){e.preventDefault();e.stopImmediatePropagation()}
   },true)
   const desktopEdit=$('#edit').onclick
   function placeNavigation(){
     $('#edit').onclick=mobile.matches?openTabEditor:desktopEdit
     $('#edit').textContent=mobile.matches?'编辑导航':'编辑布局'
-    applyOrder(mobile.matches?read(storageKey,[]):[])
+    closeNav()
     if(editor.open)editor.close()
     if(mobile.matches)document.body.append(nav)
     else marker.after(nav)
   }
-  const contents=$('#contents')
-  function syncContents(){
-    const links=[]
-    for(const section of main.querySelectorAll('section[id]')){
-      const source=nav.querySelector('a[href="#'+section.id+'"]')
-      if(!source||section.hidden||section.classList.contains('concealed'))continue
-      const link=document.createElement('a')
-      link.href=source.hash
-      link.textContent=source.textContent.trim()
-      if(source.classList.contains('active'))link.setAttribute('aria-current','location')
-      links.push(link)
-    }
-    contents.replaceChildren(...links)
-  }
-  const layoutObserver=new MutationObserver(syncContents)
-  layoutObserver.observe(main,{childList:true})
-  for(const section of main.querySelectorAll('section[id]')){
-    layoutObserver.observe(section,{attributeFilter:['hidden','class']})
-  }
-  syncContents()
+  buildSheet()
   placeNavigation()
   mobile.addEventListener('change',placeNavigation)
   $('#overview').classList.add('mobile-current')
+  renderFavorites()
+  new MutationObserver(()=>{syncSheet();renderFavorites()}).observe(byHash('#briefing'),{attributes:true,attributeFilter:['hidden']})
   visibility(read(hideKey(),[]))
   $('#search').onclick=()=>{if(snapshot)openFinder()}
   $('#incoming').onclick=()=>{newsData=pendingNews;pendingNews=null;$('#incoming').hidden=true;update(news)}
-  $('#mobileNav').onclick=()=>$('nav').classList.toggle('open')
   new ResizeObserver(syncAnchor).observe($('header'))
   document.addEventListener('click',e=>{
     const b=e.target.closest('button')
@@ -405,7 +433,7 @@ function savedState(){
 let routeId=0
 async function navigate(hash,remember=false,state=null){
   const ticket=++routeId
-  $('nav').classList.remove('open')
+  closeNav()
   const [path,params]=hash.slice(1).split('?')
   const [id,key]=path.split('/')
   const stock=['us','asia'].includes(id)
