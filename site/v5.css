@@ -860,3 +860,10 @@ html[data-mode=dark] #settingsDialog .dialog-close{background:#2c2c2e;border-col
 @media(max-width:767px){
  #settingsDialog{padding:20px 20px calc(20px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0}
 }
+
+/* V0.3.1: 页面设置 40px below content / 24px above tab bar on
+   every page; no 页面设置 entry on the search page. */
+@media(max-width:767px){
+ .v5 .page-footer{padding:40px 16px calc(24px + 72px + env(safe-area-inset-bottom))}
+ body[data-page=search] .v5 .page-footer{display:none}
+}
