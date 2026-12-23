@@ -1336,7 +1336,10 @@ new ResizeObserver(([entry])=>{
       const r=h.getBoundingClientRect()
       if(!r.height){h.classList.remove('stuck');continue}
       const top=parseFloat(getComputedStyle(h).top)||0
-      h.classList.toggle('stuck',r.top<=top+0.5)
+      /* Only while actually pinned at the top: titles already
+         scrolled past (r.top far above) must not keep the opaque
+         status-bar cover, which iOS paints over later content. */
+      h.classList.toggle('stuck',Math.abs(r.top-top)<=0.5)
     }
   }
   addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true})

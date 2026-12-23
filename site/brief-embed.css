@@ -60,7 +60,7 @@ html[data-mode=dark] #daily-brief{color-scheme:dark;--bg:#131516;--ink:#f3f4f5;-
 #daily-brief .event .metric{margin:0}
 #daily-brief .event p{margin:2px 0}
 #daily-brief .event b{font-weight:600}
-#daily-brief .chart{display:block;width:100%;height:auto;color:var(--muted);overflow:visible}
+#daily-brief .chart{display:block;width:100%;height:auto;color:var(--muted);overflow:hidden}
 #daily-brief .chart text{font:12px system-ui;fill:currentColor}
 #daily-brief .chart .gridline{stroke:var(--line);stroke-width:1}
 #daily-brief .chart .trace{stroke:var(--link);fill:none;stroke-width:2}
