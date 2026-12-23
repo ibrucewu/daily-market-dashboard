@@ -914,3 +914,26 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
 }
 .month-end>.month-col{display:block;padding:0;border-bottom:0}
 @media(max-width:767px){.v5 .market-panel:not(.solo) .focus{grid-template-columns:minmax(0,1fr);justify-content:stretch}.v5 .compare-price{justify-self:stretch}}
+
+/* V0.3.9 Web flat layout (BW: 所有页面把卡片都去掉): desktop
+   mirrors the H5 de-carded layout — sections are
+   transparent, no border/shadow/radius, separated by one hairline
+   on top, content flush with the page-title edge. Inner grey
+   blocks, search category tiles, sidebar and settings unchanged
+   (same scope as the V0.2.3 H5 de-carding). */
+@media(min-width:768px){
+ .v5 main section:not(#overview),.v5 main .insights section{
+  background:transparent;border:0;border-top:1px solid var(--line);
+  border-radius:0;box-shadow:none;padding:24px 0 4px;--bg:var(--page-bg)}
+ .v5 main section.page-first{border-top:0;padding-top:6px}
+ .v5 td:first-child,.v5 th:first-child{background:var(--page-bg)}
+ /* Search rows (热门市场): text flush with the page-title edge,
+    hover background expands 16px beyond both sides (negative
+    margin + equal padding); divider stays on the title edge. */
+ #inline-matches{overflow:visible}
+ #inline-matches button:not(.search-cat):not(.recent-clear){
+  width:calc(100% + 32px);margin-inline:-16px;padding-inline:16px;
+  border-bottom:0;border-radius:12px;
+  background-image:linear-gradient(to right,transparent 16px,var(--line) 16px calc(100% - 16px),transparent calc(100% - 16px));
+  background-repeat:no-repeat;background-position:bottom;background-size:100% 1px}
+}

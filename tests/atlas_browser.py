@@ -215,7 +215,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.3'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.9'
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
@@ -294,8 +294,10 @@ with sync_playwright() as pw:
           const panels=[...document.querySelectorAll('main section:not(#overview)')]
           return panels.every(el=>{
             const css=getComputedStyle(el)
-            return new Set([css.paddingLeft,css.paddingRight,css.paddingTop,css.paddingBottom]).size===1
-          }) && [...document.querySelectorAll('.scroll tr')].every(r=>
+            // V0.3.9 Web flat: no card surface, content flush with
+            // the title edge (padding-inline 0), hairline on top.
+            return css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.borderLeftWidth==='0px'&&css.borderRightWidth==='0px'&&css.borderBottomWidth==='0px'&&css.borderTopLeftRadius==='0px'&&css.boxShadow==='none'&&(innerWidth<768||(css.paddingLeft==='0px'&&css.paddingRight==='0px'))
+          })&&(innerWidth<768||[...document.querySelectorAll('#cards .quote')].every(el=>{const css=getComputedStyle(el);return css.borderTopWidth==='1px'&&css.borderTopLeftRadius!=='0px'})) && [...document.querySelectorAll('.scroll tr')].every(r=>
             !r.offsetHeight || r.offsetHeight >= (r.closest('#macro tbody,#predictions tbody')?72:64)
           ) && getComputedStyle(document.querySelector('.dot-tag em')).fontSize==='11px'
         }''')

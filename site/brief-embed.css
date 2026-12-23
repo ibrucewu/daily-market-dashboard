@@ -264,3 +264,23 @@ html[data-mode=dark] .v5 #daily-brief #report .card{background:#1c1c1e}
 #daily-brief .brief-archive{position:absolute;opacity:0;pointer-events:none}
 #daily-brief .brief-stamp .brief-archive{inset:0;width:100%;height:100%;margin:0;padding:0;border:0;pointer-events:auto;cursor:pointer}
 @media(max-width:767px){html[data-mode] .v5 #daily-brief #report .card{background:transparent;border:0;border-radius:0;box-shadow:none}}
+
+/* V0.3.9 Web flat brief: numbered sections and the hero card lose
+   the card surface on desktop too; hairline separators only,
+   content flush with the chapter-title edge. */
+@media(min-width:768px){
+ .v5 main:not(.editing) #daily-brief #report section{
+  background:transparent;border:0;border-top:1px solid var(--line);
+  border-radius:0;box-shadow:none;margin:0;padding:22px 0 6px}
+ .v5 main:not(.editing) #daily-brief #report section:first-of-type{
+  border-top:0;padding-top:6px}
+ .v5 #daily-brief #report .notice,.v5 #daily-brief #report .empty{
+  background:transparent;border:0;border-radius:0;box-shadow:none;padding-inline:0}
+ html .v5 #daily-brief #report>.card,
+ html[data-mode=dark] .v5 #daily-brief #report>.card{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  margin:0;padding:8px 0 4px}
+}
+@media(min-width:768px) and (prefers-color-scheme:dark){
+ html[data-mode=auto] .v5 #daily-brief #report>.card{background:transparent}
+}
