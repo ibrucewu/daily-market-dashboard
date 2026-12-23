@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.5'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.6'
         # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
         # carry info tooltips, latest price shows its unit, and
         # settings dropdowns have no blue focus box.
@@ -272,7 +272,7 @@ with sync_playwright() as pw:
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
             title_xs.append(page.locator('#page-heading h1').bounding_box()['x'])
-            # V0.4.5: title -> tabs 12px on asia/global (BW), other
+            # V0.4.6: title -> tabs 12px on asia/global (BW), other
             # pages keep the 28px home gap; tabs carry no vertical
             # margin anywhere.
             sel={'home':'#date','asia':'#stocks .segments','global':'#stocks .segments','daily-brief':'#daily-brief','search':'.v5-search-field'}[pg]
