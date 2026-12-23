@@ -892,3 +892,25 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5 main.page-in #search-pane:not([hidden]),.v5 #page-heading h1.title-in,
  .v5 .nav-indicator,.v5 .segments .lens{transition:none;animation:none}
 }
+
+/* V0.3.8 (BW checklist 20): no subtitle/rule under 全球/亚盘 titles,
+   focus rows spread to the 16px gutter, month-end one column per year,
+   news AM/PM two-line time, 页面设置 area 40px, K-line right axis. */
+.v5[data-page=asia] main.grouped-page #stocks,.v5[data-page=global] main.grouped-page #stocks{border-top:0}
+#briefing-meta{border-top:0}
+.end-label{min-width:64px;text-align:center;box-sizing:border-box}
+.month-end{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.month-col h4{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.month-end .month-row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.feed time{display:flex;flex-direction:column;gap:1px;font-variant-numeric:tabular-nums}
+@media(max-width:767px){
+ .v5 .market-panel:not(.solo) .focus{width:100%}
+ .v5 .compare-price{width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr) auto auto}
+ .v5 .compare-price>strong{text-align:left}
+ .v5 .compare-price>div{text-align:right}
+ .v5 .page-footer{height:calc(40px + 24px + 72px + env(safe-area-inset-bottom));box-sizing:border-box;padding:0 16px calc(24px + 72px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center}
+ .v5 .page-settings{min-height:40px;height:40px;padding:0 16px;display:inline-flex;align-items:center}
+ body[data-page=search] .v5 .page-footer{display:none}
+}
+.month-end>.month-col{display:block;padding:0;border-bottom:0}
+@media(max-width:767px){.v5 .market-panel:not(.solo) .focus{grid-template-columns:minmax(0,1fr);justify-content:stretch}.v5 .compare-price{justify-self:stretch}}

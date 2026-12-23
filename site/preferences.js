@@ -56,7 +56,7 @@ const interfaceText={
   '管理模块':'Manage sections','恢复默认':'Reset','取消':'Cancel','保存':'Save','全球行情':'Global markets','黄金现货':'Spot gold','日变动':'Daily','上期 · 日变动':'Previous · Daily',
   '涨':'up','跌':'down','平':'flat','全部':'All','美洲':'Americas','亚太':'Asia Pacific','添加对比':'Compare','＋ 添加对比':'+ Compare','自定义':'Custom',
   '名称':'Name','对比':'Compare','最新价':'Price','日涨跌':'Day','区间涨跌':'Return','走势':'Trend','观测时间':'As of','本周':'Week','上期':'Previous','较前收':'vs close',
-  '市场快讯':'Market news','宏观经济':'Economy','市场恐贪指标':'Market sentiment','美国国债与流动性':'US Treasuries & liquidity','中国国债与流动性':'China bonds & liquidity',
+  '今日快讯':"Today's news",'宏观经济':'Economy','市场恐贪指标':'Market sentiment','美国国债与流动性':'US Treasuries & liquidity','中国国债与流动性':'China bonds & liquidity',
   'AI 数据小结':'AI data summary','数据小结':'Data summary','数据描述':'Data description','全球流动性预警':'Liquidity alerts','预测市场 · Polymarket':'Predictions · Polymarket',
   '搜索':'Search','页面设置':'Page Settings','设置':'Settings','实际':'Actual','前值':'Previous','预期':'Forecast','公布日':'Release','较上期':'Change','查看走势':'View trend','指标 / 统计期':'Indicator / period',
   '最新快照':'Latest','最新':'Latest','今日':'Today','突发':'Breaking','高影响':'High impact','美国':'US','中国':'China','国内':'China','海外':'Global','加密':'Crypto',

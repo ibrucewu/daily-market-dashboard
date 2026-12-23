@@ -16,12 +16,15 @@ const groups = {
   ],
   DCOILWTICO: [['DCOILBRENTEU','Brent 原油','美元/桶'],['DCOILWTICO','WTI 原油','美元/桶']]
 }
+// Asia order: approximate index market-cap weight, high to low
+// (exchange/index scale, not a live cap feed): SSE > CSI300 > Nikkei >
+// SZSE > HSI > ChiNext > KOSPI > STAR50 > CN semi > KOSDAQ > ETFs.
 const asiaItems = [
-  ['SHANGHAI','上证指数','点'],['SHENZHEN','深证成指','点'],['CHINEXT','创业板指','点'],
-  ['CSI300','沪深300','点'],['STAR50','科创50','点'],['HSI','恒生指数','点'],
-  ['NIKKEI','日经225','点'],['TOPIX','TOPIX ETF (1306.T)','JPY'],
-  ['KOSPI','KOSPI','点'],['KOSDAQ','KOSDAQ','点'],
-  ['CN_SEMI','中证全指半导体','点'],['KR_SEMI','韩国半导体 ETF (091160.KS)','KRW']
+  ['SHANGHAI','上证指数','点'],['CSI300','沪深300','点'],['NIKKEI','日经225','点'],
+  ['SHENZHEN','深证成指','点'],['HSI','恒生指数','点'],['CHINEXT','创业板指','点'],
+  ['KOSPI','KOSPI','点'],['STAR50','科创50','点'],['CN_SEMI','中证全指半导体','点'],
+  ['KOSDAQ','KOSDAQ','点'],['TOPIX','TOPIX ETF (1306.T)','JPY'],
+  ['KR_SEMI','韩国半导体 ETF (091160.KS)','KRW']
 ]
 const usItems = [
   ['SP500','标普500','点'],['NASDAQ','纳斯达克综合','点'],['NASDAQ100','纳斯达克100','点'],

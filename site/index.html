@@ -18,11 +18,11 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ATLAS","url":"https://ibrucewu.github.io/daily-market-dashboard/","description":"ATLAS 全球行情看板：美股、A股、美元、美债、黄金、能源与加密市场一屏看清，今天变了什么、市场如何联动。","inLanguage":"zh-CN"}</script>
 
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light';document.documentElement.dataset.colors=JSON.parse(localStorage.getItem('atlas-colors'))==='cn'?'cn':'intl'}catch{}</script>
-<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=272">
-<script defer src="brand.js?v=29"></script>
-<script defer src="app.js?v=244"></script><script defer src="preferences.js?v=509"></script><script defer src="reader.js?v=517"></script><script defer src="atlas.js?v=524"></script>
-<link rel="stylesheet" href="v5.css?v=544"><link rel="stylesheet" href="brief-embed.css?v=515">
-<script defer src="daily-brief.js?v=510"></script>
+<link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=273">
+<script defer src="brand.js?v=30"></script>
+<script defer src="app.js?v=245"></script><script defer src="preferences.js?v=510"></script><script defer src="reader.js?v=518"></script><script defer src="atlas.js?v=525"></script>
+<link rel="stylesheet" href="v5.css?v=545"><link rel="stylesheet" href="brief-embed.css?v=515">
+<script defer src="daily-brief.js?v=511"></script>
 </head>
 <body class="v5">
 <div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div><nav class="v5-nav" aria-label="页面模块"><span class="nav-indicator" aria-hidden="true"></span><a href="#home" data-page="home"><span class="ui-icon" style="--icon:url(home.svg)" aria-hidden="true"></span><span>首页</span></a><a href="#global" data-page="global"><span class="ui-icon" style="--icon:url(globe.svg)" aria-hidden="true"></span><span>全球</span></a><a href="#asia" data-page="asia"><span class="ui-icon" style="--icon:url(asia.svg)" aria-hidden="true"></span><span>亚盘</span></a><a href="#daily-brief" data-page="daily-brief"><span class="ui-icon" style="--icon:url(brief.svg)" aria-hidden="true"></span><span>简报</span></a><a href="#search" data-page="search"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><span>搜索</span></a><button id="settings" class="settings-open" aria-haspopup="dialog" aria-expanded="false"><span>页面设置</span></button></nav>
@@ -34,7 +34,7 @@
 <div id="map"><div class="planet"><canvas id="globe" aria-hidden="true"></canvas></div><div id="pins"></div><div id="mapTip" class="map-tip" role="tooltip" hidden></div></div></div>
 <div id="cards"></div><small id="fxNote"></small></section>
 <section id="stocks"><h2>全球市场</h2></section>
-<section id="news"><h2>市场快讯</h2><button id="incoming" hidden></button></section>
+<section id="news"><h2>今日快讯</h2><button id="incoming" hidden></button></section>
 <section id="briefing" data-nav="AI数据小结" hidden>
       <div class="controls">
         <h2>AI 数据小结</h2>
@@ -46,7 +46,7 @@
       <div id="briefing-watch"></div>
       <small id="briefing-meta"></small>
     </section>
-<section id="sentiment"><div class="head"><h2>市场恐贪指标</h2><small>0 极度恐惧 — 100 极度贪婪</small></div><div id="SENTIMENT" class="sentiment-grid"></div></section>
+<section id="sentiment"><div class="head"><h2>市场恐贪指标</h2></div><div id="SENTIMENT" class="sentiment-grid"></div></section>
 <section id="chart"><h2>周期涨跌</h2></section>
 <section id="crypto"><h2>加密货币</h2></section>
 <section id="oil"><h2>贵金属与原油</h2></section>
