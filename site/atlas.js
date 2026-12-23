@@ -1324,3 +1324,22 @@ new ResizeObserver(([entry])=>{
 }).observe($('#curve'))
 
 
+
+/* Sticky module titles: mark .stuck so CSS covers the
+   status-bar gap only while stuck (never at rest, where the
+   cover would hide the page heading). */
+{
+  let queued=false
+  const update=()=>{
+    queued=false
+    for(const h of document.querySelectorAll('main section .head>h2,main section>h2')){
+      const r=h.getBoundingClientRect()
+      if(!r.height){h.classList.remove('stuck');continue}
+      const top=parseFloat(getComputedStyle(h).top)||0
+      h.classList.toggle('stuck',r.top<=top+0.5)
+    }
+  }
+  addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true})
+  addEventListener('hashchange',()=>requestAnimationFrame(update))
+  update()
+}

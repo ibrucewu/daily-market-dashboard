@@ -807,8 +807,11 @@ body.v5{background:var(--page-bg)}
     .head becomes display:contents so the h2 sticks within the
     whole section, not just the short head row. */
  .v5 main section .head{display:contents}
- .v5 main section .head>h2,.v5 main section>h2{position:sticky;top:0;z-index:30;background:var(--page-bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px;margin:0 0 4px}
- .v5 main section .head>h2::before,.v5 main section>h2::before{content:"";position:absolute;left:0;right:0;top:-120px;height:120px;background:var(--page-bg)}
+ .v5 main section .head>h2,.v5 main section>h2{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--page-bg);padding:10px 0 8px;margin:0 0 4px}
+ /* Cover only the status-bar gap, and only while stuck: an
+    always-on upward cover hid the page heading above the
+    first section (V0.3.2 regression). */
+ .v5 main section .head>h2.stuck::before,.v5 main section>h2.stuck::before{content:"";position:absolute;left:-16px;right:-16px;top:calc(-2px - env(safe-area-inset-top,0px));height:calc(2px + env(safe-area-inset-top,0px));background:var(--page-bg)}
  .v5 main section .head>.tools{margin-bottom:6px}
  /* 3 Brief flat rhythm: one 16px edge, sections separated by
     whitespace + hairline, inner cards radius 16 aligned. */
