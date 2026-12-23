@@ -71,7 +71,7 @@ try:
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
-            assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
+            assert "早报" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             # V0.3.1: no toolbar row; stamp carries date select + chevron;
             # section 5 retitled, section 8 inner cycle card gone.
             assert page.locator(".toolbar").count()==0
@@ -123,7 +123,7 @@ try:
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
-            assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
+            assert "早报" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
             # V0.2.8 stamp legitimately carries the archive date; data-date lines stay gone.
             for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报"]:

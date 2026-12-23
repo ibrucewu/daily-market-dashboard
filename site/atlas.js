@@ -371,7 +371,7 @@ function drawGlobe(){
     const [mx,my,depth]=project3D(.866,.5,(asia?120:-80)*DEG,rotLon,cosT,sinT,cx,cy,R)
     const side=item.left?-1:1
     const dx=Math.min(88,R*.46)
-    const dy=Math.min(32,Math.max(25,R*.16))
+    const dy=Math.min(42,Math.max(36,R*.21))
     const sx=mx+side*dx
     const sy=Math.max(16+3*dy,Math.min(h-16-3*dy,my))+(item.slot-(item.count-1)/2)*dy
     const edge=Math.min(sx-28,w-sx-28,sy-11,h-sy-11)
@@ -555,7 +555,7 @@ function plot(host,lines,unit,mode='line'){
   if(mode==='bar'||mode==='spread')values.push(0)
   const low=Math.min(...values),high=Math.max(...values)
   const pad=(high-low)*.1||.01
-  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="1"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`).join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
+  host.innerHTML=`<div class="legend"><b>${esc(unit)}</b>${lines.map((l,i)=>l.name?`<span style="--c:var(--c${i})"><svg width="21" height="8"><path d="M0 4H21" stroke="currentColor" stroke-width="1"/></svg>${esc(l.name)} ${l.key?change(l.delta,l.key):''}${l.key&&lines.length>1?`<button data-remove="${l.key}" aria-label="移除${l.name}"></button>`:''}</span>`:'').join('')}</div><canvas role="img" aria-label="${esc(lines.map(l=>l.name).join('、')+' '+dates[0]+' 至 '+dates.at(-1))}"></canvas><div class="end-layer"></div><output hidden></output>`
   const c=host.querySelector('canvas'),tip=host.querySelector('output')
   const xIndex=new Map(dates.map((d,i)=>[d,i]))
   const ctx=c.getContext('2d')
@@ -611,20 +611,26 @@ function plot(host,lines,unit,mode='line'){
         <b class="end-label" aria-label="${esc(e.name+' '+e.d+' '+e.value)}" style="top:${e.top}px">${esc(e.value)}</b></span>`).join('')
     }
     ctx.font='11px system-ui';ctx.fillStyle=style.getPropertyValue('--muted')
+    // K-line style price axis: one right-aligned tick column past a
+    // separator, current-value pills share the same right edge.
+    ctx.strokeStyle=style.getPropertyValue('--line')
+    ctx.beginPath();ctx.moveTo(right+8,8);ctx.lineTo(right+8,h-30);ctx.stroke()
+    ctx.textAlign='right'
     for(let i=0;i<=4;i++){
       const v=low+(high-low)*i/4
       if(i&&low===high)break
       ctx.strokeStyle=style.getPropertyValue('--line')
       ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke()
-      if(!ends.some(e=>Math.abs(e.top-y(v))<18))ctx.fillText(number(v,2),right+10,y(v)+4)
+      if(!ends.some(e=>Math.abs(e.top-y(v))<18))ctx.fillText(number(v,2),w-2,y(v)+4)
     }
+    ctx.textAlign='left'
     if(low<=0&&high>=0){ctx.fillRect(left,y(0),right-left,.7)}
     const ticks=Math.min(w<480?4:7,dates.length)
     for(let i=0;i<ticks;i++){
       const j=Math.round(i*(dates.length-1)/Math.max(1,ticks-1))
       const first=i===0,last=i===ticks-1
       ctx.textAlign=first?'left':last?'right':'center'
-      ctx.fillText(first||last?dates[j]:dates[j].slice(-5),first?left:last?right:x(j),h-5)
+      ctx.fillText(dates[j].slice(-5),first?left:last?right:x(j),h-5)
     }
     ctx.textAlign='left'
     if(hover>=0){
@@ -988,17 +994,26 @@ function other(p){
     for(const [date,value] of snapshot.cnTreasury||[]){
       if(Number.isFinite(value))monthEnd.set(String(date).slice(0,7),[date,value])
     }
-    const monthRows=[...monthEnd.entries()].sort().slice(-24).reverse()
-    if(monthRows.length)body.innerHTML='<h3 class="month-end-title">10年国债收益率 · 近2年月末</h3><div class="month-end">'+monthRows.map(([month,[date,value]])=>`<div><span>${esc(month)}</span><b>${number(value,2)}%</b></div>`).join('')+'</div>'
+    const monthRows=[...monthEnd.entries()].sort().slice(-24)
+    if(monthRows.length){
+      const byYear=new Map()
+      for(const [month,[date,value]] of monthRows){
+        const year=month.slice(0,4)
+        if(!byYear.has(year))byYear.set(year,[])
+        byYear.get(year).push([month,value])
+      }
+      const years=[...byYear.keys()].sort().reverse()
+      body.innerHTML='<h3 class="month-end-title">10年国债收益率 · 近2年月末</h3><div class="month-end" style="--cols:'+years.length+'">'+years.map(year=>'<div class="month-col"><h4>'+esc(year)+'年</h4>'+byYear.get(year).sort((a,b)=>b[0].localeCompare(a[0])).map(([month,value])=>`<div class="month-row"><span>${esc(month)}</span><b>${number(value,2)}%</b></div>`).join('')+'</div>').join('')+'</div>'
+    }
   }
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
-    p.el.querySelector('h2').textContent=p.linked?'相关快讯':'市场快讯'
+    p.el.querySelector('h2').textContent=p.linked?'相关快讯':'今日快讯'
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const seenTitles=new Set(),uniqueNews=news.filter(n=>{const keys=[n.title,n.titleZh].filter(Boolean).map(t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''));if(keys.some(k=>seenTitles.has(k)))return false;keys.forEach(k=>seenTitles.add(k));return true})
     const items=uniqueNews.sort((a,b)=>(b.importance==='high')-(a.importance==='high')||Date.parse(b.published)-Date.parse(a.published))
-    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>`<article><time>${time(n.published).slice(-8,-3)}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span> ${beijing(n.published)}${n.status==='fallback'?' · 上期':''}</small></div></article>`).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
+    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>{const m=time(n.published).match(/(AM|PM) (\d+):(\d+)/);const clock=m?`<span>${m[1]}</span><span>${m[2].padStart(2,'0')}:${m[3]}</span>`:'';return `<article><time>${clock}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span>${n.status==='fallback'?' · 上期':''}</small></div></article>`}).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
   }
   if(id==='calendar'){
     const seenEvents=new Set();body.innerHTML=(snapshot.calendar||[]).filter(e=>{const k=e.title+'|'+e.start;return !seenEvents.has(k)&&seenEvents.add(k)}).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
@@ -1150,7 +1165,7 @@ function render(data){
   }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
   data={...data,quotes:Object.fromEntries(freshQuotes)}
-  const priority='SP500 NASDAQ DOW NASDAQ100 NIKKEI CSI300 SHANGHAI HSI VIX KOSPI RUSSELL SOX SHENZHEN CHINEXT STAR50 SPY QQQ SMH TOPIX KOSDAQ CN_SEMI KR_SEMI DGS10 DGS2 DGS30 DFF DFEDTARU DFEDTARL DGS3MO DGS5 DGS1 DGS6MO DGS1MO XAUUSD DCOILWTICO DCOILBRENTEU XAGUSD GOLD_FUT BTC ETH BNB XRP SOL DOGE'.split(' ')
+  const priority='SP500 NASDAQ DOW NASDAQ100 VIX RUSSELL SOX SPY QQQ SMH SHANGHAI CSI300 NIKKEI SHENZHEN HSI CHINEXT KOSPI STAR50 CN_SEMI KOSDAQ TOPIX KR_SEMI DGS10 DGS2 DGS30 DFF DFEDTARU DFEDTARL DGS3MO DGS5 DGS1 DGS6MO DGS1MO XAUUSD DCOILWTICO DCOILBRENTEU XAGUSD GOLD_FUT BTC ETH BNB XRP SOL DOGE'.split(' ')
   const rank=k=>priority.includes(k)?priority.indexOf(k):999
   for(const [id,list] of Object.entries(lists)){
     if(id!=='fx')list.sort(([a],[b])=>(data.caps?.[b]||0)-(data.caps?.[a]||0)||rank(a)-rank(b))
@@ -1184,7 +1199,7 @@ function render(data){
       ? '<h4>数据小结</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
     const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
-    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel}`
+    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}${statusLabel}`
   }
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
   const sentHost = $('#SENTIMENT')
@@ -1220,16 +1235,14 @@ function render(data){
         </div>
         ${sentimentGauge(item.score, item.ratingLabel)}
         <div class="sentiment-hist">${comps}</div>
-        <div class="sentiment-foot">
-          <small>${source} · ${esc(stamp)}${stale}</small>
-        </div>${key==='crypto'?'<div class="plot" id="crypto-history"></div>':`<div class="components" id="components-${key}">${factors}</div>`}
+${key==='crypto'?'<div class="plot" id="crypto-history"></div>':`<div class="components" id="components-${key}">${factors}</div>`}
       </div>`
     }).join('')
   }
   renderMap()
   const history=$('#crypto-history')
   if(history){
-    plot(history,[{name:'近 30 日',points:data.sentiment.crypto.history}],'分')
+    plot(history,[{name:'',points:data.sentiment.crypto.history}],'近30日分数')
     observer.observe(history)
   }
   const loads=[]

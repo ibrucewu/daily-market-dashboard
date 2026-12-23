@@ -248,7 +248,7 @@ with sync_playwright() as pw:
         assert page.evaluate("Object.fromEntries(['stocks','crypto','oil','fx','rates'].map(id=>[id,panels[id].range.value]))")==dict.fromkeys(['stocks','crypto','oil','fx','rates'],'30')
         assert page.evaluate("panels.macro.range.value")=='180' and page.evaluate("panels.cnrates.range.value")=='180'
         assert page.evaluate("(()=>{const th=document.querySelector('#daily-brief th');return !th||getComputedStyle(th).borderTopColor===getComputedStyle(th).borderBottomColor})()")
-        assert 0<page.locator('#cnrates .month-end>div').count()<=24
+        assert 0<page.locator('#cnrates .month-end .month-row').count()<=24
         title_xs=[]
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)

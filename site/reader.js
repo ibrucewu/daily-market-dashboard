@@ -298,7 +298,7 @@ const pageGroups={
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]
 }
-const pageNames={home:['首页',''],global:['全球','欧美股市、加密资产与宏观市场'],asia:['亚盘','中国、日本、韩国及亚太市场'],'daily-brief':['简报',''],search:['搜索','']}
+const pageNames={home:['首页',''],global:['全球',''],asia:['亚盘',''],'daily-brief':['简报',''],search:['搜索','']}
 let closeNav=()=>{}
 /* Liquid Glass nav: sliding lens indicator + drag-to-select (Apple Music style). */
 let navLens=null,navLensPlaced=false,navDrag=null,navSuppressClick=false
@@ -414,10 +414,10 @@ async function regionalQuotes(id){
   const p=panels.stocks;
   let el=p.el.querySelector('.regional-brief');
   if(!el){el=document.createElement('div');el.className='regional-brief';p.el.append(el)}
-  if(id!=='asia'&&id!=='global'){el.hidden=true;return}
+  if(id!=='global'){el.hidden=true;return}
   el.hidden=false;el.replaceChildren();
-  const h=document.createElement('h3');h.textContent=id==='asia'?'香港与台湾补充行情':'欧洲市场';el.append(h)
-  const ids=id==='asia'?['HSTECH','TAIEX']:['DAX','STOXX50'];
+  const h=document.createElement('h3');h.textContent='欧洲市场';el.append(h)
+  const ids=['DAX','STOXX50'];
   const names={HSTECH:'恒生科技',TAIEX:'台湾加权指数',DAX:'德国 DAX',STOXX50:'欧洲斯托克 50'};
   const note=document.createElement('small');note.textContent='简报最近核实快照 · 非实时';el.append(note)
   const rows=document.createElement('div');rows.className='regional-rows';el.append(rows)
@@ -500,6 +500,7 @@ async function navigate(hash,remember=false,state=null){
       p.category.value=id==='asia'?'亚太':'美洲'
       p.sortBy=null
       p.keys=stockList(p).slice(0,3).map(a=>a[0])
+      if(all('option',p.range).some(o=>o.value==='30')){p.range.value='30';applyRange(p)}
       p.syncSegments?.forEach(sync=>sync())
       await update(p)
       if(ticket===routeId)regionalQuotes(id)
