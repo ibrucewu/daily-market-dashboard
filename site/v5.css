@@ -319,7 +319,7 @@ body.keyboard-open .v5-nav{transform:translateY(calc(100% + 24px));opacity:0;poi
 
 /* V0.1.2: unified layout tokens, 1920 app cap (sidebar + content), HIG audit fixes. */
 :root{
-  --app-max:1520px;              /* whole app: sidebar + content, centered */
+  --app-max:1440px;              /* whole app: sidebar + content, centered */
   --page-gutter:24px;            /* desktop content side gutter, all five pages */
   --page-gutter-mobile:16px;
   --section-gap:28px;
