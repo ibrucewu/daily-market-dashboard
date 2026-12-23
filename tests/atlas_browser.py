@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.1'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.2'
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0
         assert page.evaluate("['#date','#breadth','#breadth b'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).fontWeight==='400'})")
@@ -273,8 +273,8 @@ with sync_playwright() as pw:
         cap=page.evaluate("""()=>{const nav=document.querySelector('.v5-nav').getBoundingClientRect();
           const main=document.querySelector('main').getBoundingClientRect();
           return {left:nav.left,right:main.right,total:main.right-nav.left+18}}""")
-        assert cap["total"]<=1520+2,cap
-        assert abs(cap['left']-(2560-1520)/2-18)<=2,cap
+        assert cap["total"]<=1440+2,cap
+        assert abs(cap['left']-(2560-1440)/2-18)<=2,cap
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.set_viewport_size(dict(width=width,height=height)); page.wait_for_timeout(300)
         # Drag the glass lens across tabs and release on 全球.
