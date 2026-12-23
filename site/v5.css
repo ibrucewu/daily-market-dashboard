@@ -1002,3 +1002,37 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5[data-page=asia] main #stocks.page-first,
  .v5[data-page=global] main #stocks.page-first{padding-top:0}
 }
+
+/* V0.4.4 (BW): table time headers carry info tooltips (native
+   title, no clipping in the scroll box); settings dropdowns show
+   no blue focus box after click. */
+.v5 .scroll th button[title]{cursor:help}
+#settingsDialog select:focus,#settingsDialog select:focus-visible{outline:none;box-shadow:none}
+
+/* V0.4.4 (BW): Web right TOC tick nav, Framer dynamic side nav:
+   ticks at the right edge, current module blue tick + title,
+   hover expands every title and magnifies ticks near the cursor
+   (--toc-scale from JS), click jumps. Hidden on H5. */
+.toc-nav{display:none}
+@media(min-width:768px){
+ .toc-nav{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:40;
+  display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding:10px 0}
+ .toc-nav[hidden]{display:none}
+ .toc-nav button{display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  background:none;border:0;padding:3px 0;cursor:pointer;color:var(--muted);
+  font-size:12px;line-height:1;min-height:0}
+ .toc-nav button span{opacity:0;transform:translateX(6px);white-space:nowrap;background:var(--page-bg);padding:2px 6px;border-radius:6px;
+  transition:opacity .18s ease,transform .18s ease;pointer-events:none}
+ .toc-nav button i{display:block;width:14px;height:2px;border-radius:2px;background:#c7c7cc;
+  transform:scaleX(var(--toc-scale,1));transform-origin:right center;
+  transition:width .18s ease,background-color .18s ease}
+ html[data-mode=dark] .toc-nav button i{background:#48484a}
+ @media(prefers-color-scheme:dark){html[data-mode=auto] .toc-nav button i{background:#48484a}}
+ .toc-nav:hover button span,.toc-nav button:focus-visible span{opacity:1;transform:none}
+ .toc-nav button:hover{color:var(--ink)}
+ .toc-nav button.active{color:var(--accent)}
+ .toc-nav button.active span{opacity:1;transform:none;font-weight:600}
+ .toc-nav button.active i{width:26px;background:var(--accent)}
+ .v5 main section,.v5 #daily-brief #report section{scroll-margin-top:12px}
+ @media(prefers-reduced-motion:reduce){.toc-nav button span,.toc-nav button i{transition:none}}
+}

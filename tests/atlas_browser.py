@@ -213,7 +213,21 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.3'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.4'
+        # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
+        # carry info tooltips, latest price shows its unit, and
+        # settings dropdowns have no blue focus box.
+        assert page.evaluate("""(()=>{const heads=[...document.querySelectorAll('#stocks thead th button')];const labels=heads.map(b=>b.textContent.trim());return !labels.includes('区间涨跌')&&!labels.includes('观测时间')&&['日涨跌','7日','1月','YTD','本周','14天','3月','6月','12月'].every(t=>heads.find(b=>b.textContent.trim()===t)?.title.length>4)&&[...document.querySelectorAll('#stocks tbody .asset small')].some(s=>s.textContent.trim()==='点')})()""")
+        page.locator('#settings').click()
+        page.locator('#settingsDialog select').first.focus()
+        assert page.evaluate("(()=>{const s=document.querySelector('#settingsDialog select');const c=getComputedStyle(s);return c.outlineStyle==='none'&&c.boxShadow==='none'})()")
+        page.locator('#settingsDone').click()
+        # V0.4.4: right TOC ticks on Web, current blue + title,
+        # hover expands titles, click jumps to the module.
+        assert page.evaluate("""(()=>{const nav=document.querySelector('.toc-nav');if(!nav||nav.hidden)return false;const btns=[...nav.querySelectorAll('button')];const act=nav.querySelector('button.active');return btns.length>=2&&!!act&&getComputedStyle(act.querySelector('i')).backgroundColor===getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||!!act&&getComputedStyle(act.querySelector('span')).opacity==='1'})()""")
+        page.locator('.toc-nav').hover()
+        page.wait_for_timeout(250)
+        assert page.evaluate("[...document.querySelectorAll('.toc-nav button span')].every(s=>getComputedStyle(s).opacity==='1')")
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0
         assert page.evaluate("['#date','#breadth','#breadth b'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).fontWeight==='400'})")
@@ -553,7 +567,7 @@ with sync_playwright() as pw:
             if L('#stocks canvas').count():
                 assert '区间累计涨跌' in L('#stocks .legend').inner_text()
                 for k in ['SP500','NASDAQ','DOW']:
-                    assert L('#stocks tr[data-key='+k+'] td').nth(3).inner_text() in L('#stocks .legend').inner_text()
+                    assert page.evaluate("assets['"+k+"'].name") in L('#stocks .legend').inner_text()
             page.screenshot(path=out/f'{width}-compare.png')
             L('#stocks .ai').click()
             page.wait_for_timeout(200)
