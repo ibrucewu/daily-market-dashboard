@@ -215,7 +215,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.2'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.3'
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
