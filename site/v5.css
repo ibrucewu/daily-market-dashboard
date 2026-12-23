@@ -283,7 +283,10 @@ body[data-page=search].search-focus #page-heading{opacity:0;transform:translateY
 .v5 #page-heading h1.title-in{animation:title-in .45s cubic-bezier(.28,1.2,.38,1) both}
 @keyframes title-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .v5 main.page-in section.mobile-current,.v5 main.page-in #daily-brief:not([hidden]),.v5 main.page-in #search-pane:not([hidden]){animation:page-in .5s cubic-bezier(.28,1.15,.38,1) both}
-@keyframes page-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* Opacity only: a transform on the page container breaks
+   position:sticky module titles in iOS Safari (titles/covers
+   paint over content, leaving clipped text and blank bands). */
+@keyframes page-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.v5 #page-heading h1.title-in,.v5 main.page-in section.mobile-current{animation:none}}
 
 /* Smooth scrolling + keyboard follow. */
