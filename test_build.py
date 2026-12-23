@@ -57,3 +57,12 @@ class HistoryTests(unittest.TestCase):
         row = dict(date='2026-12-17',value=4.81,history=[
             ['2026-12-15',4.7], ['2026-12-19',4.8], ['bad',2], ['2026-12-16',999]])
         self.assertEqual(cached_history('DGS2',row),[['2026-12-15',4.7],['2026-12-17',4.81]])
+
+
+class OgImageTest(unittest.TestCase):
+    def test_embedded_og_image_is_jpeg(self):
+        from og_image import og_image_bytes
+        data = og_image_bytes()
+        self.assertTrue(data.startswith(b'\xff\xd8'))
+        self.assertTrue(data.endswith(b'\xff\xd9'))
+        self.assertGreater(len(data), 50000)

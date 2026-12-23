@@ -211,6 +211,8 @@ def build_dashboard(previous, fetch, now):
 
 
 if __name__ == '__main__':
+    from og_image import write_og_image
+    write_og_image()
     import currency
     try:
         previous = json.loads(download(PREVIOUS))
