@@ -1036,3 +1036,14 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5 main section,.v5 #daily-brief #report section{scroll-margin-top:12px}
  @media(prefers-reduced-motion:reduce){.toc-nav button span,.toc-nav button i{transition:none}}
 }
+
+/* V0.4.5 (BW): 全球/亚盘大标题到 Tabs 间隙 24px -> 12px.
+   Web: 28 heading gap - 16 = 12. H5: 24 heading gap - 12 = 12. */
+@media(min-width:768px){
+ .v5[data-page=asia] main #stocks.page-first,
+ .v5[data-page=global] main #stocks.page-first{margin-top:-16px}
+}
+@media(max-width:767px){
+ .v5[data-page=asia] main #stocks.page-first,
+ .v5[data-page=global] main #stocks.page-first{margin-top:-12px}
+}
