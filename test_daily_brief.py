@@ -125,6 +125,15 @@ class DailyBriefTest(unittest.TestCase):
         dirty={**ANALYSIS,"theme":"主题延迟，待核实。"}
         self.assertNotIn("延迟",validate_analysis(dirty)["theme"])
 
+    def test_clean_copy_strips_advisory_sentences(self):
+        # V0.3.5: pure data description; advisory/conclusive sentences dropped whole.
+        self.assertEqual(clean_copy("标普500下跌0.42%。建议逢低买入。"),"标普500下跌0.42%。")
+        self.assertEqual(clean_copy("当前看多半导体；费城半导体上涨1.20%。"),"费城半导体上涨1.20%。")
+        for w in ("加仓","减仓","抄底","逃顶","看空","推荐"):
+            self.assertNotIn(w,clean_copy(f"黄金上涨0.10%。{w}需谨慎。"))
+        dirty={**ANALYSIS,"conclusion":"三大信号确认0项。建议加仓抄底。"}
+        self.assertEqual(validate_analysis(dirty)["conclusion"],"三大信号确认0项。")
+
     def test_validate_and_preview(self):
         cleaned=validate_analysis(ANALYSIS);self.assertTrue(all("待核实" not in v and "延迟" not in v for v in cleaned["regime"].values()))
         with self.assertRaises(ValueError):validate_analysis({})
