@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
-from daily_brief import BJ, FIELDS, DIMENSIONS, make_facts, run, validate_analysis
+from daily_brief import BJ, FIELDS, DIMENSIONS, clean_copy, make_facts, run, validate_analysis
 
 NOW=datetime(2026,12,22,7,43,tzinfo=BJ)
 ENV={"DAILY_BRIEF_ENABLED":"true","DAILY_BRIEF_API_KEY":"test-only"}
@@ -118,8 +118,15 @@ class DailyBriefTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in cn["rows"]],["CGB2","CGB10"])
         self.assertEqual(cn["date"],"2026-12-22")
 
+    def test_clean_copy_strips_placeholders(self):
+        self.assertEqual(clean_copy("半导体领跌；行情数据存在延迟，需以最近有效观测为准。"),"半导体领跌。")
+        self.assertEqual(clean_copy("缺少足够证据，待核实。"),"缺少足够证据。")
+        self.assertNotIn("延迟",clean_copy("报价为延迟数据，当前走势待核实"))
+        dirty={**ANALYSIS,"theme":"主题延迟，待核实。"}
+        self.assertNotIn("延迟",validate_analysis(dirty)["theme"])
+
     def test_validate_and_preview(self):
-        self.assertEqual(validate_analysis(ANALYSIS),ANALYSIS)
+        cleaned=validate_analysis(ANALYSIS);self.assertTrue(all("待核实" not in v and "延迟" not in v for v in cleaned["regime"].values()))
         with self.assertRaises(ValueError):validate_analysis({})
         fixture=json.loads(Path("site/daily-brief-preview.json").read_text())
         self.assertTrue(fixture["preview"])

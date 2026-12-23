@@ -22,7 +22,8 @@ if(location.origin!==officialOrigin||!validPath||window.self!==window.top){
     if(!embedded)document.querySelector('.back').href=officialOrigin+officialRoot;
     return;
 }
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=v=>String(v??'').replace(/[；;，,]?\s*行情数据存在延迟[^。]*。/g,'。').replace(/缺少足够证据，待核实/g,'缺少足够证据').replace(/延迟(发布|数据|报价)?/g,'').replace(/待核实/g,'').replace(/([，。；])\1+/g,'$1').replace(/，([。；])/g,'$1');
+const esc=v=>clean(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const money=(v,d=2)=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+' USD':'—';
 const fmt=(v,d=2)=>finite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';

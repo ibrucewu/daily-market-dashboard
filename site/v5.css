@@ -78,7 +78,7 @@ html:has(body.v5){scroll-snap-type:none!important}
 
 /* iOS-native pass: library icons, blue selection, settings sheet. */
 .ui-icon{display:inline-block;width:24px;height:24px;flex:none;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-.v5-nav a{color:#8e8e93}
+.v5-nav a{color:#6e6e73}
 .v5-nav a.active{color:var(--accent)}
 .v5-nav a:hover{text-decoration:none}
 #settings{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 15px 6px;border-top:1px solid var(--line);border-radius:0;color:var(--muted);font-size:13px;text-align:left}
@@ -140,7 +140,7 @@ html[data-mode=dark] #settingsDone{background:#0a84ff}
 .page-footer{display:none}
 @media(max-width:767px){
  .page-footer{display:block;order:99;padding:28px 16px 8px}
- .page-settings{display:inline-flex;align-items:center;gap:7px;color:#8e8e93;font-size:13px;padding:10px 2px}
+ .page-settings{display:inline-flex;align-items:center;gap:7px;color:#6e6e73;font-size:13px;padding:10px 2px}
  .page-settings .ui-icon{width:16px;height:16px}
  .page-settings:active{color:var(--accent)}
 }
@@ -202,7 +202,7 @@ html[data-mode=dark] #settingsDone{background:#0a84ff}
 /* Apple Music search: capsule field, focus morph, iOS rows, category cards. */
 .v5-search-field{border:0;border-radius:999px;background:rgba(120,120,128,.14);padding:11px 16px;transition:background .35s,box-shadow .35s,transform .45s cubic-bezier(.28,1.35,.38,1)}
 .v5-search-field input{caret-color:var(--accent);color:var(--ink)}
-.v5-search-field input::placeholder{color:#8e8e93}
+.v5-search-field input::placeholder{color:#6e6e73}
 .v5-search-field:focus-within{background:var(--v5-glass);box-shadow:0 8px 28px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.6);transform:scale(1.015);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
 #searchClear{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(120,120,128,.32);color:#fff;display:grid;place-items:center;animation:clear-pop .35s cubic-bezier(.28,1.6,.38,1)}
 #searchClear[hidden]{display:none}
@@ -217,12 +217,12 @@ body[data-page=search].search-focus #page-heading{opacity:0;transform:translateY
 #inline-matches button:nth-child(n+6){animation-delay:.15s}
 @keyframes row-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #inline-matches .result-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#inline-matches button small{color:#8e8e93;font-size:13px}
+#inline-matches button small{color:#6e6e73;font-size:13px}
 #inline-matches button:not(.search-cat):after{content:"";width:15px;height:15px;flex:none;color:#c7c7cc;background:currentColor;-webkit-mask:url(chevron-right.svg) center/contain no-repeat;mask:url(chevron-right.svg) center/contain no-repeat}
 #inline-matches button:hover{background:rgba(120,120,128,.08);text-decoration:none}
 .recent-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px}
 .recent-head h3{margin:0}
-.recent-clear{color:#ff3b30;font-size:15px;padding:6px 2px;min-height:36px}
+.recent-clear{color:#d70015;font-size:15px;padding:6px 2px;min-height:36px}
 .search-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
 #inline-matches .search-cat{display:flex;align-items:flex-end;justify-content:flex-start;min-height:92px;border:0;border-radius:16px;padding:12px;color:#fff;font-size:16px;font-weight:700;animation:row-in .45s cubic-bezier(.28,1.2,.38,1) both}
 #inline-matches .search-cat{position:relative;overflow:hidden;text-align:left}
@@ -243,7 +243,7 @@ body[data-page=search].search-focus #page-heading{opacity:0;transform:translateY
 .v5 select:disabled{opacity:.45}
 #settingsDialog select{background-color:transparent;background-image:none;padding:4px 0;min-height:36px;border-radius:0}
 .v5 input[type=text],.v5 input[type=date],.v5 input[type=number],.v5 .dates input{border:0;border-radius:12px;background:rgba(120,120,128,.14);padding:9px 12px;min-height:40px;caret-color:var(--accent);color:var(--ink)}
-.v5 input::placeholder{color:#8e8e93}
+.v5 input::placeholder{color:#6e6e73}
 .v5 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .v5 .tools>button,.v5 .again,.v5 .retry,.v5 [data-restore],.v5 .pin-module,.v5 #editing button,.v5 .tab-actions button{border:0;border-radius:999px;background:rgba(120,120,128,.16);color:var(--ink);padding:8px 16px;min-height:38px;font-size:15px;font-weight:550;transition:transform .15s,background .2s,opacity .2s}
 .v5 .tools>button:hover,.v5 .again:hover,.v5 .retry:hover{text-decoration:none;background:rgba(120,120,128,.24)}
@@ -279,7 +279,7 @@ body[data-page=search].search-focus #page-heading{opacity:0;transform:translateY
 .search-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:64px 20px;animation:row-in .45s cubic-bezier(.28,1.2,.38,1) both}
 .search-empty .ui-icon{width:56px;height:56px;color:#c7c7cc}
 .search-empty strong{font-size:20px;font-weight:700}
-.search-empty small{color:#8e8e93;font-size:15px}
+.search-empty small{color:#6e6e73;font-size:15px}
 .v5 #page-heading h1.title-in{animation:title-in .45s cubic-bezier(.28,1.2,.38,1) both}
 @keyframes title-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .v5 main.page-in section.mobile-current,.v5 main.page-in #daily-brief:not([hidden]),.v5 main.page-in #search-pane:not([hidden]){animation:page-in .5s cubic-bezier(.28,1.15,.38,1) both}
@@ -807,7 +807,8 @@ body.v5{background:var(--page-bg)}
     .head becomes display:contents so the h2 sticks within the
     whole section, not just the short head row. */
  .v5 main section .head{display:contents}
- .v5 main section .head>h2,.v5 main section>h2{position:sticky;top:0;z-index:30;background:var(--page-bg);padding:10px 0 8px;margin:0 0 4px}
+ .v5 main section .head>h2,.v5 main section>h2{position:sticky;top:0;z-index:30;background:var(--page-bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px;margin:0 0 4px}
+ .v5 main section .head>h2::before,.v5 main section>h2::before{content:"";position:absolute;left:0;right:0;top:-120px;height:120px;background:var(--page-bg)}
  .v5 main section .head>.tools{margin-bottom:6px}
  /* 3 Brief flat rhythm: one 16px edge, sections separated by
     whitespace + hairline, inner cards radius 16 aligned. */
@@ -817,7 +818,7 @@ body.v5{background:var(--page-bg)}
  /* 6 页面设置: centred grey text, 60px below content,
     40px above the floating tab bar (bar ~72px + safe area). */
  .v5 .page-footer{display:block;text-align:center;padding:60px 16px calc(40px + 72px + env(safe-area-inset-bottom))}
- .v5 .page-settings{color:#8e8e93;font-size:14px;min-height:44px;padding:10px 16px}
+ .v5 .page-settings{color:#6e6e73;font-size:14px;min-height:44px;padding:10px 16px}
 }
 /* 6 Web sidebar entry: text only, nudged toward centre. */
 @media(min-width:768px){
@@ -836,9 +837,9 @@ body.v5{background:var(--page-bg)}
 #settingsDialog .settings-row+.settings-row:before{left:16px;right:0;border-top:1px solid #e5e5ea}
 #settingsDialog button.settings-row:hover,#settingsDialog .settings-row:hover,#settingsDialog .settings-row:active,#settingsDialog label.settings-row:active{background:transparent}
 #settingsDialog select:active,#settingsDialog select:hover{background:transparent;transform:none}
-#settingsDialog .settings-value{color:#8e8e93;gap:6px}
+#settingsDialog .settings-value{color:#6e6e73;gap:6px}
 #settingsDialog .settings-value:after{width:14px;height:18px;color:#aeaeb2;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5 7 3l3.5 3.5'/%3E%3Cpath d='M3.5 11.5 7 15l3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5 7 3l3.5 3.5'/%3E%3Cpath d='M3.5 11.5 7 15l3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat}
-#settingsDialog select{font-size:16px;color:#8e8e93;min-height:44px}
+#settingsDialog select{font-size:16px;color:#6e6e73;min-height:44px}
 #settingsDialog .dialog-close{top:20px;right:20px;background:#f2f2f7;border:1px solid #e5e5ea;color:#000}
 #settingsDialog .dialog-close:focus,#settingsDialog .dialog-close:focus-visible{outline:none;box-shadow:none}
 #settingsDialog .settings-footer{margin-top:0}
@@ -866,4 +867,22 @@ html[data-mode=dark] #settingsDialog .dialog-close{background:#2c2c2e;border-col
 @media(max-width:767px){
  .v5 .page-footer{padding:40px 16px calc(24px + 72px + env(safe-area-inset-bottom))}
  body[data-page=search] .v5 .page-footer{display:none}
+}
+/* V0.3.2 HIG pass (apple-design-skill): secondary grey text meets
+   4.5:1 in both appearances (light #6e6e73 = 5.07:1 on white;
+   dark #aeaeb2 = 6.3:1 on #2c2c2e); visible keyboard focus on
+   nav/settings/search rows; reduced-motion covers page/title
+   entrances and nav lens. BW decisions kept: 30px tabs, close
+   button without blue ring. */
+html[data-mode=dark] .v5-nav a,html[data-mode=dark] .page-settings,
+html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-empty small{color:#aeaeb2}
+@media(prefers-color-scheme:dark){
+ html[data-mode=auto] .v5-nav a,html[data-mode=auto] .page-settings,
+ html[data-mode=auto] #inline-matches button small,html[data-mode=auto] .search-empty small{color:#aeaeb2}
+}
+.v5-nav a:focus-visible,.page-settings:focus-visible,#inline-matches button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){
+ .v5 main.page-in section.mobile-current,.v5 main.page-in #daily-brief:not([hidden]),
+ .v5 main.page-in #search-pane:not([hidden]),.v5 #page-heading h1.title-in,
+ .v5 .nav-indicator,.v5 .segments .lens{transition:none;animation:none}
 }
