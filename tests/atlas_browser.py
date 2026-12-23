@@ -133,7 +133,7 @@ with sync_playwright() as pw:
             assert page.locator('.quote').evaluate_all('(cards)=>cards.every(c=>c.scrollWidth<=c.clientWidth)')
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
-            # V0.1.4 staged settings: apply only on Done.
+            # V0.1.4 staged settings: apply only on Confirm （确认）.
             page.select_option('#currency','USD')
             page.select_option('#language','en')
             with page.expect_navigation():
@@ -145,6 +145,7 @@ with sync_playwright() as pw:
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
             (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
             assert page.locator('#settingsDialog[open]').count()==1
+            assert page.locator('#settingsDone').inner_text().strip()=='Confirm'
             page.select_option('#currency','CNY')
             page.select_option('#language','zh')
             with page.expect_navigation():
@@ -214,10 +215,11 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.2.9'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.0'
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
+        assert page.locator('#settingsDone').inner_text().strip()=='确认'
         import re as _re
         assert _re.match(r'^\d{4}-\d{2}-\d{2} · (AM|PM) \d{1,2}:\d{2} · 星期[日一二三四五六]$',page.locator('#date').inner_text().strip())
         assert page.evaluate("(()=>{const b=document.querySelector('#macro .periods button[aria-pressed=true]');return !!b&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
@@ -359,7 +361,7 @@ with sync_playwright() as pw:
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
                 # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.
-                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='16px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='16px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='16px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='20px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;
@@ -468,6 +470,7 @@ with sync_playwright() as pw:
                             page.screenshot(path=out/f'{width}-hover.png')
                     panel.screenshot(path=out/f'{width}-{section}.png')
             page.locator('#settings').click()
+            assert page.evaluate("(()=>{const g=document.querySelector('#settingsDialog .settings-group'),r=document.querySelector('#settingsDialog .settings-row'),c=getComputedStyle(g),rc=getComputedStyle(r);const sep=getComputedStyle(document.querySelector('#settingsDialog .settings-row+.settings-row'),'::before');return c.borderTopLeftRadius==='32px'&&c.paddingLeft==='0px'&&rc.paddingLeft==='16px'&&rc.paddingRight==='16px'&&sep.left==='16px'&&sep.right==='0px'&&(()=>{const x=getComputedStyle(document.querySelector('#settingsClose'));return x.backgroundColor==='rgb(242, 242, 247)'&&x.borderTopColor==='rgb(229, 229, 234)'&&x.boxShadow==='none'})()})()")
             page.locator('#haptic').uncheck()
             assert not page.evaluate("JSON.parse(localStorage.getItem('atlas-haptic'))")
             page.locator('#haptic').check()

@@ -52,7 +52,7 @@ const interfaceText={
   '市场':'Markets','全球市场':'Indices','周期涨跌':'Returns','恐贪指标':'Sentiment','资产':'Assets','加密货币':'Crypto','商品':'Commodities','外汇':'FX',
   '利率与宏观':'Macro','美国国债':'US bonds','中国国债':'CN bonds','宏观数据':'Economy','风险':'Risk','风险监控':'Risk monitor','预测市场':'Predictions',
   '更多':'More','全部模块':'Browse','编辑常用入口':'Edit shortcuts','关闭':'Close','外观':'Appearance','语言':'Language','货币':'Currency','跟随系统':'System',
-  '浅色':'Light','深色':'Dark','涨跌色':'Gain/loss colors','绿涨红跌':'Green up, red down','红涨绿跌':'Red up, green down','点击与图表音效':'Sound effects','图表触感':'Haptics','模块吸附':'Snap to section','编辑布局':'Edit layout','完成布局':'Done','完成':'Done',
+  '浅色':'Light','深色':'Dark','涨跌色':'Gain/loss colors','绿涨红跌':'Green up, red down','红涨绿跌':'Red up, green down','点击与图表音效':'Sound effects','图表触感':'Haptics','模块吸附':'Snap to section','编辑布局':'Edit layout','完成布局':'Done','确认':'Confirm',
   '管理模块':'Manage sections','恢复默认':'Reset','取消':'Cancel','保存':'Save','全球行情':'Global markets','黄金现货':'Spot gold','日变动':'Daily','上期 · 日变动':'Previous · Daily',
   '涨':'up','跌':'down','平':'flat','全部':'All','美洲':'Americas','亚太':'Asia Pacific','添加对比':'Compare','＋ 添加对比':'+ Compare','自定义':'Custom',
   '名称':'Name','对比':'Compare','最新价':'Price','日涨跌':'Day','区间涨跌':'Return','走势':'Trend','观测时间':'As of','本周':'Week','上期':'Previous','较前收':'vs close',
@@ -98,7 +98,7 @@ function initPreferences(){
   $('#language').value=english?'en':'zh'
   $('#currency').value=currency
   const colors=$('#gainColors');if(colors)colors.value=gainColors
-  // Language/currency are staged in the dialog and applied only on 完成;
+  // Language/currency are staged in the dialog and applied only on 确认;
   // closing via X or scrim discards them (openSettings resets the selects).
   if(!english)return
   document.documentElement.lang='en'
