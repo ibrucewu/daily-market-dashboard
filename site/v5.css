@@ -954,3 +954,29 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5 main section.page-first:not(#overview){padding-top:4px}
  .v5 main #daily-brief,.v5 #search-pane{margin-top:14px}
 }
+
+/* V0.4.1 (BW): 全球/亚盘「全球市场」模块标题、简报「今日市场
+   主旋律」+所列行情说明段删除；首页日期行+涨跌平行不加粗。 */
+.v5 #date,.v5 #breadth,.v5 #breadth b{font-weight:400}
+@media(max-width:767px){
+ /* #stocks first content is now the range tabs: keep the V0.4.0
+    38px title->first-content gap (24 heading gap + 14). */
+ .v5[data-page=asia] main #stocks.page-first,.v5[data-page=global] main #stocks.page-first{padding-top:14px}
+}
+
+/* V0.4.1 batch (BW 11): 8/9/11 global left alignment — first
+   compare column, table first cell and module containers flush
+   with the section title edge on Web and H5. */
+.v5 .compare-price:first-child{padding-left:0}
+@media(min-width:768px){
+ .v5 main section :is(.head,.tools,.focus,.plot,.body,.scroll,.feed,.signals,.tiles,.sentiment-grid,.briefing-grid,.month-end,.coverage,.legend){margin-inline:0;max-width:100%}
+ .v5 .scroll :is(th,td):first-child{padding-left:0}
+ .v5 .scroll td label input{margin-left:0}
+ /* 10 Web module titles stick on scroll like H5: the whole head
+    row (title + range tabs) pins to the top of its section. */
+ .v5 main section .head,.v5 main section>h2,.v5 #briefing .controls{
+  position:sticky;top:0;z-index:30;background:var(--page-bg);
+  padding:10px 0 8px;margin-bottom:6px}
+ .v5 main #daily-brief #report section>h2{
+  position:sticky;top:0;z-index:30;background:var(--page-bg);padding:10px 0 8px}
+}

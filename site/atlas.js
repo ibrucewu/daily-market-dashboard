@@ -538,6 +538,7 @@ function renderMap(){
 }
 const historyCache=new Map()
 async function seriesFor(k){
+  if(k==='DAX'||k==='STOXX50')return [] /* brief snapshot only, no history */
   if(!historyCache.has(k)){
     const promise=fetch('api/v1/assets/'+k+'/history/index.json',{signal:AbortSignal.timeout(15000),cache:'no-cache'})
       .then(r=>{if(!r.ok)throw Error();return r.json()})
@@ -727,7 +728,7 @@ function initPanel(el){
   const filters={cnrates:['10年国债','M1同比','M2同比'],stocks:['全部','美洲','亚太'],macro:['中国','美国']}
   const head=document.createElement('div')
   head.className='head'
-  head.append(el.querySelector('h2'))
+  const h2=el.querySelector('h2');if(h2)head.append(h2) /* V0.4.1: #stocks has no module title */
   el.querySelector('.handles').after(head)
   head.insertAdjacentHTML('beforeend',`<div class="tools">
   ${filters[id]?`<select class="category" aria-label="分类">${filters[id].map(t=>'<option>'+t+'</option>').join('')}</select>`:''}
@@ -1164,7 +1165,7 @@ function render(data){
     overseas.items=[...overseas.items.filter(([k])=>assets[k]&&assets[k].unit!=='CNY'),...lists.fx]
   }
   const freshQuotes=Object.entries(data.quotes).filter(([k,q])=>assets[k]&&q&&Number.isFinite(q.price)&&q.returns&&Date.parse(q.asOf)<=Date.now()&&Date.now()-Date.parse(q.asOf)<(q.assetType==='crypto'?10:22)*day)
-  data={...data,quotes:Object.fromEntries(freshQuotes)}
+  data={...data,quotes:{...Object.fromEntries(freshQuotes),...(window.__europeQuotes||{})}}
   const priority='SP500 NASDAQ DOW NASDAQ100 VIX RUSSELL SOX SPY QQQ SMH SHANGHAI CSI300 NIKKEI SHENZHEN HSI CHINEXT KOSPI STAR50 CN_SEMI KOSDAQ TOPIX KR_SEMI DGS10 DGS2 DGS30 DFF DFEDTARU DFEDTARL DGS3MO DGS5 DGS1 DGS6MO DGS1MO XAUUSD DCOILWTICO DCOILBRENTEU XAGUSD GOLD_FUT BTC ETH BNB XRP SOL DOGE'.split(' ')
   const rank=k=>priority.includes(k)?priority.indexOf(k):999
   for(const [id,list] of Object.entries(lists)){
@@ -1198,8 +1199,6 @@ function render(data){
     $('#briefing-watch').innerHTML = wp.length
       ? '<h4>数据小结</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
-    const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
-    $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}${statusLabel}`
   }
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
   const sentHost = $('#SENTIMENT')

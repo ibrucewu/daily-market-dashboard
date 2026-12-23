@@ -29,7 +29,8 @@ const asiaItems = [
 const usItems = [
   ['SP500','标普500','点'],['NASDAQ','纳斯达克综合','点'],['NASDAQ100','纳斯达克100','点'],
   ['DOW','道琼斯','点'],['RUSSELL','罗素2000','点'],['SOX','费城半导体','点'],
-  ['VIX','VIX 波动率','点'],['SPY','SPY','USD'],['QQQ','QQQ','USD'],['SMH','SMH','USD']
+  ['VIX','VIX 波动率','点'],['SPY','SPY','USD'],['QQQ','QQQ','USD'],['SMH','SMH','USD'],
+  ['DAX','德国 DAX','点'],['STOXX50','欧洲斯托克 50','点']
 ]
 const cryptoItems = [
   ['BTC','BTC / USDT','USDT'],['ETH','ETH / USDT','USDT'],['SOL','SOL / USDT','USDT'],

@@ -80,7 +80,7 @@ try:
             assert page.locator("#section-5 h2").inner_text()=="05 美联储利率"
             assert page.locator("#section-8 .card").count()==0
             report_text=page.locator("#report").inner_text()
-            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报"]:
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报","今日市场主旋律","当前风险资产尚未形成一致的上涨趋势"]:
                 assert gone not in report_text,gone
             assert not any(ord(c)>=0x1F000 for c in report_text)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -126,7 +126,7 @@ try:
             assert "早报" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
             # V0.2.8 stamp legitimately carries the archive date; data-date lines stay gone.
-            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报"]:
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报","今日市场主旋律","当前风险资产尚未形成一致的上涨趋势"]:
                 assert gone not in report_text,gone
             assert "2026-12-21" in page.locator("#report .brief-stamp").inner_text()
             assert not any(ord(c)>=0x1F000 for c in report_text)

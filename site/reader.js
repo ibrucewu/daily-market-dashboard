@@ -18,7 +18,6 @@ function masthead(){
   const changes=lists.stocks.map(([k])=>snapshot.quotes[k]?.returns?.['1D']).filter(Number.isFinite)
   const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length
   $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b><span>${changes.length-up-down} 平</span>`:''
-  $('#fxNote').textContent=rateNote()
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
     const unit={BTC:'USD',XAUUSD:'USD',DEXCHUS:'CNY'}[k]
@@ -200,7 +199,7 @@ function openFinder(p,inline=false){
     if(!p){
       if(scope!=='news'&&inline&&match('简报 Daily Brief')){option('简报',()=>openResult('#daily-brief'));resultCount++}
       for(const id of defaults){
-        const name=$('#'+id+' h2')?.textContent||'总览'
+        const name=$('#'+id+' h2')?.textContent||(id==='stocks'?'全球市场':'总览')
         
         if(scope!=='news'&&match(name)){option(name,()=>openResult('#'+id),false,'模块');resultCount++}
       }
@@ -263,7 +262,7 @@ function visibility(ids,show=null){
     label.dataset.module=id
     box.type='checkbox';box.checked=!hiddenIds.includes(id)
     box.onchange=()=>visibility(box.checked?hiddenIds.filter(k=>k!==id):[...hiddenIds,id])
-    label.append(box,$('#'+id+' h2')?.textContent||'总览')
+    label.append(box,$('#'+id+' h2')?.textContent||(id==='stocks'?'全球市场':'总览'))
     $('#modules').append(label)
   }
 }
@@ -293,7 +292,7 @@ function syncAnchor(){
   return top
 }
 const pageGroups={
-  home:['overview','briefing','sentiment','alerts','news'],
+  home:['overview','briefing','sentiment','news'],
   asia:['stocks','cnrates'],
   global:['stocks','crypto','oil','fx','rates','chart','macro','predictions'],
   'daily-brief':[],search:[]
@@ -408,37 +407,24 @@ function pageView(id,ids){
   const h1=heading.querySelector('h1');h1.classList.remove('title-in');void h1.offsetWidth;h1.classList.add('title-in')
   main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in')
 }
-// Region coverage not present in the live snapshot is explicitly a dated Daily Brief observation.
+// Europe (DAX/STOXX50) lives only in the Daily Brief snapshot; inject
+// it into the global stocks list instead of a separate module (V0.4.1).
 let regionalBrief;
 async function regionalQuotes(id){
-  const p=panels.stocks;
-  let el=p.el.querySelector('.regional-brief');
-  if(!el){el=document.createElement('div');el.className='regional-brief';p.el.append(el)}
-  if(id!=='global'){el.hidden=true;return}
-  el.hidden=false;el.replaceChildren();
-  const h=document.createElement('h3');h.textContent='欧洲市场';el.append(h)
-  const ids=['DAX','STOXX50'];
-  const names={HSTECH:'恒生科技',TAIEX:'台湾加权指数',DAX:'德国 DAX',STOXX50:'欧洲斯托克 50'};
-  const note=document.createElement('small');note.textContent='简报最近核实快照 · 非实时';el.append(note)
-  const rows=document.createElement('div');rows.className='regional-rows';el.append(rows)
-  function draw(data){
-    if(document.body.dataset.page!==id||!main.classList.contains('grouped-page'))return;
-    rows.replaceChildren();
-    const available=[...(data?.stocks||[]),...(data?.supplementalStocks||[])];
-    for(const key of ids){
-      const r=available.find(x=>x.id===key);
-      const row=document.createElement('div');const name=document.createElement('span');name.textContent=names[key];
-      const value=document.createElement('b');value.textContent=Number.isFinite(r?.value)?number(r.value):'—';
-      const change=document.createElement('span');change.textContent=Number.isFinite(r?.change)?(r.change>0?'+':'')+r.change.toFixed(2)+'%':'—';
-      change.className=Number.isFinite(r?.change)?r.change>0?'up':r.change<0?'down':'':'';
-      const stamp=document.createElement('small');stamp.textContent=r?.date?(r.date+(r.status==='stale'||r.status==='fallback'?' · 上期':'')):'暂无有效观测';
-      row.append(name,value,change,stamp);rows.append(row)
-    }
-  }
-  draw(null);
+  if(id!=='global'||!snapshot)return;
   if(location.origin!=='https://ibrucewu.github.io'||!['/daily-market-dashboard/','/daily-market-dashboard/index.html'].includes(location.pathname)||window.top!==window.self)return;
   regionalBrief??=fetch('api/v1/daily-brief/latest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  draw(await regionalBrief);
+  const data=await regionalBrief;
+  const available=[...(data?.stocks||[]),...(data?.supplementalStocks||[])];
+  const quotes={};
+  for(const key of ['DAX','STOXX50']){
+    const r=available.find(x=>x.id===key);
+    if(r&&Number.isFinite(r.value))quotes[key]={price:r.value,change:r.change,returns:{'1D':r.change},asOf:String(r.date||'').slice(0,10),dataStatus:(r.status==='stale'||r.status==='fallback')?'stale':'ok'};
+  }
+  if(!Object.keys(quotes).length)return;
+  window.__europeQuotes=quotes;
+  Object.assign(snapshot.quotes,quotes);
+  if(document.body.dataset.page==='global')update(panels.stocks);
 }
 function initSegmented(){
   for(const seg of all('.segments')){
