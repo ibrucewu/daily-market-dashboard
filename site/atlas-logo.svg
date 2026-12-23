@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="ATLAS — 全球行情">
+  <style>.bg{fill:#fff}.mark{stroke:#080808}@media(prefers-color-scheme:dark){.bg{fill:#080808}.mark{stroke:#fff}}</style><rect class="bg" width="100" height="100" rx="25"/>
+  <g class="mark" fill="none" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 61.7 24.8 A 27.9 27.9 0 1 0 77.9 50.8"/>
+    <path d="M 26.9 61.7 L 43 45.6 L 54.7 57.3 L 76.3 35.7"/>
+  </g>
+</svg>
