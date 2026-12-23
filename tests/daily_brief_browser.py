@@ -42,7 +42,7 @@ try:
             blocked.goto(denied_url)
             blocked.locator("#status").filter(has_text="未经授权的访问").wait_for()
             assert blocked.locator("#report").is_hidden()
-            assert blocked.locator(".toolbar").is_hidden()
+            assert blocked.locator(".toolbar").count()==0
             assert not any("daily-brief-preview.json" in u or "/api/v1/daily-brief/" in u for u in requests)
         blocked.goto(local_url)
         blocked.set_content('<iframe src="'+url+'?preview=1"></iframe>')
@@ -72,8 +72,15 @@ try:
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
             assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
+            # V0.3.1: no toolbar row; stamp carries date select + chevron;
+            # section 5 retitled, section 8 inner cycle card gone.
+            assert page.locator(".toolbar").count()==0
+            assert page.locator("#report .brief-stamp select").count()==1
+            assert page.locator("#report .brief-stamp .brief-chevrons").count()==1
+            assert page.locator("#section-5 h2").inner_text()=="05 美联储利率"
+            assert page.locator("#section-8 .card").count()==0
             report_text=page.locator("#report").inner_text()
-            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","2026-12-21","缺失"]:
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报"]:
                 assert gone not in report_text,gone
             assert not any(ord(c)>=0x1F000 for c in report_text)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -119,9 +126,9 @@ try:
             assert "早间版" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
             report_text=page.locator("#report").inner_text()
             # V0.2.8 stamp legitimately carries the archive date; data-date lines stay gone.
-            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失"]:
+            for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报"]:
                 assert gone not in report_text,gone
-            assert report_text.count("2026-12-21")==1
+            assert "2026-12-21" in page.locator("#report .brief-stamp").inner_text()
             assert not any(ord(c)>=0x1F000 for c in report_text)
             assert not errors,errors
             # The embedded route uses the same canonical renderer and archive data.

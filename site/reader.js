@@ -194,7 +194,7 @@ function openFinder(p,inline=false){
       option((on?'✓ ':'')+assets[k].name,()=>{
         if(p){changeKeys(p,on?p.keys.filter(v=>v!==k):[...p.keys,k]);renderList();query.focus()}
         else openResult('#'+marketOf(k)+'/'+k)
-      },!!p&&!on&&p.keys.length>=5,q.symbol);resultCount++
+      },!!p&&!on&&p.keys.length>=5,String(q.symbol||'').replace(/^\^/,''));resultCount++
     }
     if(p?.keys.length>=5)list.prepend(limitText)
     if(!p){
@@ -428,7 +428,7 @@ async function regionalQuotes(id){
     for(const key of ids){
       const r=available.find(x=>x.id===key);
       const row=document.createElement('div');const name=document.createElement('span');name.textContent=names[key];
-      const value=document.createElement('b');value.textContent=Number.isFinite(r?.value)?number(r.value):'待核实';
+      const value=document.createElement('b');value.textContent=Number.isFinite(r?.value)?number(r.value):'—';
       const change=document.createElement('span');change.textContent=Number.isFinite(r?.change)?(r.change>0?'+':'')+r.change.toFixed(2)+'%':'—';
       change.className=Number.isFinite(r?.change)?r.change>0?'up':r.change<0?'down':'':'';
       const stamp=document.createElement('small');stamp.textContent=r?.date?(r.date+(r.status==='stale'||r.status==='fallback'?' · 上期':'')):'暂无有效观测';

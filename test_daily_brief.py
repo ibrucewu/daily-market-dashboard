@@ -111,6 +111,12 @@ class DailyBriefTest(unittest.TestCase):
         self.assertEqual(facts["yieldCurves"]["us"]["date"],"2026-12-18")
         self.assertIsNone(facts["yieldCurves"]["cn"])
         self.assertEqual(facts["fedWatch"],[])
+        # V0.3.1: China yields use latest obtainable per term, mixed dates OK.
+        data={"quotes":{f"CGB{n}":{"price":v,"asOf":d,"dataStatus":"ok"}
+                        for n,v,d in [(2,1.4,"2026-12-22"),(10,1.7,"2026-12-21")]}}
+        cn=make_facts(data,NOW,{})["yieldCurves"]["cn"]
+        self.assertEqual([r["id"] for r in cn["rows"]],["CGB2","CGB10"])
+        self.assertEqual(cn["date"],"2026-12-22")
 
     def test_validate_and_preview(self):
         self.assertEqual(validate_analysis(ANALYSIS),ANALYSIS)
