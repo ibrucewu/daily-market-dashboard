@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ibrucewu.github.io/daily-market-dashboard/sitemap.xml
