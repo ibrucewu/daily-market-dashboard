@@ -1379,6 +1379,11 @@ new ResizeObserver(([entry])=>{
   sw.checked=read('atlas-toc',false);sync()
   sw.onchange=()=>{save('atlas-toc',sw.checked);sync()}
   addEventListener('scroll',()=>{if(sw.checked)spy()},{passive:true})
-  addEventListener('hashchange',()=>setTimeout(build,350))
+  /* V0.5.2 (BW): TOC follows the current page — nav clicks switch
+     pages without a hashchange, so rebuild on data-page change
+     (immediately and again after the page render settles). */
+  const rebuild=()=>{if(sw.checked){build();setTimeout(build,400)}}
+  addEventListener('hashchange',rebuild)
+  new MutationObserver(rebuild).observe(document.body,{attributes:true,attributeFilter:['data-page']})
   new MutationObserver(()=>{if(sw.checked&&document.body.dataset.page==='daily-brief')build()}).observe(document.querySelector('#daily-brief #report')||document.body,{childList:true})
 }
