@@ -309,3 +309,10 @@ html[data-mode=dark] .v5 #daily-brief #report .card{background:#1c1c1e}
  #daily-brief .field-change{font-size:12px}
  #daily-brief .field-change small{font-size:10px}
 }
+
+/* V0.4.8 (BW): brief page only — no colour blocks. Inner cards
+   lose the grey surface (specificity beats the V0.3.1 card rule);
+   hairlines and text remain. */
+html .v5 #daily-brief #report .card,html[data-mode=dark] .v5 #daily-brief #report .card{
+ background:transparent;border:0;border-radius:0;box-shadow:none}
+@media(prefers-color-scheme:dark){html[data-mode=auto] .v5 #daily-brief #report .card{background:transparent}}

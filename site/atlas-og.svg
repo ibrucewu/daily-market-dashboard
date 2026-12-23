@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="ATLAS">
 <rect width="1200" height="630" fill="#080808"/>
-<g transform="translate(470,105) scale(2.6)" fill="none" stroke="#FFFFFF" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round">
-<path d="M 61.7 24.8 A 27.9 27.9 0 1 0 77.9 50.8"/><path d="M 26.9 61.7 L 43 45.6 L 54.7 57.3 L 76.3 35.7"/></g>
+<g transform="translate(470,105) scale(2.6)" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M59.2 24.1 A27.5 27.5 0 1 0 76.7 55.9"/><path d="M34.7 55.7 L44.3 46.1 Q45.1 45.3 45.9 46.1 L53.5 53.7 Q54.3 54.5 55.1 53.7 L74.5 34.3"/></g>
 <text x="609" y="500" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="54" font-weight="600" letter-spacing="18" fill="#FFFFFF">ATLAS</text>
 <text x="603" y="552" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" letter-spacing="6" fill="#9a9a9e">全球行情看板</text>
 </svg>
