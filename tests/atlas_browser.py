@@ -215,7 +215,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.3.9'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.0'
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
@@ -249,11 +249,16 @@ with sync_playwright() as pw:
         assert page.evaluate("panels.macro.range.value")=='180' and page.evaluate("panels.cnrates.range.value")=='180'
         assert page.evaluate("(()=>{const th=document.querySelector('#daily-brief th');return !th||getComputedStyle(th).borderTopColor===getComputedStyle(th).borderBottomColor})()")
         assert 0<page.locator('#cnrates .month-end .month-row').count()<=24
-        title_xs=[]
+        title_xs=[];title_gaps=[]
         for pg in ('home','asia','global','daily-brief','search'):
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
             title_xs.append(page.locator('#page-heading h1').bounding_box()['x'])
+            # V0.4.0: title -> first content gap matches home (28px Web).
+            sel={'home':'#date','asia':'#stocks h2','global':'#stocks h2','daily-brief':'#daily-brief','search':'.v5-search-field'}[pg]
+            hb=page.locator('#page-heading h1').bounding_box();fb=page.locator(sel).bounding_box()
+            title_gaps.append(round(fb['y']-(hb['y']+hb['height'])))
         assert max(title_xs)-min(title_xs)<=2,title_xs
+        assert title_gaps==[28]*5,title_gaps
         page.locator('#settings').click()
         assert page.locator('#appVersion,#edit').count()==0
         assert '编辑布局' not in page.locator('#settingsDialog').inner_text()

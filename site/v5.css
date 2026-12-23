@@ -937,3 +937,20 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
   background-image:linear-gradient(to right,transparent 16px,var(--line) 16px calc(100% - 16px),transparent calc(100% - 16px));
   background-repeat:no-repeat;background-position:bottom;background-size:100% 1px}
 }
+
+/* V0.4.0 Title -> first-content gap unified to the home page
+   (BW: 首页标题距离第一行内容的间隙是对的，其余页面都按照这个
+   间隙调整). Measured baseline: Web 28px (title bottom -> date
+   line), H5 38px. Root cause: section.page-first padding-top
+   (6px Web / 10px H5) never applied — section:not(#overview)
+   carries an ID in :not() and outranked it, so 全球/亚盘 first
+   module sat 24px (Web) / 18px (H5) lower. Brief/search already
+   matched on Web; on H5 they sat 14px higher than home. */
+@media(min-width:768px){
+ .v5 main section.page-first:not(#overview){padding-top:0}
+}
+@media(max-width:767px){
+ /* 24 (heading->section) + 4 + 10 (sticky h2 top padding) = 38 */
+ .v5 main section.page-first:not(#overview){padding-top:4px}
+ .v5 main #daily-brief,.v5 #search-pane{margin-top:14px}
+}
