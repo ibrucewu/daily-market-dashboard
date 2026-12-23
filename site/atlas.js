@@ -1370,6 +1370,9 @@ new ResizeObserver(([entry])=>{
     let secs=[]
     if(page==='daily-brief')secs=[...document.querySelectorAll('#daily-brief #report section')]
     else if(page&&page!=='search')secs=[...document.querySelectorAll('main section')].filter(s=>s.offsetParent!==null&&s.querySelector('h2'))
+    /* V0.5.3 (BW): TOC order = visual page order (--page-order
+       from pageGroups), not DOM order — home 今日快讯 is last. */
+    secs.sort((a,b)=>(parseInt(getComputedStyle(a).order)||0)-(parseInt(getComputedStyle(b).order)||0))
     targets=secs.map(s=>({el:s,title:(s.querySelector('h2')?.textContent||s.id).trim()})).filter(x=>x.title)
     nav.replaceChildren(...targets.map((x,i)=>{const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.querySelector('span').textContent=x.title;b.onclick=()=>x.el.scrollIntoView({behavior:'smooth'});return b}))
     spy()

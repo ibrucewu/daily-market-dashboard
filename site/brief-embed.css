@@ -320,8 +320,13 @@ html .v5 #daily-brief #report .card,html[data-mode=dark] .v5 #daily-brief #repor
 /* V0.4.9 (BW): brief page ALL colour blocks gone. Universal
    transparent override; only data-viz marks (bars/tracks/
    segmented/badge tags) keep their fill. */
-#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr),
-#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr)::before,
-#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr)::after{
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2),
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2)::before,
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2)::after{
  background-color:transparent!important;box-shadow:none!important}
 #daily-brief #report .card{border:0!important;border-radius:0!important}
+
+/* V0.5.3 (BW): brief sticky section titles keep an opaque page
+   background so scrolled content is covered beneath them
+   (Web + H5; exempted from the V0.4.9 transparent rule above). */
+#daily-brief #report section>h2{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background-color:var(--page-bg);padding:10px 0 8px}

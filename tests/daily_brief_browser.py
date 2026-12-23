@@ -84,6 +84,8 @@ try:
             assert page.evaluate("getComputedStyle(document.querySelector('#report .field-name')).fontWeight")=='700'
             assert page.evaluate("document.querySelector('#report .field .metric').className.trim()")=='metric'
             assert page.locator("#section-5 h2").inner_text()=="05 美联储利率"
+            # V0.5.3: sticky brief title has opaque background cover.
+            assert page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('#section-5 h2'));return c.position==='sticky'&&c.backgroundColor!=='rgba(0, 0, 0, 0)'})()")
             assert page.locator("#section-8 .card").count()==0
             report_text=page.locator("#report").inner_text()
             for gone in ["全球市场行情日报","V4.0","数据日期","报价快照","国际铜","加密总市值","缺失","延迟","待核实","与预测市场","美联储下次利率预测","历史日报","今日市场主旋律","当前风险资产尚未形成一致的上涨趋势"]:
