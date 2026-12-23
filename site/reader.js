@@ -16,8 +16,8 @@ function masthead(){
   const d=today()
   $('#date').textContent=stamp(new Date())
   const changes=lists.stocks.map(([k])=>snapshot.quotes[k]?.returns?.['1D']).filter(Number.isFinite)
-  const up=changes.filter(v=>v>0).length,down=changes.filter(v=>v<0).length
-  $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b><span>${changes.length-up-down} 平</span>`:''
+  const up=changes.filter(v=>v>=0).length,down=changes.filter(v=>v<0).length
+  $('#breadth').innerHTML=changes.length?`<b class="up">↑ ${up} 涨</b><b class="down">↓ ${down} 跌</b>`:''
   for(const btn of all('.quote')){
     const k=btn.dataset.go,q=snapshot.quotes[k]
     const unit={BTC:'USD',XAUUSD:'USD',DEXCHUS:'CNY'}[k]
@@ -390,52 +390,6 @@ function mark(id,key){
   if(typeof initSegmented==='function')initSegmented()
 }
 
-/* Right TOC tick nav (Web only, Framer dynamic side nav style):
-   small horizontal ticks; current module is a blue tick + title;
-   hovering expands all titles and magnifies ticks near the
-   cursor; click jumps to the module. */
-const tocLabels={overview:'总览',stocks:'股票市场',briefing:'AI 数据小结',sentiment:'市场恐贪指标',news:'今日快讯',crypto:'加密货币',oil:'贵金属与原油',fx:'外汇兑人民币',rates:'美国国债',cnrates:'中国国债',chart:'周期涨跌',macro:'宏观经济',predictions:'预测市场'}
-let tocEl=null,tocItems=[],tocTicking=false
-function tocTargets(pageId,ids){
-  if(pageId==='daily-brief')return all('#daily-brief #report section[id^="section-"]').map(el=>({el,label:el.querySelector('h2')?.textContent.trim()||el.id}))
-  return (ids||[]).map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden).map(el=>({el,label:tocLabels[el.id]||el.querySelector('h2')?.textContent.trim()||el.id}))
-}
-function syncToc(pageId,ids){
-  if(!tocEl){
-    tocEl=document.createElement('nav');tocEl.className='toc-nav';tocEl.setAttribute('aria-label','本页导航')
-    document.body.append(tocEl)
-    tocEl.addEventListener('mousemove',e=>{
-      for(const b of tocItems){
-        const r=b.getBoundingClientRect(),d=Math.abs(e.clientY-(r.top+r.height/2))
-        const s=1+0.9*Math.exp(-(d*d)/(2*36*36))
-        b.style.setProperty('--toc-scale',s.toFixed(3))
-      }
-    })
-    tocEl.addEventListener('mouseleave',()=>tocItems.forEach(b=>b.style.removeProperty('--toc-scale')))
-    new MutationObserver(()=>{if(document.body.dataset.page==='daily-brief')syncToc('daily-brief',[])}).observe($('#daily-brief'),{childList:true,subtree:true})
-  }
-  const targets=tocTargets(pageId,ids)
-  tocEl.hidden=targets.length<2
-  tocEl.replaceChildren()
-  tocItems=targets.map(({el,label})=>{
-    const b=document.createElement('button');b.type='button';b.dataset.target=el.id
-    b.setAttribute('aria-label','跳转到'+label)
-    b.innerHTML=`<span>${esc(label)}</span><i></i>`
-    b.onclick=()=>el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})
-    tocEl.append(b);return b
-  })
-  tocSpy()
-}
-function tocSpy(){
-  if(!tocItems.length)return
-  let active=tocItems[0]
-  for(const b of tocItems){
-    const el=document.getElementById(b.dataset.target)
-    if(el&&el.getBoundingClientRect().top<=innerHeight*0.35)active=b
-  }
-  for(const b of tocItems){b.classList.toggle('active',b===active);if(b===active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
-}
-window.addEventListener('scroll',()=>{if(!tocTicking){tocTicking=true;requestAnimationFrame(()=>{tocTicking=false;tocSpy()})}},{passive:true})
 function pageView(id,ids){
   for(const key of defaults){const section=document.getElementById(key);section.classList.toggle('mobile-current',ids.includes(key));if(pageGroups[id])section.classList.remove('concealed')}
   const heading=$('#page-heading')
@@ -451,7 +405,6 @@ function pageView(id,ids){
   mark(id)
   const h1=heading.querySelector('h1');h1.classList.remove('title-in');void h1.offsetWidth;h1.classList.add('title-in')
   main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in')
-  syncToc(pageId,ids)
 }
 // Europe (DAX/STOXX50) lives only in the Daily Brief snapshot; inject
 // it into the global stocks list instead of a separate module (V0.4.1).

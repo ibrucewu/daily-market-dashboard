@@ -161,3 +161,8 @@ th,td{border-inline:0}
  .field-change{font-size:12px}
  .field-change small{font-size:10px}
 }
+
+/* V0.4.8 (BW): standalone brief — no colour blocks, same as embedded. */
+#report .card,:root[data-mode=dark] #report .card,#daily-brief #report>.card .card{
+ background:transparent;border:0;border-radius:0;box-shadow:none}
+@media(prefers-color-scheme:dark){:root[data-mode=auto] #report .card{background:transparent}}

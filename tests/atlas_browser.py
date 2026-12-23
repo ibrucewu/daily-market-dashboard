@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.7'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.8'
         # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
         # carry info tooltips, latest price shows its unit, and
         # settings dropdowns have no blue focus box.
@@ -222,12 +222,9 @@ with sync_playwright() as pw:
         page.locator('#settingsDialog select').first.focus()
         assert page.evaluate("(()=>{const s=document.querySelector('#settingsDialog select');const c=getComputedStyle(s);return c.outlineStyle==='none'&&c.boxShadow==='none'})()")
         page.locator('#settingsDone').click()
-        # V0.4.4: right TOC ticks on Web, current blue + title,
-        # hover expands titles, click jumps to the module.
-        assert page.evaluate("""(()=>{const nav=document.querySelector('.toc-nav');if(!nav||nav.hidden)return false;const btns=[...nav.querySelectorAll('button')];const act=nav.querySelector('button.active');return btns.length>=2&&!!act&&getComputedStyle(act.querySelector('i')).backgroundColor===getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||!!act&&getComputedStyle(act.querySelector('span')).opacity==='1'})()""")
-        page.locator('.toc-nav').hover()
-        page.wait_for_timeout(250)
-        assert page.evaluate("[...document.querySelectorAll('.toc-nav button span')].every(s=>getComputedStyle(s).opacity==='1')")
+        # V0.4.8: right TOC removed (BW); breadth has no 平.
+        assert page.locator('.toc-nav').count()==0
+        assert '平' not in page.locator('#breadth').inner_text()
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0
         assert page.evaluate("['#date','#breadth','#breadth b'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).fontWeight==='400'})")
@@ -279,7 +276,7 @@ with sync_playwright() as pw:
             hb=page.locator('#page-heading h1').bounding_box();fb=page.locator(sel).bounding_box()
             title_gaps.append(round(fb['y']-(hb['y']+hb['height'])))
         assert max(title_xs)-min(title_xs)<=2,title_xs
-        assert title_gaps==[28,12,12,28,28],title_gaps
+        assert title_gaps==[28,30,30,28,28],title_gaps
         assert page.evaluate("[...document.querySelectorAll('.segments,.rate-tabs')].every(e=>{const c=getComputedStyle(e);return c.marginTop==='0px'&&c.marginBottom==='0px'})")
         page.locator('#settings').click()
         assert page.locator('#appVersion,#edit').count()==0
