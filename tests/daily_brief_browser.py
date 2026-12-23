@@ -82,7 +82,7 @@ try:
             # V0.4.3: core field style matches compare-price.
             assert page.locator('#report .field').count()>=1
             assert page.evaluate("getComputedStyle(document.querySelector('#report .field-name')).fontWeight")=='700'
-            assert page.evaluate("document.querySelector('#report .field .metric').className")=='metric'
+            assert page.evaluate("document.querySelector('#report .field .metric').className.trim()")=='metric'
             assert page.locator("#section-5 h2").inner_text()=="05 美联储利率"
             assert page.locator("#section-8 .card").count()==0
             report_text=page.locator("#report").inner_text()
