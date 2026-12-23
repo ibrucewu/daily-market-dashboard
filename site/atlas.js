@@ -9,7 +9,7 @@ const today=()=>beijing(Date.now())
 const shift=(s,n)=>iso(Date.parse(s)+n*day)
 
 const lists={stocks:[...usItems,...asiaItems],crypto:cryptoItems,oil:commodityItems,fx:groups.DEXCHUS,rates:groups.DGS10.slice()}
-const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:displayUnit(unit||'%')}]))
+const assets=Object.fromEntries(Object.values(lists).flat().map(([k,name,unit])=>[k,{name,unit:displayUnit(unit||'%'),rawUnit:unit||'%'}]))
 const panels={}
 const main=$('main')
 const defaults=all('main section:not(#daily-brief section)').map(s=>s.id)
@@ -776,11 +776,12 @@ function stockList(p){
   const region=p.category.value==='亚太'?asiaItems:p.category.value==='美洲'?usItems:lists.stocks
   return lists.stocks.filter(item=>region.includes(item)&&snapshot?.quotes[item[0]])
 }
+const headerInfo={'日涨跌':'与上一交易日收盘价相比的涨跌幅（利率为基点变化）','7日':'与 7 个自然日前最近一个观测值相比的涨跌幅','1月':'与 1 个月前最近一个观测值相比的涨跌幅','YTD':'与上年末最后一个观测值相比的年初至今涨跌幅','本周':'与上周最后一个观测值相比的本周涨跌幅','14天':'与 14 个自然日前最近一个观测值相比的涨跌幅','3月':'与 3 个月前最近一个观测值相比的涨跌幅','6月':'与 6 个月前最近一个观测值相比的涨跌幅','12月':'与 12 个月前最近一个观测值相比的涨跌幅'}
 function table(p,labels,entries){
   const box=document.createElement('div')
   box.className='scroll'
   if(!entries.length){p.body.insertAdjacentHTML('beforeend','<p>该区间暂无数据</p>');return}
-  box.innerHTML=`<table><thead><tr>${labels.map(t=>`<th><button>${t}</button></th>`).join('')}</tr></thead><tbody>${entries.map(([key,...cells])=>`<tr data-key="${esc(key)}">${cells.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  box.innerHTML=`<table><thead><tr>${labels.map(t=>`<th><button${headerInfo[t]?` title="${headerInfo[t]}"`:''}>${t}</button></th>`).join('')}</tr></thead><tbody>${entries.map(([key,...cells])=>`<tr data-key="${esc(key)}">${cells.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`
   p.body.append(box)
   all('thead button',box).forEach((b,i)=>b.onclick=()=>{
     const dir=b.dataset.dir==='1'?-1:1

@@ -79,17 +79,15 @@ function quoteTable(p,items,rows,common){
     const q=snapshot.quotes[k]
     if(!q)continue
     const idx=keys.indexOf(k),r=rows[k]
-    const stamp=(snapshot.us?.[k]||snapshot.asia?.[k])?.quoteTime
     const box=`<label><input type="checkbox" data-key="${k}" aria-label="对比 ${name}" ${idx>=0?'checked':''}></label>`
     const label=`${box}<button data-single="${k}">${name}</button>`
-    const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit}</small>${referenceLabel(k)}${q.dataStatus==='stale'?' · 上期':''}</button>`
-    const val=idx>=0&&keys.length>1&&!isRate(k)?common.get(k):r.delta
+    const detail=`<button class="asset" data-id="${k}" title="查看来源和九周期">${price(k,q.price)} <small>${assets[k].unit||assets[k].rawUnit||''}</small>${referenceLabel(k)}${q.dataStatus==='stale'?' · 上期':''}</button>`
     const fixed=['7D','1M','YTD','WTD','14D','3M','6M','1Y'].map(t=>change(q.returns[t],k))
     const size=p.id==='fx'?snapshot.moneyRanking?.usd[q.symbol.slice(0,3)]:snapshot.caps?.[k]
     const extra=showSize?[size?`<span data-value="${size}">${formatUsdCompact(size)}</span>`:'—']:[]
-    entries.push([k,label,detail,...extra,change(q.returns['1D'],k),change(val,k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),esc(stamp||q.asOf),...fixed.slice(3)])
+    entries.push([k,label,detail,...extra,change(q.returns['1D'],k),...fixed.slice(0,3),spark(r.pts,r.status==='ok'&&p.range.value!=='custom'),...fixed.slice(3)])
   }
-  table(p,['对比　名称','最新价',...(showSize?[p.id==='fx'?'广义货币（美元）':'市值（美元）']:[]),'日涨跌','区间涨跌','7日','1月','YTD','走势','观测时间','本周','14天','3月','6月','12月'],entries)
+  table(p,['对比　名称','最新价',...(showSize?[p.id==='fx'?'广义货币（美元）':'市值（美元）']:[]),'日涨跌','7日','1月','YTD','走势','本周','14天','3月','6月','12月'],entries)
   for(const tr of all('tbody tr',p.body)){
     const k=tr.dataset.key,i=keys.indexOf(k)
     if(i>=0){tr.classList.add('picked');tr.style.setProperty('--series','var(--c'+i+')')}
@@ -391,6 +389,53 @@ function mark(id,key){
   if(navLens&&!navDrag?.dragging)placeLens(activeTab())
   if(typeof initSegmented==='function')initSegmented()
 }
+
+/* Right TOC tick nav (Web only, Framer dynamic side nav style):
+   small horizontal ticks; current module is a blue tick + title;
+   hovering expands all titles and magnifies ticks near the
+   cursor; click jumps to the module. */
+const tocLabels={overview:'总览',stocks:'股票市场',briefing:'AI 数据小结',sentiment:'市场恐贪指标',news:'今日快讯',crypto:'加密货币',oil:'贵金属与原油',fx:'外汇兑人民币',rates:'美国国债',cnrates:'中国国债',chart:'周期涨跌',macro:'宏观经济',predictions:'预测市场'}
+let tocEl=null,tocItems=[],tocTicking=false
+function tocTargets(pageId,ids){
+  if(pageId==='daily-brief')return all('#daily-brief #report section[id^="section-"]').map(el=>({el,label:el.querySelector('h2')?.textContent.trim()||el.id}))
+  return (ids||[]).map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden).map(el=>({el,label:tocLabels[el.id]||el.querySelector('h2')?.textContent.trim()||el.id}))
+}
+function syncToc(pageId,ids){
+  if(!tocEl){
+    tocEl=document.createElement('nav');tocEl.className='toc-nav';tocEl.setAttribute('aria-label','本页导航')
+    document.body.append(tocEl)
+    tocEl.addEventListener('mousemove',e=>{
+      for(const b of tocItems){
+        const r=b.getBoundingClientRect(),d=Math.abs(e.clientY-(r.top+r.height/2))
+        const s=1+0.9*Math.exp(-(d*d)/(2*36*36))
+        b.style.setProperty('--toc-scale',s.toFixed(3))
+      }
+    })
+    tocEl.addEventListener('mouseleave',()=>tocItems.forEach(b=>b.style.removeProperty('--toc-scale')))
+    new MutationObserver(()=>{if(document.body.dataset.page==='daily-brief')syncToc('daily-brief',[])}).observe($('#daily-brief'),{childList:true,subtree:true})
+  }
+  const targets=tocTargets(pageId,ids)
+  tocEl.hidden=targets.length<2
+  tocEl.replaceChildren()
+  tocItems=targets.map(({el,label})=>{
+    const b=document.createElement('button');b.type='button';b.dataset.target=el.id
+    b.setAttribute('aria-label','跳转到'+label)
+    b.innerHTML=`<span>${esc(label)}</span><i></i>`
+    b.onclick=()=>el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})
+    tocEl.append(b);return b
+  })
+  tocSpy()
+}
+function tocSpy(){
+  if(!tocItems.length)return
+  let active=tocItems[0]
+  for(const b of tocItems){
+    const el=document.getElementById(b.dataset.target)
+    if(el&&el.getBoundingClientRect().top<=innerHeight*0.35)active=b
+  }
+  for(const b of tocItems){b.classList.toggle('active',b===active);if(b===active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
+}
+window.addEventListener('scroll',()=>{if(!tocTicking){tocTicking=true;requestAnimationFrame(()=>{tocTicking=false;tocSpy()})}},{passive:true})
 function pageView(id,ids){
   for(const key of defaults){const section=document.getElementById(key);section.classList.toggle('mobile-current',ids.includes(key));if(pageGroups[id])section.classList.remove('concealed')}
   const heading=$('#page-heading')
@@ -406,6 +451,7 @@ function pageView(id,ids){
   mark(id)
   const h1=heading.querySelector('h1');h1.classList.remove('title-in');void h1.offsetWidth;h1.classList.add('title-in')
   main.classList.remove('page-in');void main.offsetWidth;main.classList.add('page-in')
+  syncToc(pageId,ids)
 }
 // Europe (DAX/STOXX50) lives only in the Daily Brief snapshot; inject
 // it into the global stocks list instead of a separate module (V0.4.1).
