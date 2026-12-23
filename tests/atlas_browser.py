@@ -71,7 +71,7 @@ def check_mobile(page, width, height, errors):
     assert page.locator("#crypto").is_visible()
     nav.locator('[href="#home"]').click()
     page.wait_for_selector("#overview.mobile-current",state="visible")
-    assert page.locator("#alerts").is_visible()
+    assert page.locator("#alerts").count()==0
     assert page.locator("#news").is_visible()
     # The search test deliberately selected a single asset; reset the app before
     # independently testing default three-asset comparisons.
@@ -100,8 +100,6 @@ def check_mobile(page, width, height, errors):
             assert page.locator("#rates .rate-tabs button").count()==11
     go("chart")
     assert page.locator("#chart .comparison").count()==3
-    go("alerts")
-    assert page.locator("#alerts .signals article:visible").count()==3
     go("predictions")
     ends=page.locator("#predictions time").evaluate_all("els=>els.map(el=>el.dateTime)")
     assert ends==sorted(ends)
@@ -215,7 +213,14 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.0'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.1'
+        # V0.4.1: no 全球市场 module title; home date/breadth not bold.
+        assert page.locator('#stocks h2').count()==0
+        assert page.evaluate("['#date','#breadth','#breadth b'].every(s=>{const e=document.querySelector(s);return !e||getComputedStyle(e).fontWeight==='400'})")
+        # V0.4.1 batch: alerts/fxNote/briefing-meta gone, europe in list, sticky head, left align.
+        assert page.locator('#alerts,#fxNote,#briefing-meta,.regional-brief').count()==0
+        assert page.evaluate("getComputedStyle(document.querySelector('#crypto .head')).position")=='sticky'
+        assert page.evaluate("(()=>{const t=document.querySelector('#page-heading h1').getBoundingClientRect().x;const c=document.querySelector('#stocks .compare-price');return !c||Math.abs(c.getBoundingClientRect().x-t)<=2})()")
         # V0.2.8: 页面设置 text entry, one-line stamp, selected tab visible.
         assert page.locator('#settings').inner_text().strip()=='页面设置'
         assert page.locator('.page-settings').inner_text().strip()=='页面设置'
@@ -223,7 +228,7 @@ with sync_playwright() as pw:
         import re as _re
         assert _re.match(r'^\d{4}-\d{2}-\d{2} · (AM|PM) \d{1,2}:\d{2} · 星期[日一二三四五六]$',page.locator('#date').inner_text().strip())
         assert page.evaluate("(()=>{const b=document.querySelector('#macro .periods button[aria-pressed=true]');return !!b&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
-        assert page.evaluate("getComputedStyle(document.querySelector('#stocks .head>h2')).position") in ('sticky','static')
+        assert page.evaluate("getComputedStyle(document.querySelector('#crypto .head>h2')).position") in ('sticky','static')
         # V0.1.8: nav order home/global/asia/brief/search.
         assert page.evaluate("[...document.querySelectorAll('.v5-nav a')].map(a=>a.dataset.page)")==['home','global','asia','daily-brief','search']
         # V0.1.9: hero icons (data URI), unit inline with price, full-width spark.
@@ -237,7 +242,7 @@ with sync_playwright() as pw:
         # V0.2.0: news has no tabs, today only, important first; no disclaimer; 2-decimal CNY/USD prices.
         assert not page.locator('#news .tools').is_visible()
         assert page.locator('#news .topics').count()==0
-        assert '不构成投资建议' not in page.locator('#briefing-meta').inner_text()
+        assert page.locator('#briefing-meta,#fxNote').count()==0
         assert '共同区间' not in page.locator('body').inner_text()
         assert page.locator('#macro .periods button').all_inner_texts()==['近180天','近1年','近2年']
         # V0.2.1: theme-color matches page bg; segments single-row scrollable.
@@ -254,7 +259,7 @@ with sync_playwright() as pw:
             top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
             title_xs.append(page.locator('#page-heading h1').bounding_box()['x'])
             # V0.4.0: title -> first content gap matches home (28px Web).
-            sel={'home':'#date','asia':'#stocks h2','global':'#stocks h2','daily-brief':'#daily-brief','search':'.v5-search-field'}[pg]
+            sel={'home':'#date','asia':'#stocks .tools','global':'#stocks .tools','daily-brief':'#daily-brief','search':'.v5-search-field'}[pg]
             hb=page.locator('#page-heading h1').bounding_box();fb=page.locator(sel).bounding_box()
             title_gaps.append(round(fb['y']-(hb['y']+hb['height'])))
         assert max(title_xs)-min(title_xs)<=2,title_xs
@@ -394,7 +399,6 @@ with sync_playwright() as pw:
             page.screenshot(path=out/f'{width}-{mode}-insights.png')
             if page.locator('#briefing').is_visible():
                 assert page.locator('#briefing h2').bounding_box()['y'] >= 0
-                assert page.locator('#briefing-meta').is_visible()
             for section in ['briefing','sentiment']:
                 if not page.locator('#'+section).evaluate('el=>el.hidden'):
                     visit(section)
@@ -423,9 +427,6 @@ with sync_playwright() as pw:
         assert page.locator('#stocks .end-label').count()
         visit('news')
         assert page.evaluate("""()=>{const tags=[...document.querySelectorAll('#news .feed article .important')];const arts=[...document.querySelectorAll('#news .feed article')];return !tags.length||arts.slice(0,tags.length).every(a=>a.querySelector('.important'))}""")
-        visit('alerts')
-        assert page.locator('#alerts .signals article:visible').count()==3
-        assert not page.locator('#alerts .tools').is_visible()
         visit('stocks')
         page.evaluate('scrollTo(0, innerHeight*0.4)')
         page.wait_for_selector('#toTop',state='hidden')
@@ -456,10 +457,8 @@ with sync_playwright() as pw:
         visit('predictions')
         ends=page.locator('#predictions time').evaluate_all('els=>els.map(el=>el.dateTime)')
         assert ends==sorted(ends)
-        visit('alerts')
-        assert page.locator('#alerts').bounding_box()['width'] >= page.locator('main').bounding_box()['width']*.85
         if width in (1440,390):
-            for section in ['predictions','rates','alerts','macro']:
+            for section in ['predictions','rates','macro']:
                 visit(section)
                 panel=page.locator('#'+section)
                 if panel.is_visible():
