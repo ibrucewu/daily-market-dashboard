@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.5.2'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.5.3'
         # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
         # carry info tooltips, latest price shows its unit, and
         # settings dropdowns have no blue focus box.
@@ -237,11 +237,16 @@ with sync_playwright() as pw:
         # V0.5.2: no blue focus line on TOC buttons while scrolling.
         page.locator('.toc-nav button').first.focus()
         assert page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.toc-nav button'));return c.outlineStyle==='none'&&c.boxShadow==='none'})()")
+        # V0.5.3: no accent ::after underline on TOC active button
+        # (style.css nav .active:after must not leak into .toc-nav).
+        assert page.evaluate("(()=>{const b=document.querySelector('.toc-nav button.active');if(!b)return false;const c=getComputedStyle(b,'::after');return c.content==='none'||c.display==='none'})()")
         # V0.5.2: TOC titles follow the current page after switching.
         top.locator('[href="#global"]').click();page.wait_for_timeout(600)
         assert '加密货币' in page.evaluate("[...document.querySelectorAll('.toc-nav button span')].map(s=>s.textContent)")
         top.locator('[href="#home"]').click();page.wait_for_timeout(600)
         assert '今日快讯' in page.evaluate("[...document.querySelectorAll('.toc-nav button span')].map(s=>s.textContent)")
+        # V0.5.3: TOC order follows visual page order, 今日快讯 last.
+        assert page.evaluate("[...document.querySelectorAll('.toc-nav button span')].map(s=>s.textContent)")[-1]=='今日快讯'
         assert '平' not in page.locator('#breadth').inner_text()
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0

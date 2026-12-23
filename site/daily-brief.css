@@ -168,8 +168,11 @@ th,td{border-inline:0}
 @media(prefers-color-scheme:dark){:root[data-mode=auto] #report .card{background:transparent}}
 
 /* V0.4.9 (BW): standalone brief, same all-transparent rule. */
-#report *:not(.positive,.negative,.track,.segmented,.badge,hr),
-#report *:not(.positive,.negative,.track,.segmented,.badge,hr)::before,
-#report *:not(.positive,.negative,.track,.segmented,.badge,hr)::after{
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2),
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2)::before,
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr,h2)::after{
  background-color:transparent!important;box-shadow:none!important}
 #report .card{border:0!important;border-radius:0!important}
+
+/* V0.5.3 (BW): standalone brief sticky titles, opaque cover. */
+#report section>h2{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background-color:var(--bg);padding:10px 0 8px}

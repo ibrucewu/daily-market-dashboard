@@ -1044,6 +1044,9 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5 main #overview{margin-top:-14px}
 }
 .toc-nav button:focus,.toc-nav button:focus-visible,.toc-nav button:active{outline:none;box-shadow:none}
+/* V0.5.3 (BW): style.css nav .active:after (accent underline)
+   also matches the TOC nav's active button — kill it there. */
+.toc-nav button.active::after{content:none;display:none}
 /* Settings switches: on = green, off = grey, in every mode
    (auto-dark grey rule previously outranked :checked green). */
 #settingsDialog .ios-switch{background:#e9e9ea}
