@@ -980,3 +980,25 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
  .v5 main #daily-brief #report section>h2{
   position:sticky;top:0;z-index:30;background:var(--page-bg);padding:10px 0 8px}
 }
+
+/* V0.4.3 (BW): 亚盘大标题到 Tabs 间隙 24px，去掉 Tabs 上下
+   多余间隙，全局检查。Measured before: Web title->tabs 44px
+   (28 heading gap + 10 head top padding + 6 segments margin),
+   H5 40px (24 + 14 section padding + 2 segments margin).
+   Segments/rate-tabs carry no vertical margin anywhere; the
+   Web head keeps its 10/8 sticky padding (breathing room when
+   pinned) but negative margins cancel it in flow, so tabs sit
+   flush at the section content top and content follows 6px
+   below the tabs. Asia/global first module: 28-4=24px. */
+.v5 .segments,.v5 #rates .rate-tabs{margin-block:0}
+@media(min-width:768px){
+ .v5 main section .head,.v5 main section>h2,.v5 #briefing .controls{
+  margin-top:-10px;margin-bottom:-2px}
+ .v5[data-page=asia] main #stocks.page-first,
+ .v5[data-page=global] main #stocks.page-first{margin-top:-4px}
+}
+@media(max-width:767px){
+ /* 24 heading gap + 0 = 24px title -> tabs (was padding 14). */
+ .v5[data-page=asia] main #stocks.page-first,
+ .v5[data-page=global] main #stocks.page-first{padding-top:0}
+}
