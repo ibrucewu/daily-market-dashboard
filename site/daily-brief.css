@@ -140,3 +140,24 @@ th,td{border-inline:0}
 @media(min-width:768px) and (prefers-color-scheme:dark){
  :root[data-mode=auto] #report>.card{background:transparent}
 }
+
+/* V0.4.3 (BW): brief date same size as home time (16px Web /
+   14px H5), same line height. */
+.brief-stamp{font-size:16px;line-height:24px}
+@media(max-width:767px){
+ .brief-stamp{font-size:14px;line-height:20px}
+}
+
+/* V0.4.3 (BW) field style unified with global/asia compare-price. */
+.grid:has(>.field){gap:16px}
+.field{display:grid;gap:5px;align-content:start;padding:0}
+.field-name{font-size:14px;font-weight:700;line-height:1.55;color:var(--ink)}
+.field .metric{font-size:clamp(18px,1.6vw,26px);font-weight:700;line-height:1.55;color:var(--ink);margin:0}
+.field-change{font-size:14px;line-height:1.55}
+.field-change small{font-size:13px;color:var(--muted)}
+@media(max-width:767px){
+ .field-name{font-size:12px}
+ .card .grid .field .metric{font-size:14px}
+ .field-change{font-size:12px}
+ .field-change small{font-size:10px}
+}

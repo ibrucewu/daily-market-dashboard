@@ -284,3 +284,28 @@ html[data-mode=dark] .v5 #daily-brief #report .card{background:#1c1c1e}
 @media(min-width:768px) and (prefers-color-scheme:dark){
  html[data-mode=auto] .v5 #daily-brief #report>.card{background:transparent}
 }
+
+/* V0.4.3 (BW): brief date same size as home time (16px Web /
+   14px H5, matching #date), same line height. */
+#daily-brief .brief-stamp{font-size:16px;line-height:24px}
+@media(max-width:767px){
+ #daily-brief .brief-stamp{font-size:14px;line-height:20px}
+}
+
+/* V0.4.3 (BW) field style unified with global/asia compare-price
+   (名称/大数字黑色/涨跌%+日变动): name 14/700 ink, value
+   clamp(18px,1.6vw,26px)/700 ink, change 14 with muted label,
+   5px row gap, no card padding. H5 matches compare-price row
+   sizes (12/14/12). */
+#daily-brief .grid:has(>.field){gap:16px}
+#daily-brief .field{display:grid;gap:5px;align-content:start;padding:0}
+#daily-brief .field-name{font-size:14px;font-weight:700;line-height:1.55;color:var(--ink)}
+#daily-brief .field .metric{font-size:clamp(18px,1.6vw,26px);font-weight:700;line-height:1.55;color:var(--ink);margin:0}
+#daily-brief .field-change{font-size:14px;line-height:1.55}
+#daily-brief .field-change small{font-size:13px;color:var(--muted)}
+@media(max-width:767px){
+ #daily-brief .field-name{font-size:12px}
+ #daily-brief .card .grid .field .metric{font-size:14px}
+ #daily-brief .field-change{font-size:12px}
+ #daily-brief .field-change small{font-size:10px}
+}
