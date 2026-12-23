@@ -57,7 +57,7 @@ const interfaceText={
   '涨':'up','跌':'down','平':'flat','全部':'All','美洲':'Americas','亚太':'Asia Pacific','添加对比':'Compare','＋ 添加对比':'+ Compare','自定义':'Custom',
   '名称':'Name','对比':'Compare','最新价':'Price','日涨跌':'Day','区间涨跌':'Return','走势':'Trend','观测时间':'As of','本周':'Week','上期':'Previous','较前收':'vs close',
   '市场快讯':'Market news','宏观经济':'Economy','市场恐贪指标':'Market sentiment','美国国债与流动性':'US Treasuries & liquidity','中国国债与流动性':'China bonds & liquidity',
-  'AI 市场研判':'AI outlook','近期关注焦点':'Watchlist','全球流动性预警':'Liquidity alerts','预测市场 · Polymarket':'Predictions · Polymarket',
+  'AI 数据小结':'AI data summary','数据小结':'Data summary','数据描述':'Data description','全球流动性预警':'Liquidity alerts','预测市场 · Polymarket':'Predictions · Polymarket',
   '搜索':'Search','页面设置':'Page Settings','设置':'Settings','实际':'Actual','前值':'Previous','预期':'Forecast','公布日':'Release','较上期':'Change','查看走势':'View trend','指标 / 统计期':'Indicator / period',
   '最新快照':'Latest','最新':'Latest','今日':'Today','突发':'Breaking','高影响':'High impact','美国':'US','中国':'China','国内':'China','海外':'Global','加密':'Crypto',
   '点':'pts','元':'CNY','美元/盎司':'USD/oz','美元/桶':'USD/bbl','标普500':'S&P 500','纳斯达克综合':'Nasdaq Composite','纳斯达克100':'Nasdaq 100','道琼斯':'Dow Jones',

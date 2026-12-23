@@ -31,7 +31,7 @@ SYSTEM_PROMPT = (
     '1. 严禁编造任何输入中未提供的价格、涨跌幅、日期、政策、日程或新闻。\n'
     '2. 明确区分"盘中最新"与"滞后/周度/月度"数据（例如 FRED 外汇按周发布、宏观为月/季度数据），切勿把滞后数据表述成今日盘中异动。\n'
     '3. 若某模块输入数据为空（如 calendar 无待公布事件），必须如实说明"当前快照暂无相关数据"，不得臆测。\n'
-    '4. 禁止给出买卖建议、点位预测或个股推荐。\n'
+    '4. 只作纯数据描述：只陈述数据变化与已观测事实，不作结论性或建议性表述。禁止买入、卖出、加仓、减仓、增持、减持、建仓、清仓、抄底、逃顶、看多、看空、做多、做空、止损、止盈、逢低、追高、抛售、布局、建议、推荐等词句，禁止点位预测或个股推荐。\n'
     '5. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段结构如下：\n'
     '{\n'
     '  "headline": "一句话概括当前全球市场主线（15-36字）",\n'
@@ -61,6 +61,14 @@ SYSTEM_PROMPT = (
 )
 
 FENCE_RE = re.compile(r'^```(?:json)?\s*|\s*```$', re.I)
+ADVISORY_RE = re.compile(r'买入|卖出|加仓|减仓|增持|减持|建仓|清仓|抄底|逃顶|看多|看空|做多|做空|止损|止盈|逢低|追高|抛售|布局|建议|推荐|值得关注|可以关注|谨慎参与|积极参与')
+
+
+def clean_copy(text):
+    """Drop whole sentences with conclusive/advisory wording;
+    keep only plain data description."""
+    parts = re.split(r'(?<=[。；\n])', str(text or ''))
+    return ''.join(p for p in parts if not ADVISORY_RE.search(p)).strip(' ，；')
 
 
 def resolve_config(env=None):
@@ -304,25 +312,28 @@ def parse_ai_response(raw):
     if not isinstance(parsed, dict):
         raise ValueError('AI output is not a JSON object')
     highlights = [
-        dict(topic=str(h['topic']).strip()[:24], text=str(h['text']).strip()[:160])
+        dict(topic=clean_copy(h['topic'])[:24], text=clean_copy(h['text'])[:160])
         for h in (parsed.get('highlights') or [])
         if isinstance(h, dict) and h.get('topic') and h.get('text')
-    ][:5]
+    ]
+    highlights = [h for h in highlights if h['topic'] and h['text']][:5]
     watchpoints = [
-        str(w).strip()[:140]
+        clean_copy(w)[:140]
         for w in (parsed.get('watchpoints') or [])
         if isinstance(w, str) and w.strip()
-    ][:4]
+    ]
+    watchpoints = [w for w in watchpoints if w][:4]
     raw_modules = parsed.get('modules') if isinstance(parsed.get('modules'), dict) else {}
     modules = {
-        k: str(raw_modules[k]).strip()[:260]
+        k: clean_copy(raw_modules[k])[:260]
         for k in MODULE_IDS
         if isinstance(raw_modules.get(k), str) and raw_modules[k].strip()
     }
+    modules = {k: v for k, v in modules.items() if v}
     return dict(
-        headline=str(parsed.get('headline') or '').strip()[:80],
+        headline=clean_copy(parsed.get('headline'))[:80],
         sentiment=str(parsed.get('sentiment') or '').strip()[:20],
-        summary=str(parsed.get('summary') or '').strip()[:400],
+        summary=clean_copy(parsed.get('summary'))[:400],
         highlights=highlights,
         watchpoints=watchpoints,
         modules=modules,

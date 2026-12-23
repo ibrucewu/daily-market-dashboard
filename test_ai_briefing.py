@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ai_briefing import MODULE_IDS, load_briefing, resolve_config
+from ai_briefing import MODULE_IDS, clean_copy, load_briefing, resolve_config
 
 BJ = ZoneInfo('Asia/Shanghai')
 NOW = datetime(2026, 12, 18, 12, 0, tzinfo=BJ)
@@ -159,3 +159,11 @@ class AiBriefingTests(unittest.TestCase):
         self.assertEqual(cfg['providerName'], '通义千问')
         self.assertEqual(cfg['model'], 'qwen-turbo')
         self.assertEqual(cfg['refreshHours'], 6.0)
+
+
+class CleanCopyTest(unittest.TestCase):
+    def test_strips_advisory_sentences(self):
+        # V0.3.5: pure data description only.
+        self.assertEqual(clean_copy("标普500上涨1.10%。建议逢低买入。"), "标普500上涨1.10%。")
+        self.assertEqual(clean_copy("看空美元；美元指数下跌0.20%。"), "美元指数下跌0.20%。")
+        self.assertEqual(clean_copy("建议加仓。"), "")

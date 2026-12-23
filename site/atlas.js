@@ -1173,14 +1173,15 @@ function render(data){
     sent.textContent = b.sentiment || ''
     sent.hidden = !b.sentiment
     sent.className = 'badge badge-' + statusTone(b.sentiment || '')
-    $('#briefing-headline').textContent = b.headline
-    $('#briefing-summary').textContent = b.summary
+    const cleanBrief=v=>String(v??'').split(/(?<=[。；\n])/).filter(p=>!/买入|卖出|加仓|减仓|增持|减持|建仓|清仓|抄底|逃顶|看多|看空|做多|做空|止损|止盈|逢低|追高|抛售|布局|建议|推荐|值得关注|可以关注|谨慎参与|积极参与/.test(p)).join('').trim()
+    $('#briefing-headline').textContent = cleanBrief(b.headline)
+    $('#briefing-summary').textContent = cleanBrief(b.summary)
     $('#briefing-highlights').innerHTML = b.highlights.map(h=>
-      `<div class="briefing-card"><strong>${escapeText(h.topic || '')}</strong><p>${escapeText(h.text || '')}</p></div>`
+      `<div class="briefing-card"><strong>${escapeText(cleanBrief(h.topic))}</strong><p>${escapeText(cleanBrief(h.text))}</p></div>`
     ).join('')
-    const wp = (b.watchpoints || []).filter(Boolean)
+    const wp = (b.watchpoints || []).map(cleanBrief).filter(Boolean)
     $('#briefing-watch').innerHTML = wp.length
-      ? '<h4>近期关注焦点</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
+      ? '<h4>数据小结</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
     const statusLabel = b.status === 'fallback' ? ' · 沿用上期' : b.status === 'cached' ? ' · 3小时内缓存' : ''
     $('#briefing-meta').textContent = `更新于 ${time(b.generatedAt)}（北京）${statusLabel}`

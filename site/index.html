@@ -6,10 +6,10 @@
 <title>ATLAS · 全球行情</title>
 <script>try{document.documentElement.dataset.mode=JSON.parse(localStorage.getItem('atlas-theme'))||'light';document.documentElement.dataset.colors=JSON.parse(localStorage.getItem('atlas-colors'))==='cn'?'cn':'intl'}catch{}</script>
 <link rel="icon" type="image/svg+xml" href="atlas-bull.svg"><link rel="stylesheet" href="style.css?v=272">
-<script defer src="brand.js?v=26"></script>
-<script defer src="app.js?v=244"></script><script defer src="preferences.js?v=508"></script><script defer src="reader.js?v=517"></script><script defer src="atlas.js?v=523"></script>
+<script defer src="brand.js?v=27"></script>
+<script defer src="app.js?v=244"></script><script defer src="preferences.js?v=509"></script><script defer src="reader.js?v=517"></script><script defer src="atlas.js?v=524"></script>
 <link rel="stylesheet" href="v5.css?v=544"><link rel="stylesheet" href="brief-embed.css?v=515">
-<script defer src="daily-brief.js?v=509"></script>
+<script defer src="daily-brief.js?v=510"></script>
 </head>
 <body class="v5">
 <div id="editing" hidden><details><summary>管理模块</summary><div id="modules"></div></details> <button id="reset">恢复默认</button><button id="cancel">取消</button></div><div id="subnav" hidden></div><nav class="v5-nav" aria-label="页面模块"><span class="nav-indicator" aria-hidden="true"></span><a href="#home" data-page="home"><span class="ui-icon" style="--icon:url(home.svg)" aria-hidden="true"></span><span>首页</span></a><a href="#global" data-page="global"><span class="ui-icon" style="--icon:url(globe.svg)" aria-hidden="true"></span><span>全球</span></a><a href="#asia" data-page="asia"><span class="ui-icon" style="--icon:url(asia.svg)" aria-hidden="true"></span><span>亚盘</span></a><a href="#daily-brief" data-page="daily-brief"><span class="ui-icon" style="--icon:url(brief.svg)" aria-hidden="true"></span><span>简报</span></a><a href="#search" data-page="search"><span class="ui-icon" style="--icon:url(search.svg)" aria-hidden="true"></span><span>搜索</span></a><button id="settings" class="settings-open" aria-haspopup="dialog" aria-expanded="false"><span>页面设置</span></button></nav>
@@ -22,9 +22,9 @@
 <div id="cards"></div><small id="fxNote"></small></section>
 <section id="stocks"><h2>全球市场</h2></section>
 <section id="news"><h2>市场快讯</h2><button id="incoming" hidden></button></section>
-<section id="briefing" data-nav="AI研判" hidden>
+<section id="briefing" data-nav="AI数据小结" hidden>
       <div class="controls">
-        <h2>AI 市场研判</h2>
+        <h2>AI 数据小结</h2>
         <span id="briefing-sentiment" class="badge"></span>
       </div>
       <h3 id="briefing-headline"></h3>
