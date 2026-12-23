@@ -166,3 +166,10 @@ th,td{border-inline:0}
 #report .card,:root[data-mode=dark] #report .card,#daily-brief #report>.card .card{
  background:transparent;border:0;border-radius:0;box-shadow:none}
 @media(prefers-color-scheme:dark){:root[data-mode=auto] #report .card{background:transparent}}
+
+/* V0.4.9 (BW): standalone brief, same all-transparent rule. */
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr),
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr)::before,
+#report *:not(.positive,.negative,.track,.segmented,.badge,hr)::after{
+ background-color:transparent!important;box-shadow:none!important}
+#report .card{border:0!important;border-radius:0!important}
