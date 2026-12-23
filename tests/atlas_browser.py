@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.5.1'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.5.2'
         # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
         # carry info tooltips, latest price shows its unit, and
         # settings dropdowns have no blue focus box.
@@ -226,9 +226,22 @@ with sync_playwright() as pw:
         assert page.locator('.toc-nav').count()==1
         assert not page.locator('.toc-nav').is_visible()
         assert page.evaluate("document.querySelector('#tocNav').checked") is False
-        page.locator('#settings').click();page.locator('#tocNav').click();page.locator('#settingsDone').click()
+        # V0.5.2: settings switch off=grey, on=green.
+        page.locator('#settings').click()
+        assert page.evaluate("getComputedStyle(document.querySelector('#tocNav')).backgroundColor") in ('rgb(233, 233, 234)','rgb(57, 57, 61)')
+        page.locator('#tocNav').click();page.wait_for_timeout(300)
+        assert page.evaluate("getComputedStyle(document.querySelector('#tocNav')).backgroundColor")=='rgb(52, 199, 89)'
+        page.locator('#settingsDone').click()
         assert page.locator('.toc-nav').is_visible()
         assert page.evaluate("(()=>{const n=document.querySelector('.toc-nav');return n.getBoundingClientRect().x<60&&!getComputedStyle(n.querySelector('button.active')||n).color.includes('0, 122')})()")
+        # V0.5.2: no blue focus line on TOC buttons while scrolling.
+        page.locator('.toc-nav button').first.focus()
+        assert page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.toc-nav button'));return c.outlineStyle==='none'&&c.boxShadow==='none'})()")
+        # V0.5.2: TOC titles follow the current page after switching.
+        top.locator('[href="#global"]').click();page.wait_for_timeout(600)
+        assert '加密货币' in page.evaluate("[...document.querySelectorAll('.toc-nav button span')].map(s=>s.textContent)")
+        top.locator('[href="#home"]').click();page.wait_for_timeout(600)
+        assert '今日快讯' in page.evaluate("[...document.querySelectorAll('.toc-nav button span')].map(s=>s.textContent)")
         assert '平' not in page.locator('#breadth').inner_text()
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0
@@ -282,6 +295,17 @@ with sync_playwright() as pw:
             title_gaps.append(round(fb['y']-(hb['y']+hb['height'])))
         assert max(title_xs)-min(title_xs)<=2,title_xs
         assert title_gaps==[28,30,30,28,28],title_gaps
+        # V0.5.2 (BW): H5 title -> first-content gap 24px on all
+        # five pages; Web gaps above unchanged.
+        page.set_viewport_size(dict(width=390,height=844)); page.wait_for_timeout(300)
+        h5_gaps=[]
+        for pg in ('home','asia','global','daily-brief','search'):
+            top.locator(f'[href="#{pg}"]').click(); page.wait_for_timeout(350)
+            sel={'home':'#date','asia':'#stocks .segments.periods','global':'#stocks .segments.periods','daily-brief':'#daily-brief','search':'.v5-search-field'}[pg]
+            hb=page.locator('#page-heading h1').bounding_box();fb=page.locator(sel).first.bounding_box()
+            h5_gaps.append(round(fb['y']-(hb['y']+hb['height'])))
+        assert h5_gaps==[24,24,24,24,24],h5_gaps
+        page.set_viewport_size(dict(width=width,height=height)); page.wait_for_timeout(300)
         assert page.evaluate("[...document.querySelectorAll('.segments,.rate-tabs')].every(e=>{const c=getComputedStyle(e);return c.marginTop==='0px'&&c.marginBottom==='0px'})")
         page.locator('#settings').click()
         assert page.locator('#appVersion,#edit').count()==0
