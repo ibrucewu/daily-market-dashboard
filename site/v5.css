@@ -823,3 +823,40 @@ body.v5{background:var(--page-bg)}
 @media(min-width:768px){
  #settings{left:0;right:0;justify-content:center;text-align:center;padding:10px 12px}
 }
+
+/* V0.3.0 settings sheet after BW reference (ChatGPT 常规):
+   pure-white sheet (dark: #1c1c1e sheet over black page, #2c2c2e filled cells),
+   capsule outline cells, separators inset left / flush right, 20px outer / 16px inner spacing, 56px rows, grey
+   up/down chevron on dropdown rows, appearance as one dropdown. */
+#settingsDialog{background:#fff;color:#000;padding:24px 20px 20px}
+#settingsTitle{font-size:20px;margin:8px 0 20px}
+#settingsDialog .settings-group{background:transparent;border:1px solid #e5e5ea;border-radius:32px;overflow:hidden;margin-bottom:20px;padding-left:0}
+#settingsDialog .settings-group:not(:has(>.settings-row:not([hidden])~.settings-row:not([hidden]))){border-radius:999px}
+#settingsDialog .settings-row{min-height:56px;padding:0 16px;font-size:16px;-webkit-tap-highlight-color:transparent}
+#settingsDialog .settings-row+.settings-row:before{left:16px;right:0;border-top:1px solid #e5e5ea}
+#settingsDialog button.settings-row:hover,#settingsDialog .settings-row:hover,#settingsDialog .settings-row:active,#settingsDialog label.settings-row:active{background:transparent}
+#settingsDialog select:active,#settingsDialog select:hover{background:transparent;transform:none}
+#settingsDialog .settings-value{color:#8e8e93;gap:6px}
+#settingsDialog .settings-value:after{width:14px;height:18px;color:#aeaeb2;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5 7 3l3.5 3.5'/%3E%3Cpath d='M3.5 11.5 7 15l3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5 7 3l3.5 3.5'/%3E%3Cpath d='M3.5 11.5 7 15l3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#settingsDialog select{font-size:16px;color:#8e8e93;min-height:44px}
+#settingsDialog .dialog-close{top:20px;right:20px;background:#f2f2f7;border:1px solid #e5e5ea;color:#000}
+#settingsDialog .dialog-close:focus,#settingsDialog .dialog-close:focus-visible{outline:none;box-shadow:none}
+#settingsDialog .settings-footer{margin-top:0}
+#settingsDialog #themes #settingsDone{min-height:56px;font-size:16px}
+html[data-mode=dark] #settingsDialog{background:#1c1c1e;color:#fff}
+html[data-mode=dark] #settingsDialog .settings-group{background:#2c2c2e;border-color:#48484a}
+html[data-mode=dark] #settingsDialog .settings-row+.settings-row:before{border-top-color:#48484a}
+html[data-mode=dark] #settingsDialog .settings-value,html[data-mode=dark] #settingsDialog select{color:#98989f}
+html[data-mode=dark] #settingsDialog .settings-value:after{color:#636366}
+html[data-mode=dark] #settingsDialog .dialog-close{background:#2c2c2e;border-color:#48484a;color:#fff}
+@media(prefers-color-scheme:dark){
+ html[data-mode=auto] #settingsDialog{background:#1c1c1e;color:#fff}
+ html[data-mode=auto] #settingsDialog .settings-group{background:#2c2c2e;border-color:#48484a}
+ html[data-mode=auto] #settingsDialog .settings-row+.settings-row:before{border-top-color:#48484a}
+ html[data-mode=auto] #settingsDialog .settings-value,html[data-mode=auto] #settingsDialog select{color:#98989f}
+ html[data-mode=auto] #settingsDialog .settings-value:after{color:#636366}
+ html[data-mode=auto] #settingsDialog .dialog-close{background:#2c2c2e;border-color:#48484a;color:#fff}
+}
+@media(max-width:767px){
+ #settingsDialog{padding:20px 20px calc(20px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0}
+}

@@ -24,13 +24,10 @@ function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallba
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{notify('无法保存到本机')}}
 function theme(mode){
   document.documentElement.dataset.mode=mode
-  all('[data-mode]',$('#themes')).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
+  const sel=$('#appearance');if(sel)sel.value=mode
 }
 theme(read('atlas-theme','light'))
-document.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-mode]')
-  if(b){theme(b.dataset.mode);save('atlas-theme',b.dataset.mode)}
-})
+$('#appearance')?.addEventListener('change',e=>{theme(e.target.value);save('atlas-theme',e.target.value)})
 const settingsDialog=$('#settingsDialog')
 let settingsReturnFocus=null
 function setSettingsExpanded(open){all('.settings-open').forEach(b=>b.setAttribute('aria-expanded',open))}
