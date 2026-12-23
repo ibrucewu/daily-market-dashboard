@@ -316,3 +316,12 @@ html[data-mode=dark] .v5 #daily-brief #report .card{background:#1c1c1e}
 html .v5 #daily-brief #report .card,html[data-mode=dark] .v5 #daily-brief #report .card{
  background:transparent;border:0;border-radius:0;box-shadow:none}
 @media(prefers-color-scheme:dark){html[data-mode=auto] .v5 #daily-brief #report .card{background:transparent}}
+
+/* V0.4.9 (BW): brief page ALL colour blocks gone. Universal
+   transparent override; only data-viz marks (bars/tracks/
+   segmented/badge tags) keep their fill. */
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr),
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr)::before,
+#daily-brief #report *:not(.positive,.negative,.track,.segmented,.badge,hr)::after{
+ background-color:transparent!important;box-shadow:none!important}
+#daily-brief #report .card{border:0!important;border-radius:0!important}

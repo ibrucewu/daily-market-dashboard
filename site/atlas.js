@@ -1360,3 +1360,25 @@ new ResizeObserver(([entry])=>{
   addEventListener('hashchange',()=>requestAnimationFrame(update))
   update()
 }
+
+/* V0.4.9 (BW): left tick TOC, no blue, settings switch default off. */
+{
+  const sw=$('#tocNav');const nav=document.createElement('nav');nav.className='toc-nav';nav.setAttribute('aria-label','模块导航');document.body.append(nav)
+  let targets=[]
+  const build=()=>{
+    const page=document.body.dataset.page
+    let secs=[]
+    if(page==='daily-brief')secs=[...document.querySelectorAll('#daily-brief #report section')]
+    else if(page&&page!=='search')secs=[...document.querySelectorAll('main section')].filter(s=>s.offsetParent!==null&&s.querySelector('h2'))
+    targets=secs.map(s=>({el:s,title:(s.querySelector('h2')?.textContent||s.id).trim()})).filter(x=>x.title)
+    nav.replaceChildren(...targets.map((x,i)=>{const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.querySelector('span').textContent=x.title;b.onclick=()=>x.el.scrollIntoView({behavior:'smooth'});return b}))
+    spy()
+  }
+  const spy=()=>{let cur=0;targets.forEach((x,i)=>{if(x.el.getBoundingClientRect().top<=innerHeight*.4)cur=i});[...nav.children].forEach((b,i)=>b.classList.toggle('active',i===cur))}
+  const sync=()=>{nav.classList.toggle('on',sw.checked);if(sw.checked)build()}
+  sw.checked=read('atlas-toc',false);sync()
+  sw.onchange=()=>{save('atlas-toc',sw.checked);sync()}
+  addEventListener('scroll',()=>{if(sw.checked)spy()},{passive:true})
+  addEventListener('hashchange',()=>setTimeout(build,350))
+  new MutationObserver(()=>{if(sw.checked&&document.body.dataset.page==='daily-brief')build()}).observe(document.querySelector('#daily-brief #report')||document.body,{childList:true})
+}

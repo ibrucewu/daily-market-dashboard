@@ -213,7 +213,7 @@ with sync_playwright() as pw:
         # V0.1.2: no demo entry, version line, unified title edge, 1920 app cap.
         assert page.locator('#brief-preview,#preview').count()==0
         assert '查看排版样例' not in page.locator('body').inner_text()
-        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.8'
+        assert page.evaluate("window.ATLAS_VERSION.release+'/'+window.ATLAS_VERSION.iteration")=='1.0.0/V0.4.9'
         # V0.4.4: quote tables drop 区间涨跌/观测时间, time headers
         # carry info tooltips, latest price shows its unit, and
         # settings dropdowns have no blue focus box.
@@ -222,8 +222,13 @@ with sync_playwright() as pw:
         page.locator('#settingsDialog select').first.focus()
         assert page.evaluate("(()=>{const s=document.querySelector('#settingsDialog select');const c=getComputedStyle(s);return c.outlineStyle==='none'&&c.boxShadow==='none'})()")
         page.locator('#settingsDone').click()
-        # V0.4.8: right TOC removed (BW); breadth has no 平.
-        assert page.locator('.toc-nav').count()==0
+        # V0.4.9: left tick TOC, settings switch default off, no blue.
+        assert page.locator('.toc-nav').count()==1
+        assert not page.locator('.toc-nav').is_visible()
+        assert page.evaluate("document.querySelector('#tocNav').checked") is False
+        page.locator('#settings').click();page.locator('#tocNav').click();page.locator('#settingsDone').click()
+        assert page.locator('.toc-nav').is_visible()
+        assert page.evaluate("(()=>{const n=document.querySelector('.toc-nav');return n.getBoundingClientRect().x<60&&!getComputedStyle(n.querySelector('button.active')||n).color.includes('0, 122')})()")
         assert '平' not in page.locator('#breadth').inner_text()
         # V0.4.1: no 全球市场 module title; home date/breadth not bold.
         assert page.locator('#stocks h2').count()==0
