@@ -1559,9 +1559,10 @@ function payTamperWarning(){
    与收款地址同一套防篡改：冻结常量 + SHA-256 指纹运行时核验，核验失败白名单失效。 */
 const WHITELIST=Object.freeze([
  '0xEECb44e70e8Db5BEF787de1b1Bf33afb84C1796b', /* BW 付款钱包 */
- '0x4E114713DdC00fd36F74ca8771079DC8d32b1145'  /* BW 收款地址 */
+ '0x4E114713DdC00fd36F74ca8771079DC8d32b1145', /* BW 收款地址 */
+ '0x83A3C7309c7A8d2D39A9a038EcF393200A8674B0'  /* BW 白名单 */
 ]);
-const WHITELIST_SHA256='478d30704a848cce4830e1dcd00cd2711653ad5a55613d05b4300dca904c0448';
+const WHITELIST_SHA256='349b9276dc8872c9d9b958237e9bb0c90830f3322c860bf3faeec13903ca4c47';
 let whitelistVerified=false;
 async function verifyWhitelist(){
  try{

@@ -21,9 +21,10 @@ function subActive(){if(isWhitelisted())return true;const st=subState();return !
 /* 白名单：免付费访问，与 BSC 页同一份名单 + 同一指纹防篡改 */
 const WHITELIST=Object.freeze([
  '0xEECb44e70e8Db5BEF787de1b1Bf33afb84C1796b',
- '0x4E114713DdC00fd36F74ca8771079DC8d32b1145'
+ '0x4E114713DdC00fd36F74ca8771079DC8d32b1145',
+ '0x83A3C7309c7A8d2D39A9a038EcF393200A8674B0'
 ]);
-const WHITELIST_SHA256='478d30704a848cce4830e1dcd00cd2711653ad5a55613d05b4300dca904c0448';
+const WHITELIST_SHA256='349b9276dc8872c9d9b958237e9bb0c90830f3322c860bf3faeec13903ca4c47';
 let whitelistVerified=false;
 async function verifyWhitelist(){
  try{
