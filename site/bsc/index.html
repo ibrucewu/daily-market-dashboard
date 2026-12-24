@@ -510,6 +510,10 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .pay-amount span{color:var(--muted);font-size:15px}
 .pay-amount .per{margin-left:auto;background:var(--surface);border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--text);font-weight:600}
 .pay-rows{margin:16px 0 4px;border-top:1px solid var(--line)}
+.coupon{display:flex;gap:8px;margin:12px 0 2px}
+.coupon input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:0 14px;font-size:16px;text-transform:uppercase}
+.coupon button{height:44px;padding:0 18px;border-radius:12px;background:var(--surface);color:var(--text);font-weight:700;font-size:14px}
+.coupon-msg{font-size:13px;margin:6px 0 0;color:var(--muted)} .coupon-msg.ok{color:#0a9d68;font-weight:700} .coupon-msg.err{color:#d92d20;font-weight:700}
 .pay-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pay-row .k{color:var(--muted);width:76px;flex:none}
 .pay-row .v{flex:1;min-width:0;word-break:break-all;font-weight:600}
@@ -682,7 +686,9 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
    <div style="flex:1"><h3>订阅 ATLAS BSC</h3><div class="pay-sub">解锁链上行情、自选、K 线与 Web3 每日简报</div></div>
    <button class="pay-close" id="payClose" type="button" aria-label="关闭">✕</button>
   </div>
-  <div class="pay-amount"><b>4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
+  <div class="pay-amount"><b id="payAmtV">4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
+  <div class="coupon"><input id="couponInput" type="text" placeholder="优惠码（选填）" autocomplete="off" autocapitalize="characters"><button id="couponApply" type="button">应用</button></div>
+  <p class="coupon-msg" id="couponMsg"></p>
   <div class="pay-rows">
    <div class="pay-row"><span class="k">钱包</span><span class="v" id="payWalletV">未连接</span><span class="tag" id="payWalletTag">待连接</span></div>
    <div class="pay-row"><span class="k">网络</span><span class="v" id="payChainV">BSC（BNB Chain）</span><span class="tag" id="payChainTag">待检测</span></div>
@@ -1568,7 +1574,7 @@ const PAY_ADDRESS='0x4E114713DdC00fd36F74ca8771079DC8d32b1145';
 const PAY_ADDRESS_SHA256='c73a14a4d42847f82ab6494c83a1c447b88c5c342e67325624d592bc190fae5d';
 const SUB_CONFIG=Object.freeze({payAddress:PAY_ADDRESS,usdtBsc:'0x55d398326f99059ff775485246999027b3197955',
  prices:Object.freeze({annual:4.99})}); /* BW 定价：首发价 4.99 USDT / 年 */
-const PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
+const PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,COUPON=Object.freeze({code:'ATLAS3',offUsdt:3,wei:199n*10n**16n});let couponApplied=false;const effUsdt=()=>couponApplied?1.99:4.99,effWei=()=>couponApplied?COUPON.wei:PRICE_WEI,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
 async function verifyPayAddress(addr){
  addr=addr||PAY_ADDRESS;
  if(addr!==PAY_ADDRESS)return false;
@@ -1675,7 +1681,7 @@ function renderSubscribe(){
     if(!receipt)await sleep(2000);}
    if(verifyReceipt(receipt)){
     const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
-    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:4.99,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:effUsdt(),coupon:couponApplied?COUPON.code:null,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
     renderSubscribe();syncGate();
    }else{pb.textContent=receipt?'交易失败，未开通':'确认超时，请稍后在钱包查看交易';pb.disabled=false}
   }catch(e){pb.textContent='已取消，未扣款'}
@@ -1693,7 +1699,7 @@ function verifyReceipt(receipt){
   &&l.topics&&l.topics[0]===topic
   &&(l.topics[1]||'').toLowerCase()===pad(walletAddr)
   &&(l.topics[2]||'').toLowerCase()===pad(PAY_ADDRESS)
-  &&BigInt(l.data)>=PRICE_WEI);
+  &&BigInt(l.data)>=effWei());
 }
 /* best-effort: find an existing on-chain payment from this wallet (recent blocks via wallet RPC) */
 let chainCheckFor=null;
@@ -1712,7 +1718,7 @@ async function checkOnChainPayment(){
   for(const l of (logs||[]).filter(x=>BigInt(x.data)>=LEGACY_WEI).reverse()){
    const blk=await window.ethereum.request({method:'eth_getBlockByNumber',params:[l.blockNumber,false]});
    const at=new Date(parseInt(blk.timestamp,16)*1000);
-   if(BigInt(l.data)>=PRICE_WEI||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
+   if(BigInt(l.data)>=COUPON.wei||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
   }
   if(!hit)return;
   const expiry=new Date(paidAt);expiry.setFullYear(expiry.getFullYear()+1);
@@ -1839,11 +1845,19 @@ function payStepState(){
  if(!window.ethereum)return{step:0,btn:'安装 / 打开小狐狸钱包',action:'install'};
  if(!walletAddr)return{step:0,btn:'连接钱包',action:'connect'};
  if(payFlow.chainId&&payFlow.chainId!==BSC_CHAIN)return{step:1,btn:'切换到 BSC 网络',action:'switch'};
- if(payFlow.balance!=null&&payFlow.balance<4.99)return{step:2,btn:'USDT 余额不足（需 4.99 USDT）',action:'insufficient'};
- return{step:2,btn:'支付 4.99 USDT 开通一年',action:'pay'};
+ if(payFlow.balance!=null&&payFlow.balance<effUsdt())return{step:2,btn:'USDT 余额不足（需 '+effUsdt()+' USDT）',action:'insufficient'};
+ return{step:2,btn:'支付 '+effUsdt()+' USDT 开通一年',action:'pay'};
+}
+function applyCoupon(){
+ const v=($('#couponInput')?.value||'').trim().toUpperCase(),msg=$('#couponMsg');
+ if(v===COUPON.code){couponApplied=true;msg.className='coupon-msg ok';
+  msg.textContent='优惠码已应用：原价 4.99 − 优惠 3 = 1.99 USDT/年。老用户续费保价。';}
+ else{couponApplied=false;msg.className='coupon-msg err';msg.textContent='优惠码无效，请检查后重试（未应用优惠）。';}
+ payRender();
 }
 function payRender(){
  const sheet=$('#paySheet');if(!sheet)return;
+ const av=$('#payAmtV');if(av)av.textContent=effUsdt();
  const st=payStepState();
  $('#payAddrV').textContent=PAY_ADDRESS;
  const wv=$('#payWalletV'),wt=$('#payWalletTag');
@@ -1854,7 +1868,7 @@ function payRender(){
  else if(payFlow.chainId===BSC_CHAIN){cv.textContent='BSC（BNB Chain）';ct.textContent='✓ 正确网络';ct.className='tag ok'}
  else if(payFlow.chainId){cv.textContent='当前：'+(CHAIN_NAMES[payFlow.chainId]||('链 ID '+parseInt(payFlow.chainId,16)));ct.textContent='需切换到 BSC';ct.className='tag warn'}
  else{cv.textContent='BSC（BNB Chain）';ct.textContent='检测中';ct.className='tag'}
- $('#payBalV').textContent=!walletAddr?'连接后显示':(payFlow.balance==null?'读取中…':payFlow.balance.toFixed(2)+' USDT'+(payFlow.balance<4.99?'（不足 4.99 USDT）':''));
+ $('#payBalV').textContent=!walletAddr?'连接后显示':(payFlow.balance==null?'读取中…':payFlow.balance.toFixed(2)+' USDT'+(payFlow.balance<effUsdt()?'（不足 '+effUsdt()+' USDT）':''));
  document.querySelectorAll('#paySteps .st').forEach((el,i)=>{
   el.classList.toggle('done',i<st.step||payFlow.phase==='success');
   el.classList.toggle('now',i===st.step&&payFlow.phase!=='success');
@@ -1863,12 +1877,12 @@ function payRender(){
  const msgs={
   connecting:'<span class="spin"></span>请在钱包里确认连接并签名（只签名，不扣款）…',
   switching:'<span class="spin"></span>请在钱包里确认切换到 BSC 网络…',
-  paying:'<span class="spin"></span>请在钱包里核对：BSC 网络 · 4.99 USDT · 收款地址，然后确认。',
+  paying:'<span class="spin"></span>请在钱包里核对：BSC 网络 · '+effUsdt()+' USDT · 收款地址，然后确认。',
   confirming:'<span class="spin"></span>已提交交易，正在等链上确认，不要重复支付…'+(payFlow.txHash?'<br>交易：<span class="mono">'+esc(short(payFlow.txHash))+'</span>':''),
  };
  if(payFlow.error){status.className='pay-status show err';status.textContent=payFlow.error}
  else if(msgs[payFlow.phase]){status.className='pay-status show';status.innerHTML=msgs[payFlow.phase]}
- else if(st.action==='insufficient'){status.className='pay-status show err';status.textContent='当前钱包 BSC 上的 USDT 不足 4.99，请先充值或换一个钱包，再点下方按钮重试。'}
+ else if(st.action==='insufficient'){status.className='pay-status show err';status.textContent='当前钱包 BSC 上的 USDT 不足 '+effUsdt()+'，请先充值或换一个钱包，再点下方按钮重试。'}
  else if(st.action==='switch'){status.className='pay-status show';status.textContent='当前不在 BSC 网络。点下方按钮切换，切换本身不花 Gas。'}
  else if(st.action==='install'){status.className='pay-status show';status.textContent='当前浏览器没有小狐狸钱包。安装扩展后刷新，或在手机小狐狸内置浏览器打开本页。'}
  else{status.className='pay-status';status.textContent=''}
@@ -1945,7 +1959,7 @@ async function payMainAction(){
    if(!(await verifyPayAddress())){payFlow.error='⚠️ 收款地址校验失败，已阻止支付。请勿付款。';payFlow.phase='idle';payRender();return}
    await payChainId();
    if(payFlow.chainId!==BSC_CHAIN){payFlow.phase='idle';payFlow.error='网络已变化，请先切换到 BSC 再支付。';await payRefresh();return}
-   const amt=PRICE_WEI;
+   const amt=effWei();
    const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+amt.toString(16).padStart(64,'0');
    payFlow.phase='paying';payRender();
    const hash=await window.ethereum.request({method:'eth_sendTransaction',params:[{from:walletAddr,to:SUB_CONFIG.usdtBsc,data}]});
@@ -1957,7 +1971,7 @@ async function payMainAction(){
    }
    if(verifyReceipt(receipt)){
     const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
-    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:4.99,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:effUsdt(),coupon:couponApplied?COUPON.code:null,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
     payFlow.phase='success';syncGate();payRender();
    }else if(receipt){
     payFlow.phase='idle';payFlow.error='交易已上链但核验未通过（金额/收款方不符），未开通。如已扣款请保留交易哈希联系管理员。';
@@ -1974,6 +1988,7 @@ async function payMainAction(){
  }
 }
 $('#payMainBtn').onclick=payMainAction;
+const _ca=$('#couponApply');if(_ca)_ca.onclick=applyCoupon;
 $('#payClose').onclick=closePaySheet;
 $('#payCancelBtn').onclick=closePaySheet;
 $('#payMask').onclick=closePaySheet;
