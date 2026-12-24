@@ -1,3 +1,5 @@
+<p align="center"><a href="https://ibrucewu.github.io/daily-market-dashboard/"><img src="docs/banner.png" alt="ATLAS · 一份简报，读懂全球市场。" width="100%"></a>a></p>p>
+
 # 全球市场行情日报
 
 静态中文日报，只展示最近一次快照。未核实转载许可的市场保持未接入。每日研判暂待人工更新。
