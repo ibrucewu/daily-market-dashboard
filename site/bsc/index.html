@@ -487,6 +487,84 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .gate-price small{font-size:14px;color:var(--muted);font-weight:400}
 .gate .pay-btn{margin-top:18px}
 .gate .ghost-btn{width:100%;height:52px;border-radius:99px;background:var(--surface);color:var(--text);font-size:16px;font-weight:600;margin-top:12px}
+
+/* === V0.5.12 payment bottom sheet + chart loading + polish === */
+.pay-mask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.48);opacity:0;pointer-events:none;transition:opacity .25s}
+.pay-mask.show{opacity:1;pointer-events:auto}
+.pay-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--bg);color:var(--text);
+ border-radius:22px 22px 0 0;max-width:560px;margin:0 auto;max-height:92dvh;overflow-y:auto;
+ transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,.24,1);
+ padding:10px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.28)}
+.pay-sheet.show{transform:translateY(0)}
+.pay-grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 14px;cursor:grab;touch-action:none}
+.pay-head{display:flex;align-items:flex-start;gap:12px}
+.pay-head h3{margin:0;font-size:19px;font-weight:750;flex:1}
+.pay-head .pay-sub{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.5}
+.pay-close{width:34px;height:34px;border-radius:50%;background:var(--surface);color:var(--text);flex:none;
+ display:flex;align-items:center;justify-content:center;font-size:16px}
+.pay-amount{display:flex;align-items:baseline;gap:8px;margin:20px 0 4px}
+.pay-amount b{font-size:40px;font-weight:800;letter-spacing:-.5px}
+.pay-amount span{color:var(--muted);font-size:15px}
+.pay-amount .per{margin-left:auto;background:var(--surface);border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--text);font-weight:600}
+.pay-rows{margin:16px 0 4px;border-top:1px solid var(--line)}
+.pay-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pay-row .k{color:var(--muted);width:76px;flex:none}
+.pay-row .v{flex:1;min-width:0;word-break:break-all;font-weight:600}
+.pay-row .v small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px;word-break:break-all}
+.pay-row .tag{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--surface);color:var(--muted)}
+.pay-row .tag.ok{background:rgba(16,178,118,.14);color:#0a9d68}
+.pay-row .tag.warn{background:rgba(234,67,89,.13);color:#e5484d}
+.pay-row .mini{flex:none;height:32px;padding:0 14px;border-radius:99px;background:var(--surface);color:var(--text);font-size:13px;font-weight:700}
+.pay-steps2{display:flex;gap:0;margin:18px 0 6px}
+.pay-steps2 .st{flex:1;text-align:center;position:relative;color:var(--muted);font-size:12px;padding-top:22px}
+.pay-steps2 .st::before{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);
+ width:13px;height:13px;border-radius:50%;background:var(--surface);border:2px solid var(--line);box-sizing:border-box;z-index:1}
+.pay-steps2 .st::after{content:'';position:absolute;top:12px;left:calc(-50% + 8px);right:calc(50% + 8px);height:2px;background:var(--line)}
+.pay-steps2 .st:first-child::after{display:none}
+.pay-steps2 .st.done{color:var(--text);font-weight:600}
+.pay-steps2 .st.done::before{background:#10b276;border-color:#10b276}
+.pay-steps2 .st.done::after{background:#10b276}
+.pay-steps2 .st.now{color:var(--text);font-weight:700}
+.pay-steps2 .st.now::before{border-color:var(--text);background:var(--bg);box-shadow:0 0 0 4px var(--surface)}
+.pay-status{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--surface);font-size:13.5px;line-height:1.6;display:none}
+.pay-status.show{display:block}
+.pay-status.err{background:rgba(234,67,89,.1);color:#d92d20}
+[data-theme=dark] .pay-status.err{color:#ff7a85}
+.pay-status .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--text);
+ border-radius:50%;vertical-align:-2px;margin-right:8px;animation:payspin .7s linear infinite}
+@keyframes payspin{to{transform:rotate(360deg)}}
+.pay-main{width:100%;height:54px;border-radius:99px;background:var(--text);color:var(--bg);font-size:16.5px;font-weight:750;margin-top:18px;
+ display:flex;align-items:center;justify-content:center;gap:9px;transition:opacity .15s,transform .1s}
+.pay-main:active{transform:scale(.985)}
+.pay-main:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.pay-main .spin{width:17px;height:17px;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:payspin .7s linear infinite;flex:none}
+.pay-cancel{width:100%;height:46px;border-radius:99px;background:transparent;color:var(--muted);font-size:14.5px;font-weight:600;margin-top:6px}
+.pay-note{color:var(--muted);font-size:12px;line-height:1.65;margin:10px 2px 0}
+.pay-success{text-align:center;padding:14px 0 4px;display:none}
+.pay-success.show{display:block}
+.pay-check{width:84px;height:84px;margin:10px auto 16px}
+.pay-check circle{fill:none;stroke:#10b276;stroke-width:3.5;stroke-dasharray:252;stroke-dashoffset:252;transform:rotate(-90deg);transform-origin:center}
+.pay-check path{fill:none;stroke:#10b276;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.pay-success.show .pay-check circle{animation:paydraw .55s ease forwards}
+.pay-success.show .pay-check path{animation:paydraw .4s .45s ease forwards}
+@keyframes paydraw{to{stroke-dashoffset:0}}
+.pay-success h3{margin:0 0 6px;font-size:21px}
+.pay-success p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}
+.pay-success .btns{display:grid;gap:10px;margin-top:22px}
+.pay-success .btns button{height:52px;border-radius:99px;font-size:15.5px;font-weight:700}
+.pay-success .b1{background:var(--text);color:var(--bg)}
+.pay-success .b2{background:var(--surface);color:var(--text)}
+@media(min-width:1024px){.pay-sheet{bottom:28px;border-radius:22px}}
+@media(prefers-reduced-motion:reduce){.pay-sheet,.pay-mask{transition:none}.pay-check circle,.pay-check path{animation:none!important;stroke-dashoffset:0}}
+/* chart loading overlay: old chart stays visible */
+.chart-load{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:9px;
+ background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(1.5px);font-size:13.5px;color:var(--muted);font-weight:600;border-radius:10px}
+.chart-load.show{display:flex}
+.chart-load .spin{width:17px;height:17px;border:2.5px solid var(--line);border-top-color:var(--text);border-radius:50%;animation:payspin .7s linear infinite}
+.chart-load button{height:34px;padding:0 16px;border-radius:99px;background:var(--text);color:var(--bg);font-size:13px;font-weight:700}
+.periods button{transition:background .15s,color .15s}
+.periods button:active{transform:scale(.96)}
+.row,.walletbtn,.pill,.tabs button{transition:opacity .15s}
 </style>
 </head>
 <body>
@@ -586,11 +664,50 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
     <div class="gate-price">1 <small>USDT / 年（BSC 网络）</small></div>
     <p id="gateState">连接小狐狸钱包，支付 1 USDT 开通一年。</p>
     <button class="pay-btn" id="gateSubBtn" type="button">订阅 1 USDT / 年</button>
-    <button class="ghost-btn" id="gateWalletBtn" type="button">连接钱包</button>
     <p class="note" style="text-align:left">签名登录只证明地址归属，不授权转账、不花 Gas；订阅是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、金额（1 USDT）与收款地址后再在钱包确认。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议，不保证收益。</p>
   </div>
 </div>
 <div class="sub-bar"><button id="subBarBtn" type="button">订阅 1 USDT / 年</button></div>
+
+
+<!-- 支付底部弹层：连接→切链→支付→确认→成功，一个主按钮走完 -->
+<div class="pay-mask" id="payMask"></div>
+<div class="pay-sheet" id="paySheet" role="dialog" aria-modal="true" aria-label="订阅支付">
+ <div class="pay-grab" id="payGrab"></div>
+ <div id="payMain">
+  <div class="pay-head">
+   <div style="flex:1"><h3>订阅 ATLAS BSC</h3><div class="pay-sub">解锁链上行情、自选、K 线与 Web3 每日简报</div></div>
+   <button class="pay-close" id="payClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="pay-amount"><b>1</b><span>USDT</span><span class="per">一年 · BSC 网络</span></div>
+  <div class="pay-rows">
+   <div class="pay-row"><span class="k">钱包</span><span class="v" id="payWalletV">未连接</span><span class="tag" id="payWalletTag">待连接</span></div>
+   <div class="pay-row"><span class="k">网络</span><span class="v" id="payChainV">BSC（BNB Chain）</span><span class="tag" id="payChainTag">待检测</span></div>
+   <div class="pay-row"><span class="k">收款地址</span><span class="v"><span class="mono" id="payAddrV"></span><small>请核对后再在钱包确认 · USDT 合约 0x55d3…7955</small></span><button class="mini" id="payCopyAddr" type="button">复制</button></div>
+   <div class="pay-row"><span class="k">USDT 余额</span><span class="v" id="payBalV">—</span></div>
+  </div>
+  <div class="pay-steps2" id="paySteps">
+   <div class="st" data-st="connect">连接钱包</div>
+   <div class="st" data-st="chain">BSC 网络</div>
+   <div class="st" data-st="pay">支付 1 USDT</div>
+   <div class="st" data-st="confirm">链上确认</div>
+  </div>
+  <div class="pay-status" id="payStatus" role="status" aria-live="polite"></div>
+  <button class="pay-main" id="payMainBtn" type="button">连接钱包</button>
+  <button class="pay-cancel" id="payCancelBtn" type="button">暂不订阅</button>
+  <p class="pay-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 1 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。</p>
+ </div>
+ <div class="pay-success" id="paySuccess">
+  <svg class="pay-check" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40"/><path d="M27 43.5 38 54 58 31"/></svg>
+  <h3>支付成功 · 已开通</h3>
+  <p id="paySuccessInfo">年度订阅已生效</p>
+  <div class="btns">
+   <button class="b1" id="payGoBrief" type="button">查看行情简报</button>
+   <button class="b2" id="payGoVip" type="button">查看 VIP Pro 行情简报</button>
+   <button class="pay-cancel" id="payGoMarket" type="button">先去看行情</button>
+  </div>
+ </div>
+</div>
 
 <!-- 钱包弹窗 -->
 <div class="wallet-sheet" id="walletSheet" role="dialog" aria-modal="true" aria-label="钱包">
@@ -989,7 +1106,7 @@ async function getDexInfo(p){
    Backoff on 429/errors up to 60s; pause when hidden/detail closed; no overlap. */
 const DETAIL_REFRESH_MS=window.__DETAIL_REFRESH_MS||5000;
 const METRICS_EVERY=Math.max(1,Math.round(15000/DETAIL_REFRESH_MS));
-let detailTimer=null,detailInFlight=false,chartCache=null,drawSeq=0,detailTick=0,detailBackoff=0,lastPriceShown=null;
+let detailTimer=null,detailInFlight=false,chartCaches=new Map(),chartInflight=new Map(),chartAbort=null,chartDrawnKey=null,drawSeq=0,detailTick=0,detailBackoff=0,lastPriceShown=null;
 function stopDetailRefresh(){if(detailTimer){clearTimeout(detailTimer);detailTimer=null}}
 function scheduleDetailRefresh(){
  stopDetailRefresh();
@@ -1028,12 +1145,13 @@ async function refreshDetail(){
      if(isFinite(px)&&px>0&&current===p){
       p.price=px;showPrice(px);
       const[tf,agg]=CHART_PERIODS[chartPeriod];
-      if(chartCache&&chartCache.key===p.address+'|'+tf+'|'+agg&&chartCache.list.length){
-       const last=chartCache.list[chartCache.list.length-1];
+      const cc=chartCaches.get(p.address+'|'+tf+'|'+agg);
+      if(cc&&cc.list.length){
+       const last=cc.list[cc.list.length-1];
        last[4]=px;last[2]=Math.max(last[2],px);last[3]=Math.min(last[3],px);
        await drawChart(p,{useCache:true});
        const meta=$('#chartMeta');
-       if(meta)meta.textContent=`● 实时 · ${chartCache.list.length} 根 K 线 · 更新于 ${nowBj()} · 5 秒刷新`;
+       if(meta)meta.textContent=`● 实时 · ${cc.list.length} 根 K 线 · 更新于 ${nowBj()} · 5 秒刷新`;
       }
      }
     }
@@ -1116,7 +1234,7 @@ function renderChartTab(p){
   </div>
  </div>
  <div class="periods" id="periods">${CHART_PERIODS.map((c,i)=>`<button data-i="${i}" class="${i===chartPeriod?'on':''}" type="button">${c[2]}</button>`).join('')}</div>
- <div class="chart-wrap"><canvas class="chart" id="chart" width="1200" height="620"></canvas><div class="ohlc" id="ohlc" hidden></div></div>
+ <div class="chart-wrap"><canvas class="chart" id="chart" width="1200" height="620"></canvas><div class="ohlc" id="ohlc" hidden></div><div class="chart-load" id="chartLoad"></div></div>
  <div class="ind-row"><span class="ma-leg"><i style="background:#f0a020"></i>MA7 <b id="ma7v">—</b></span><span class="ma-leg"><i style="background:#7b61c9"></i>MA25 <b id="ma25v">—</b></span><span><b>VOL</b> 成交量</span><span id="chartMeta"></span></div>
  <div id="chartSummary"></div>`;
  $('#periods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1142,21 +1260,46 @@ function summaryHtml(s){
   ${cell('卖出税',s.sell_tax!=null?(+s.sell_tax*100).toFixed(1)+'%':'—')}
  </div>`;
 }
+function chartLoadState(html){
+ const el=$('#chartLoad');if(!el)return;
+ if(html){el.innerHTML=html;el.classList.add('show')}else{el.innerHTML='';el.classList.remove('show')}
+}
+async function fetchOhlcv(p,tf,agg,signal){
+ const key=p.address+'|'+tf+'|'+agg;
+ if(chartInflight.has(key))return chartInflight.get(key);
+ const job=(async()=>{
+  const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}/ohlcv/${tf}?aggregate=${agg}&limit=120`,
+   {headers:{Accept:'application/json'},signal});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const list=((await r.json()).data?.attributes?.ohlcv_list||[]).slice().reverse();
+  if(list.length<2)throw new Error('no ohlcv');
+  chartCaches.set(key,{key,list,at:Date.now()});
+  return list;
+ })();
+ chartInflight.set(key,job);
+ try{return await job}finally{chartInflight.delete(key)}
+}
 async function drawChart(p,opts={}){
  const c=$('#chart');if(!c)return;const ctx=c.getContext('2d');
- const[tf,agg]=CHART_PERIODS[chartPeriod];
+ const[tf,agg,label]=CHART_PERIODS[chartPeriod];
  const cacheKey=p.address+'|'+tf+'|'+agg;const seq=++drawSeq;
+ const cached=chartCaches.get(cacheKey);
  try{
   let list;
-  if(opts.useCache&&chartCache&&chartCache.key===cacheKey){list=chartCache.list}
+  if(opts.useCache&&cached){list=cached.list}
+  else if(cached&&Date.now()-cached.at<20000&&!opts.force){
+   list=cached.list; /* fresh cache: instant switch, refresh quietly below */
+   fetchOhlcv(p,tf,agg).then(()=>{if(seq===drawSeq&&current===p&&detailTab==='chart')drawChart(p,{useCache:true})}).catch(()=>{});
+  }
   else{
-   const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}/ohlcv/${tf}?aggregate=${agg}&limit=120`,{headers:{Accept:'application/json'}});
-   if(!r.ok)throw new Error('HTTP '+r.status);
-   list=((await r.json()).data?.attributes?.ohlcv_list||[]).slice().reverse();
-   if(list.length<2)throw new Error('no ohlcv');
-   chartCache={key:cacheKey,list};
+   if(chartAbort)chartAbort.abort();
+   chartAbort=new AbortController();
+   /* keep previous chart on screen while loading — never blank */
+   chartLoadState('<span class="spin"></span>加载 '+esc(label)+' K 线…');
+   list=await fetchOhlcv(p,tf,agg,chartAbort.signal);
   }
   if(seq!==drawSeq||current!==p||detailTab!=='chart'||!$('#chart'))return true;
+  chartLoadState(null);chartDrawnKey=cacheKey;
   ctx.clearRect(0,0,c.width,c.height);
   const dark=document.documentElement.dataset.theme==='dark';
   const upC=dark?'#30d158':'#1a9e4b',dnC=dark?'#ff453a':'#e5484d',mut=dark?'#8e8e93':'#8a8a8e';
@@ -1201,10 +1344,24 @@ async function drawChart(p,opts={}){
   c.onpointerleave=()=>{const box=$('#ohlc');if(box)box.hidden=true};
   return true;
  }catch(e){
+  if(seq!==drawSeq||e.name==='AbortError')return true; /* superseded by a newer switch */
   const meta=$('#chartMeta');
-  if(chartCache&&chartCache.key===cacheKey){if(meta)meta.textContent='● 更新失败，保留上次数据 · 自动重试中';return false}
-  ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#8a8a8e';ctx.font='26px sans-serif';ctx.fillText('K 线数据暂不可用',16,60);
-  if(meta)meta.textContent='K 线数据暂不可用 · 自动重试中';
+  const cc=chartCaches.get(cacheKey);
+  if(cc){ /* stale cache for this period: draw it, mark updating */
+   if(meta)meta.textContent='● '+label+' 更新失败，显示上次数据 · 自动重试中';
+   chartLoadState(null);
+   return drawChart(p,{useCache:true});
+  }
+  if(chartDrawnKey){ /* another period still on screen: keep it, offer retry */
+   chartLoadState('<span>'+esc(label)+' K 线加载失败</span><button type="button" id="chartRetry">重试</button>');
+   const rb=$('#chartRetry');if(rb)rb.onclick=()=>drawChart(p,{force:true});
+   if(meta)meta.textContent='● '+label+' 加载失败，保留上一周期图表';
+   return false;
+  }
+  chartLoadState('<span>K 线数据暂不可用</span><button type="button" id="chartRetry">重试</button>');
+  const rb=$('#chartRetry');if(rb)rb.onclick=()=>drawChart(p,{force:true});
+  if(meta)meta.textContent='K 线数据暂不可用 · 点重试';
+  return false;
  }
 }
 async function renderInfoTab(p){
@@ -1424,14 +1581,15 @@ function renderSubscribe(){
   +'</p>'
   +(subPlan==='free'
     ?'<button class="pay-btn" type="button" disabled>当前为免费版</button>'
-    :'<button class="pay-btn" id="payBtn" type="button" '+(configured&&connected&&!active?'':'disabled')+'>'
-      +(active?'已开通年度订阅':!connected?'先连接钱包':configured?'支付 1 USDT 开通一年':'支付 1 USDT 开通一年')+'</button>')
+    :'<button class="pay-btn" id="payBtn" type="button" '+(active?'disabled':'')+'>'
+      +(active?'已开通年度订阅':'开通订阅 · 1 USDT / 年')+'</button>')
   +'<p class="note">签名登录与付费转账的区别：连接钱包时的签名只证明地址归属，不授权转账、不花 Gas；付费开通是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、币种、金额与收款地址后再在钱包中确认。本页不会索取私钥或助记词，任何索取私钥/助记词的页面都是诈骗。订阅为行情信息服务，不构成投资建议，不保证收益。</p>';
  document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{subPlan=b.dataset.plan;renderSubscribe()});
  const cpa=$('#copyPayAddr');if(cpa)cpa.onclick=async()=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);cpa.textContent='已复制'}catch(e){cpa.textContent='复制失败'}};
  verifyPayAddress().then(ok=>{if(!ok){payTamperWarning();const b=$('#payBtn');if(b)b.disabled=true}});
  const pb=$('#payBtn');
- if(pb&&configured&&connected)pb.onclick=async()=>{
+ if(pb)pb.onclick=()=>openPaySheet();
+ if(false&&pb&&configured&&connected)pb.onclick=async()=>{
   /* only reachable after BW configures payAddress + price */
   const amt=BigInt(Math.round(SUB_CONFIG.prices[subPlan]*1e18));
   if(!(await verifyPayAddress())){payTamperWarning();pb.textContent='地址校验失败，已阻止支付';return}
@@ -1493,17 +1651,15 @@ function syncGate(){
  const inSub=$('#viewSubscribe').classList.contains('show');
  $('#gate').classList.toggle('show',!active&&!inSub);
  $('#gateState').textContent=walletAddr
-  ?('已连接 '+shortAddr(walletAddr)+'，支付 1 USDT 开通一年。')
-  :'连接小狐狸钱包，支付 1 USDT 开通一年。';
- $('#gateWalletBtn').textContent=walletAddr?'已连接 '+shortAddr(walletAddr):'连接钱包';
+  ?('已连接 '+shortAddr(walletAddr)+'，点下方按钮支付 1 USDT 开通一年。')
+  :'点下方按钮，在弹层里连接钱包、切换 BSC、支付 1 USDT，一步步来。';
  const bar=$('#subBarBtn');
  bar.textContent=active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 1 USDT / 年';
  bar.classList.toggle('active',active);
  if(walletAddr&&!active)checkOnChainPayment();
 }
-$('#gateSubBtn').onclick=()=>{showView('viewSubscribe');renderSubscribe();syncGate()};
-$('#gateWalletBtn').onclick=()=>$('#walletBtn').click();
-$('#subBarBtn').onclick=()=>{showView('viewSubscribe');renderSubscribe();syncGate()};
+$('#gateSubBtn').onclick=()=>openPaySheet();
+$('#subBarBtn').onclick=()=>{if(walletAddr&&subActive()){showView('viewSubscribe');renderSubscribe()}else openPaySheet()};
 
 /* ===== MetaMask wallet (EIP-1193, sign-in only) ===== */
 const BSC_CHAIN='0x38'; // 56
@@ -1537,11 +1693,11 @@ function walletConnectedCard(chainId){
  $('#wDisconnect').onclick=()=>{walletAddr=null;localStorage.removeItem('bsc-wallet');walletBtnSync();reloadWatch();closeWallet();};
  $('#wClose').onclick=closeWallet;
 }
-async function connectWallet(){
- if(!window.ethereum){walletNoProvider();return;}
+async function connectWallet(opts={}){
+ if(!window.ethereum){if(!opts.silent)walletNoProvider();return false;}
  try{
   const accounts=await window.ethereum.request({method:'eth_requestAccounts'});
-  const addr=(accounts&&accounts[0]||'').toLowerCase();if(!addr)return;
+  const addr=(accounts&&accounts[0]||'').toLowerCase();if(!addr)return false;
   const msg='ATLAS BSC 链上 · 登录签名\n\n地址：'+addr+'\n时间：'+new Date().toISOString()+'\n\n只签名登录，不授权转账、不花 Gas。';
   await window.ethereum.request({method:'personal_sign',params:[msg,addr]});
   const first=!localStorage.getItem('bsc-watch:'+addr);
@@ -1549,9 +1705,10 @@ async function connectWallet(){
   if(first){const guest=JSON.parse(localStorage.getItem('bsc-watch')||'[]');if(guest.length)localStorage.setItem('bsc-watch:'+addr,JSON.stringify(guest));
    const gi=localStorage.getItem('bsc-watch-info');if(gi)localStorage.setItem('bsc-watch:'+addr+'-info',gi);}
   walletBtnSync();reloadWatch();
+  if(opts.silent)return true;
   const chainId=await window.ethereum.request({method:'eth_chainId'}).catch(()=>null);
-  walletConnectedCard(chainId);
- }catch(e){/* user rejected signature/connect: stay guest */}
+  walletConnectedCard(chainId);return true;
+ }catch(e){if(opts.silent)throw e;return false}
 }
 $('#walletBtn').onclick=async()=>{
  if(walletAddr&&window.ethereum){const c=await window.ethereum.request({method:'eth_chainId'}).catch(()=>null);walletConnectedCard(c);}
@@ -1562,11 +1719,187 @@ if(window.ethereum&&window.ethereum.on){
  window.ethereum.on('accountsChanged',accs=>{
   const a=(accs&&accs[0]||'').toLowerCase()||null;
   walletAddr=a;if(a)localStorage.setItem('bsc-wallet',a);else localStorage.removeItem('bsc-wallet');
-  walletBtnSync();reloadWatch();
+  walletBtnSync();reloadWatch();if(typeof payRefresh==='function')payRefresh();
  });
- window.ethereum.on('chainChanged',()=>{walletBtnSync();});
+ window.ethereum.on('chainChanged',()=>{walletBtnSync();if(typeof payRefresh==='function')payRefresh();});
 }
 walletBtnSync();syncGate();
+
+/* ===== V0.5.12 payment bottom sheet: one primary button, explicit states ===== */
+const payFlow={phase:'idle',chainId:null,balance:null,busy:false,error:'',txHash:null};
+const CHAIN_NAMES={'0x38':'BSC（BNB Chain）','0x1':'以太坊 Ethereum','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa':'Optimism'};
+async function payChainId(){
+ if(!window.ethereum)return null;
+ try{payFlow.chainId=(await window.ethereum.request({method:'eth_chainId'})).toLowerCase()}catch(e){payFlow.chainId=null}
+ return payFlow.chainId;
+}
+async function payBalance(){
+ payFlow.balance=null;
+ if(!window.ethereum||!walletAddr)return null;
+ try{
+  const data='0x70a08231'+walletAddr.replace('0x','').padStart(64,'0');
+  const r=await window.ethereum.request({method:'eth_call',params:[{to:SUB_CONFIG.usdtBsc,data},'latest']});
+  payFlow.balance=Number(BigInt(r))/1e18;
+ }catch(e){}
+ return payFlow.balance;
+}
+function payStepState(){
+ /* returns {step:0..4 current index, btn, action} */
+ if(payFlow.phase==='success')return{step:4,btn:'已开通',action:'none'};
+ if(payFlow.phase==='confirming')return{step:3,btn:'链上确认中…',action:'busy'};
+ if(payFlow.phase==='paying')return{step:2,btn:'等待钱包确认…',action:'busy'};
+ if(payFlow.phase==='switching')return{step:1,btn:'切换网络中…',action:'busy'};
+ if(payFlow.phase==='connecting')return{step:0,btn:'连接钱包中…',action:'busy'};
+ if(!window.ethereum)return{step:0,btn:'安装 / 打开小狐狸钱包',action:'install'};
+ if(!walletAddr)return{step:0,btn:'连接钱包',action:'connect'};
+ if(payFlow.chainId&&payFlow.chainId!==BSC_CHAIN)return{step:1,btn:'切换到 BSC 网络',action:'switch'};
+ if(payFlow.balance!=null&&payFlow.balance<1)return{step:2,btn:'USDT 余额不足（需 1 USDT）',action:'insufficient'};
+ return{step:2,btn:'支付 1 USDT 开通一年',action:'pay'};
+}
+function payRender(){
+ const sheet=$('#paySheet');if(!sheet)return;
+ const st=payStepState();
+ $('#payAddrV').textContent=PAY_ADDRESS;
+ const wv=$('#payWalletV'),wt=$('#payWalletTag');
+ if(walletAddr){wv.textContent=shortAddr(walletAddr);wt.textContent='已连接';wt.className='tag ok'}
+ else{wv.textContent=window.ethereum?'未连接':'未检测到钱包';wt.textContent='待连接';wt.className='tag warn'}
+ const cv=$('#payChainV'),ct=$('#payChainTag');
+ if(!walletAddr){cv.textContent='BSC（BNB Chain）';ct.textContent='连接后检测';ct.className='tag'}
+ else if(payFlow.chainId===BSC_CHAIN){cv.textContent='BSC（BNB Chain）';ct.textContent='✓ 正确网络';ct.className='tag ok'}
+ else if(payFlow.chainId){cv.textContent='当前：'+(CHAIN_NAMES[payFlow.chainId]||('链 ID '+parseInt(payFlow.chainId,16)));ct.textContent='需切换到 BSC';ct.className='tag warn'}
+ else{cv.textContent='BSC（BNB Chain）';ct.textContent='检测中';ct.className='tag'}
+ $('#payBalV').textContent=!walletAddr?'连接后显示':(payFlow.balance==null?'读取中…':payFlow.balance.toFixed(2)+' USDT'+(payFlow.balance<1?'（不足 1 USDT）':''));
+ document.querySelectorAll('#paySteps .st').forEach((el,i)=>{
+  el.classList.toggle('done',i<st.step||payFlow.phase==='success');
+  el.classList.toggle('now',i===st.step&&payFlow.phase!=='success');
+ });
+ const status=$('#payStatus');
+ const msgs={
+  connecting:'<span class="spin"></span>请在钱包里确认连接并签名（只签名，不扣款）…',
+  switching:'<span class="spin"></span>请在钱包里确认切换到 BSC 网络…',
+  paying:'<span class="spin"></span>请在钱包里核对：BSC 网络 · 1 USDT · 收款地址，然后确认。',
+  confirming:'<span class="spin"></span>已提交交易，正在等链上确认，不要重复支付…'+(payFlow.txHash?'<br>交易：<span class="mono">'+esc(short(payFlow.txHash))+'</span>':''),
+ };
+ if(payFlow.error){status.className='pay-status show err';status.textContent=payFlow.error}
+ else if(msgs[payFlow.phase]){status.className='pay-status show';status.innerHTML=msgs[payFlow.phase]}
+ else if(st.action==='insufficient'){status.className='pay-status show err';status.textContent='当前钱包 BSC 上的 USDT 不足 1，请先充值或换一个钱包，再点下方按钮重试。'}
+ else if(st.action==='switch'){status.className='pay-status show';status.textContent='当前不在 BSC 网络。点下方按钮切换，切换本身不花 Gas。'}
+ else if(st.action==='install'){status.className='pay-status show';status.textContent='当前浏览器没有小狐狸钱包。安装扩展后刷新，或在手机小狐狸内置浏览器打开本页。'}
+ else{status.className='pay-status';status.textContent=''}
+ const btn=$('#payMainBtn');
+ btn.innerHTML=(payFlow.busy?'<span class="spin"></span>':'')+esc(st.btn);
+ btn.disabled=payFlow.busy||st.action==='insufficient'||st.action==='none';
+ btn.dataset.action=st.action;
+ const success=payFlow.phase==='success';
+ $('#payMain').style.display=success?'none':'';
+ $('#paySuccess').classList.toggle('show',success);
+ if(success){
+  const exp=subState()?.expiry;
+  $('#paySuccessInfo').innerHTML='年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>行情、自选、K 线与简报已解锁。';
+ }
+}
+async function payRefresh(){
+ await payChainId();
+ if(walletAddr&&payFlow.chainId===BSC_CHAIN)await payBalance();else payFlow.balance=null;
+ payRender();
+}
+function openPaySheet(){
+ if(walletAddr&&subActive()&&payFlow.phase!=='success'){payFlow.phase='success'}
+ payFlow.error='';
+ $('#payMask').classList.add('show');$('#paySheet').classList.add('show');
+ document.body.style.overflow='hidden';
+ payRender();payRefresh();
+ verifyPayAddress().then(ok=>{if(!ok){payFlow.error='⚠️ 收款地址校验失败，已阻止支付。请勿付款，并联系站点管理员。';payRender()}});
+}
+function closePaySheet(){
+ $('#payMask').classList.remove('show');$('#paySheet').classList.remove('show');
+ document.body.style.overflow='';
+ if(payFlow.phase==='success')payFlow.phase='idle';
+}
+function payErrText(e,fallback){
+ const code=e&&e.code,msg=String(e&&e.message||'');
+ if(code===4001||/reject|denied|cancel/i.test(msg))return'已取消，未扣款。想开通时再点下方按钮即可。';
+ if(/insufficient/i.test(msg))return'余额不足：需要 1 USDT + 少量 BNB 作 Gas。请充值后重试。';
+ if(code===4902)return'钱包里还没有 BSC 网络，请在钱包手动添加 BNB Chain 后重试。';
+ return fallback+'（'+msg.slice(0,80)+'）';
+}
+async function payMainAction(){
+ const action=$('#payMainBtn').dataset.action;
+ if(payFlow.busy)return;
+ payFlow.error='';
+ if(action==='install'){
+  location.href='https://metamask.app.link/dapp/'+location.host+location.pathname;return;
+ }
+ payFlow.busy=true;
+ try{
+  if(action==='connect'){
+   payFlow.phase='connecting';payRender();
+   await connectWallet({silent:true});
+   payFlow.phase='idle';await payRefresh();
+   if(walletAddr&&!subActive())checkOnChainPayment();
+  }else if(action==='switch'){
+   payFlow.phase='switching';payRender();
+   try{
+    await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:BSC_CHAIN}]});
+   }catch(e){
+    if(e&&e.code===4902){
+     await window.ethereum.request({method:'wallet_addEthereumChain',params:[{chainId:BSC_CHAIN,chainName:'BNB Smart Chain',
+      nativeCurrency:{name:'BNB',symbol:'BNB',decimals:18},rpcUrls:['https://bsc-dataseed.binance.org'],
+      blockExplorerUrls:['https://bscscan.com']}]});
+    }else throw e;
+   }
+   payFlow.phase='idle';await payRefresh();
+  }else if(action==='pay'){
+   if(!(await verifyPayAddress())){payFlow.error='⚠️ 收款地址校验失败，已阻止支付。请勿付款。';payFlow.phase='idle';payRender();return}
+   await payChainId();
+   if(payFlow.chainId!==BSC_CHAIN){payFlow.phase='idle';payFlow.error='网络已变化，请先切换到 BSC 再支付。';await payRefresh();return}
+   const amt=10n**18n;
+   const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+amt.toString(16).padStart(64,'0');
+   payFlow.phase='paying';payRender();
+   const hash=await window.ethereum.request({method:'eth_sendTransaction',params:[{from:walletAddr,to:SUB_CONFIG.usdtBsc,data}]});
+   payFlow.txHash=hash;payFlow.phase='confirming';payRender();
+   let receipt=null;
+   for(let i=0;i<45&&!receipt;i++){
+    receipt=await window.ethereum.request({method:'eth_getTransactionReceipt',params:[hash]}).catch(()=>null);
+    if(!receipt)await sleep(2000);
+   }
+   if(verifyReceipt(receipt)){
+    const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
+    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:1,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+    payFlow.phase='success';syncGate();payRender();
+   }else if(receipt){
+    payFlow.phase='idle';payFlow.error='交易已上链但核验未通过（金额/收款方不符），未开通。如已扣款请保留交易哈希联系管理员。';
+   }else{
+    payFlow.phase='idle';payFlow.error='确认超时。不要重复支付：稍后重新打开本弹层，页面会自动查链上付款并解锁。';
+    chainCheckFor=null;checkOnChainPayment();
+   }
+  }
+ }catch(e){
+  payFlow.phase='idle';
+  payFlow.error=payErrText(e,action==='connect'?'连接失败，请重试':action==='switch'?'切换网络失败，请重试':'支付失败，未开通，请重试');
+ }finally{
+  payFlow.busy=false;payRender();
+ }
+}
+$('#payMainBtn').onclick=payMainAction;
+$('#payClose').onclick=closePaySheet;
+$('#payCancelBtn').onclick=closePaySheet;
+$('#payMask').onclick=closePaySheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#paySheet').classList.contains('show'))closePaySheet()});
+$('#payCopyAddr').onclick=async e=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);e.target.textContent='已复制'}catch(err){e.target.textContent='复制失败'}};
+$('#payGoBrief').onclick=()=>{closePaySheet();showView('viewBrief');renderBrief()};
+$('#payGoVip').onclick=()=>{closePaySheet();showView('viewBrief');renderBrief()};
+$('#payGoMarket').onclick=()=>{closePaySheet();showView('viewList')};
+/* swipe down to close */
+(()=>{const sheet=$('#paySheet'),grab=$('#payGrab');let y0=null,dy=0;
+ const start=e=>{y0=(e.touches?e.touches[0].clientY:e.clientY);dy=0;sheet.style.transition='none'};
+ const move=e=>{if(y0==null)return;dy=Math.max(0,(e.touches?e.touches[0].clientY:e.clientY)-y0);sheet.style.transform='translateY('+dy+'px)'};
+ const end=()=>{if(y0==null)return;sheet.style.transition='';sheet.style.transform='';if(dy>90)closePaySheet();y0=null};
+ grab.addEventListener('touchstart',start,{passive:true});grab.addEventListener('touchmove',move,{passive:true});grab.addEventListener('touchend',end);
+ grab.addEventListener('pointerdown',start);addEventListener('pointermove',move);addEventListener('pointerup',end);
+})();
+if(location.hash==='#brief'&&walletAddr&&subActive()){showView('viewBrief');renderBrief()}
+
 </script>
 </body>
 </html>
