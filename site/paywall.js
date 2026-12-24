@@ -116,10 +116,11 @@ function ensureWrap(){
  report.parentNode.insertBefore(wrap,report);wrap.appendChild(report);
  prompt=document.createElement('div');prompt.className='pw-prompt';prompt.id='pwPrompt';prompt.hidden=true;
  prompt.innerHTML='<h3>订阅后查看完整简报</h3>'
-  +'<p>免费预览到这里。开通后解锁全球简报全文、历史期次与 BSC 链上行情。</p>'
-  +'<div class="pw-price">首发价 4.99 <small>USDT / 年（BSC 网络）</small></div><p>首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>'
-  +'<button type="button" id="pwOpenBtn">开通订阅 · 首发价 4.99 USDT/年</button>'
-  +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>';
+  +'<p>解锁全球简报全文与 BSC 链上行情。</p>'
+  +'<div class="pw-price">首发价 4.99 <small>USDT / 年</small></div>'
+  +'<button type="button" id="pwOpenBtn">订阅 · 4.99 USDT/年</button>'
+  +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>'
+  +'<p class="pw-note">老用户续费保价 · 支付前请核对 BSC 网络与金额</p>';
  wrap.after(prompt);
  $('#pwOpenBtn').onclick=()=>openSheet();
  $('#pwConnectBtn').onclick=()=>openSheet();

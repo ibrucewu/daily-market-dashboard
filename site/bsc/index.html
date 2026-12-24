@@ -667,11 +667,10 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   <div class="gate-inner">
     <div class="g-logo"><img class="logo-mark" src="../atlas-logo.svg" alt="ATLAS">ATLAS <span style="color:var(--muted);font-size:16px">BSC 链上</span></div>
     <h2>订阅后查看链上行情</h2>
-    <p>热门 / 新池子 / 涨幅榜 / 成交量、自选、搜索、K 线与 Web3 每日简报，订阅后全部解锁。</p>
-    <div class="gate-price">首发价 4.99 <small>USDT / 年（BSC 网络）</small></div><p class="note" style="text-align:left">首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>
-    <p id="gateState">连接小狐狸钱包，支付 4.99 USDT 开通一年。</p>
-    <button class="pay-btn" id="gateSubBtn" type="button">订阅 · 首发价 4.99 USDT/年</button>
-    <p class="note" style="text-align:left">签名登录只证明地址归属，不授权转账、不花 Gas；订阅是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、金额（4.99 USDT）与收款地址后再在钱包确认。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议，不保证收益。</p>
+    <p>热门、新池子、涨幅榜、自选、K 线与 Web3 简报。</p>
+    <div class="gate-price">首发价 4.99 <small>USDT / 年</small></div>
+    <button class="pay-btn" id="gateSubBtn" type="button">订阅 · 4.99 USDT/年</button>
+    <p class="note">老用户续费保价 · 支付前请核对 BSC 网络与金额</p>
   </div>
 </div>
 <div class="sub-bar"><button id="subBarBtn" type="button">订阅 · 首发价 4.99 USDT/年</button></div>
@@ -1732,9 +1731,7 @@ function syncGate(){
  const active=!!walletAddr&&subActive();
  const inSub=$('#viewSubscribe').classList.contains('show');
  $('#gate').classList.toggle('show',!active&&!inSub);
- $('#gateState').textContent=walletAddr
-  ?('已连接 '+shortAddr(walletAddr)+'，点下方按钮支付 4.99 USDT 开通一年。')
-  :'点下方按钮，在弹层里连接钱包、切换 BSC、支付 4.99 USDT，一步步来。';
+ document.querySelector('.sub-bar').style.display=(!active&&!inSub)?'none':'';
  const bar=$('#subBarBtn');
  bar.textContent=isWhitelisted()?'白名单 · 免费访问':active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 · 首发价 4.99 USDT/年';
  bar.classList.toggle('active',active);
