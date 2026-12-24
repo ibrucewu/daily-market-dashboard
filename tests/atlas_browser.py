@@ -35,12 +35,18 @@ def check_mobile(page, width, height, errors):
     assert nav.is_visible()
     assert page.locator('header').count()==0
     assert page.locator('.daily-brief-entry,#readBrief').count()==0
-    nav.locator('[href="#search"]').click()
-    page.locator('.page-settings').scroll_into_view_if_needed()
-    page.locator('.page-settings').click()
+    nav.locator('[href="#home"]').click()
+    page.wait_for_selector("#overview.mobile-current",state="visible")
+    settings_entry=page.locator('#settings') if width>=600 else page.locator('.page-settings')
+    settings_entry.scroll_into_view_if_needed()
+    settings_entry.click()
     assert page.locator('#settingsDialog[open]').count()==1
     page.locator('#settingsDone').click()
     assert page.locator('#settingsDialog[open]').count()==0
+    nav.locator('[href="#search"]').click()
+    page.wait_for_timeout(300)
+    # V0.5.7: no 页面设置 footer entry on the search page.
+    assert page.locator('.page-footer').is_hidden()
     assert page.locator('.search-cat').count()==8
     assert page.locator('.search-cat .cat-icon').count()==8
     page.locator('#inline-query').click()
