@@ -5,6 +5,9 @@ import json
 import os
 import re
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+from market_calendar import calendar_facts
 
 # provider -> (default_base_url, default_model, display_name)
 PROVIDERS = {
@@ -32,7 +35,8 @@ SYSTEM_PROMPT = (
     '2. 明确区分"盘中最新"与"滞后/周度/月度"数据（例如 FRED 外汇按周发布、宏观为月/季度数据），切勿把滞后数据表述成今日盘中异动。\n'
     '3. 若某模块输入数据为空（如 calendar 无待公布事件），必须如实说明"当前快照暂无相关数据"，不得臆测。\n'
     '4. 只作纯数据描述：只陈述数据变化与已观测事实，不作结论性或建议性表述。禁止买入、卖出、加仓、减仓、增持、减持、建仓、清仓、抄底、逃顶、看多、看空、做多、做空、止损、止盈、逢低、追高、抛售、布局、建议、推荐等词句，禁止点位预测或个股推荐。\n'
-    '5. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段结构如下：\n'
+    '5. 输入含 marketCalendar：status 为 closed 的市场当日休市，其数值为上一交易日收盘，文案必须写明如「美股休市，12月24日收盘上涨…」，不得暗示当日涨跌；early 为提前收盘，注明当地收盘时间。\n'
+    '6. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段结构如下：\n'
     '{\n'
     '  "headline": "一句话概括当前全球市场主线（15-36字）",\n'
     '  "sentiment": "风险偏好回暖 | 避险情绪升温 | 通胀担忧抬头 | 震荡分化 | 观望等待（五选一）",\n'
@@ -143,6 +147,7 @@ def build_context(data):
     sentiment = data.get('sentiment') or {}
 
     context = dict(
+        marketCalendar=calendar_facts(datetime.now(ZoneInfo('Asia/Shanghai')).date()),
         rates_fx_oil=_pick_daily(rows, (
             'DGS10', 'DGS2', 'DGS30', 'DFF', 'DFEDTARL', 'DFEDTARU',
             'DEXCHUS', 'DEXJPUS', 'DEXUSEU', 'DEXUSUK', 'DCOILWTICO', 'DCOILBRENTEU',
