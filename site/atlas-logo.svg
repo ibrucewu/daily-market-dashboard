@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="ATLAS — 全球行情">
-  <style>.bg{fill:#fff}.mark{stroke:#000}@media(prefers-color-scheme:dark){.bg{fill:#000}.mark{stroke:#fff}}</style><rect class="bg" width="100" height="100" rx="25"/>
-  <g class="mark" fill="none" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M59.2 24.1 A27.5 27.5 0 1 0 76.7 55.9"/><path d="M34.7 55.7 L44.3 46.1 Q45.1 45.3 45.9 46.1 L53.5 53.7 Q54.3 54.5 55.1 53.7 L74.5 34.3"/></g>
+  <rect width="100" height="100" rx="25" fill="#FFFFFF"/>
+  <g fill="none" stroke="#000000" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M59.2 24.1 A27.5 27.5 0 1 0 76.7 55.9"/><path d="M34.7 55.7 L44.3 46.1 Q45.1 45.3 45.9 46.1 L53.5 53.7 Q54.3 54.5 55.1 53.7 L74.5 34.3"/></g>
 </svg>
