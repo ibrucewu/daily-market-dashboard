@@ -664,13 +664,13 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
     <div class="g-logo"><img class="logo-mark" src="../atlas-logo.svg" alt="ATLAS">ATLAS <span style="color:var(--muted);font-size:16px">BSC 链上</span></div>
     <h2>订阅后查看链上行情</h2>
     <p>热门 / 新池子 / 涨幅榜 / 成交量、自选、搜索、K 线与 Web3 每日简报，订阅后全部解锁。</p>
-    <div class="gate-price">1 <small>USDT / 年（BSC 网络）</small></div>
+    <div class="gate-price">首发价 1 <small>USDT / 年（BSC 网络）</small></div><p class="note" style="text-align:left">首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>
     <p id="gateState">连接小狐狸钱包，支付 1 USDT 开通一年。</p>
-    <button class="pay-btn" id="gateSubBtn" type="button">订阅 1 USDT / 年</button>
+    <button class="pay-btn" id="gateSubBtn" type="button">订阅 · 首发价 1 USDT/年</button>
     <p class="note" style="text-align:left">签名登录只证明地址归属，不授权转账、不花 Gas；订阅是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、金额（1 USDT）与收款地址后再在钱包确认。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议，不保证收益。</p>
   </div>
 </div>
-<div class="sub-bar"><button id="subBarBtn" type="button">订阅 1 USDT / 年</button></div>
+<div class="sub-bar"><button id="subBarBtn" type="button">订阅 · 首发价 1 USDT/年</button></div>
 
 
 <!-- 支付底部弹层：连接→切链→支付→确认→成功，一个主按钮走完 -->
@@ -682,7 +682,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
    <div style="flex:1"><h3>订阅 ATLAS BSC</h3><div class="pay-sub">解锁链上行情、自选、K 线与 Web3 每日简报</div></div>
    <button class="pay-close" id="payClose" type="button" aria-label="关闭">✕</button>
   </div>
-  <div class="pay-amount"><b>1</b><span>USDT</span><span class="per">一年 · BSC 网络</span></div>
+  <div class="pay-amount"><b>1</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
   <div class="pay-rows">
    <div class="pay-row"><span class="k">钱包</span><span class="v" id="payWalletV">未连接</span><span class="tag" id="payWalletTag">待连接</span></div>
    <div class="pay-row"><span class="k">网络</span><span class="v" id="payChainV">BSC（BNB Chain）</span><span class="tag" id="payChainTag">待检测</span></div>
@@ -1637,9 +1637,9 @@ function renderSubscribe(){
  const step=active?3:(!connected?0:1);
  const plans=[
   {id:'free',name:'免费版',price:'$0',unit:'',feats:['BSC 热门/新池子/涨幅榜/成交量','搜索全 BSC 代币','钱包签名登录 + 本机自选','Web3 每日简报（基础版）']},
-  {id:'annual',name:'年度订阅',price:'1',unit:' USDT / 年',feats:['免费版全部功能','自选跨设备同步（规划中）','简报完整版 + 历史期次（规划中）','价格提醒（规划中）']}];
+  {id:'annual',name:'年度订阅 · 首发价',price:'1',unit:' USDT / 年',feats:['免费版全部功能','自选跨设备同步（规划中）','简报完整版 + 历史期次（规划中）','价格提醒（规划中）']}];
  $('#subBody').innerHTML=
-  '<p class="brief-meta">付费方式：连接小狐狸钱包后，在 BSC 网络支付 USDT 开通。年度订阅 1 USDT/年，连接钱包后在 BSC 网络支付 USDT 开通，链上确认后解锁行情。</p>'
+  '<p class="brief-meta">付费方式：连接小狐狸钱包后，在 BSC 网络支付 USDT 开通。年度订阅首发价 1 USDT/年，首发价：老用户续费保价，后续涨价不影响已开通用户续费。连接钱包后在 BSC 网络支付 USDT 开通，链上确认后解锁行情。</p>'
   +'<div class="plan-grid">'+plans.map(p=>'<button class="plan '+(subPlan===p.id?'on':'')+'" data-plan="'+p.id+'" type="button">'
    +'<div class="p-name">'+p.name+'</div><div class="p-price">'+p.price+'<small>'+p.unit+'</small></div>'
    +'<ul>'+p.feats.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></button>').join('')+'</div>'
@@ -1654,7 +1654,7 @@ function renderSubscribe(){
   +(subPlan==='free'
     ?'<button class="pay-btn" type="button" disabled>当前为免费版</button>'
     :'<button class="pay-btn" id="payBtn" type="button" '+(active?'disabled':'')+'>'
-      +(active?'已开通年度订阅':'开通订阅 · 1 USDT / 年')+'</button>')
+      +(active?'已开通年度订阅':'开通订阅 · 首发价 1 USDT/年')+'</button>')
   +'<p class="note">签名登录与付费转账的区别：连接钱包时的签名只证明地址归属，不授权转账、不花 Gas；付费开通是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、币种、金额与收款地址后再在钱包中确认。本页不会索取私钥或助记词，任何索取私钥/助记词的页面都是诈骗。订阅为行情信息服务，不构成投资建议，不保证收益。</p>';
  document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{subPlan=b.dataset.plan;renderSubscribe()});
  const cpa=$('#copyPayAddr');if(cpa)cpa.onclick=async()=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);cpa.textContent='已复制'}catch(e){cpa.textContent='复制失败'}};
@@ -1726,7 +1726,7 @@ function syncGate(){
   ?('已连接 '+shortAddr(walletAddr)+'，点下方按钮支付 1 USDT 开通一年。')
   :'点下方按钮，在弹层里连接钱包、切换 BSC、支付 1 USDT，一步步来。';
  const bar=$('#subBarBtn');
- bar.textContent=isWhitelisted()?'白名单 · 免费访问':active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 1 USDT / 年';
+ bar.textContent=isWhitelisted()?'白名单 · 免费访问':active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 · 首发价 1 USDT/年';
  bar.classList.toggle('active',active);
  if(walletAddr&&!active)checkOnChainPayment();
 }
