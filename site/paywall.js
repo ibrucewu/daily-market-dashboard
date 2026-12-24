@@ -8,7 +8,7 @@ const PAY_ADDRESS='0x4E114713DdC00fd36F74ca8771079DC8d32b1145';
 const PAY_ADDRESS_SHA256='c73a14a4d42847f82ab6494c83a1c447b88c5c342e67325624d592bc190fae5d';
 const USDT_BSC='0x55d398326f99059ff775485246999027b3197955';
 const BSC_CHAIN='0x38';
-const PRICE_USDT=4.99,PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
+const PRICE_USDT=4.99,PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,COUPON=Object.freeze({code:'ATLAS3',offUsdt:3,wei:199n*10n**16n});let couponApplied=false;const effUsdt=()=>couponApplied?1.99:4.99,effWei=()=>couponApplied?COUPON.wei:PRICE_WEI,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
 const CHAIN_NAMES={'0x38':'BSC（BNB Chain）','0x1':'以太坊 Ethereum','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa':'Optimism'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -79,7 +79,7 @@ function verifyReceipt(receipt){
   &&l.topics&&l.topics[0]===topic
   &&(l.topics[1]||'').toLowerCase()===pad(walletAddr)
   &&(l.topics[2]||'').toLowerCase()===pad(PAY_ADDRESS)
-  &&BigInt(l.data)>=PRICE_WEI);
+  &&BigInt(l.data)>=effWei());
 }
 let chainCheckFor=null;
 async function checkOnChainPayment(){
@@ -96,7 +96,7 @@ async function checkOnChainPayment(){
   for(const l of (logs||[]).filter(x=>BigInt(x.data)>=LEGACY_WEI).reverse()){
    const blk=await window.ethereum.request({method:'eth_getBlockByNumber',params:[l.blockNumber,false]});
    const at=new Date(parseInt(blk.timestamp,16)*1000);
-   if(BigInt(l.data)>=PRICE_WEI||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
+   if(BigInt(l.data)>=COUPON.wei||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
   }
   if(!hit)return;
   const expiry=new Date(paidAt);expiry.setFullYear(expiry.getFullYear()+1);
@@ -146,7 +146,9 @@ function buildSheet(){
  <div id="pwMain">
   <div class="pw-head"><div style="flex:1"><h3>订阅 ATLAS</h3><div class="pw-sub">解锁全球简报全文与 BSC 链上行情</div></div>
   <button class="pw-close" id="pwClose" type="button" aria-label="关闭">✕</button></div>
-  <div class="pw-amount"><b>4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
+  <div class="pw-amount"><b id="pwAmtV">4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
+  <div class="pw-coupon"><input id="pwCouponInput" type="text" placeholder="优惠码（选填）" autocomplete="off" autocapitalize="characters"><button id="pwCouponApply" type="button">应用</button></div>
+  <p class="pw-coupon-msg" id="pwCouponMsg"></p>
   <div class="pw-rows">
    <div class="pw-row"><span class="k">钱包</span><span class="v" id="pwWalletV">未连接</span><span class="tag" id="pwWalletTag">待连接</span></div>
    <div class="pw-row"><span class="k">网络</span><span class="v" id="pwChainV">BSC（BNB Chain）</span><span class="tag" id="pwChainTag">待检测</span></div>
@@ -173,6 +175,12 @@ function buildSheet(){
  $('#pwClose').onclick=closeSheet;$('#pwCancelBtn').onclick=closeSheet;mask.onclick=closeSheet;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('show'))closeSheet()});
  $('#pwMainBtn').onclick=mainAction;
+ $('#pwCouponApply').onclick=()=>{
+  const v=($('#pwCouponInput').value||'').trim().toUpperCase(),msg=$('#pwCouponMsg');
+  if(v===COUPON.code){couponApplied=true;msg.className='pw-coupon-msg ok';
+   msg.textContent='优惠码已应用：原价 4.99 − 优惠 3 = 1.99 USDT/年。老用户续费保价。';}
+  else{couponApplied=false;msg.className='pw-coupon-msg err';msg.textContent='优惠码无效，请检查后重试（未应用优惠）。';}
+  renderSheet();};
  $('#pwCopyAddr').onclick=async e=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);e.target.textContent='已复制'}catch(err){e.target.textContent='复制失败'}};
  $('#pwGoBrief').onclick=()=>{closeSheet();applyGate();const r=$('#report');if(r)r.scrollIntoView({behavior:'smooth',block:'start'})};
  $('#pwGoVip').onclick=()=>{location.href='bsc/#brief'};
@@ -193,10 +201,11 @@ function stepState(){
  if(!window.ethereum)return{step:0,btn:'安装 / 打开小狐狸钱包',action:'install'};
  if(!walletAddr)return{step:0,btn:'连接钱包',action:'connect'};
  if(flow.chainId&&flow.chainId!==BSC_CHAIN)return{step:1,btn:'切换到 BSC 网络',action:'switch'};
- if(flow.balance!=null&&flow.balance<4.99)return{step:2,btn:'USDT 余额不足（需 4.99 USDT）',action:'insufficient'};
- return{step:2,btn:'支付 4.99 USDT 开通一年',action:'pay'};
+ if(flow.balance!=null&&flow.balance<effUsdt())return{step:2,btn:'USDT 余额不足（需 '+effUsdt()+' USDT）',action:'insufficient'};
+ return{step:2,btn:'支付 '+effUsdt()+' USDT 开通一年',action:'pay'};
 }
 function renderSheet(){
+ const _av=$('#pwAmtV');if(_av)_av.textContent=effUsdt();
  if(!$('#pwSheet'))return;
  const st=stepState();
  $('#pwAddrV').textContent=PAY_ADDRESS;
@@ -208,7 +217,7 @@ function renderSheet(){
  else if(flow.chainId===BSC_CHAIN){$('#pwChainV').textContent='BSC（BNB Chain）';ct.textContent='✓ 正确网络';ct.className='tag ok'}
  else if(flow.chainId){$('#pwChainV').textContent='当前：'+(CHAIN_NAMES[flow.chainId]||('链 ID '+parseInt(flow.chainId,16)));ct.textContent='需切换到 BSC';ct.className='tag warn'}
  else{$('#pwChainV').textContent='BSC（BNB Chain）';ct.textContent='检测中';ct.className='tag'}
- $('#pwBalV').textContent=!walletAddr?'连接后显示':(flow.balance==null?'读取中…':flow.balance.toFixed(2)+' USDT'+(flow.balance<4.99?'（不足 4.99 USDT）':''));
+ $('#pwBalV').textContent=!walletAddr?'连接后显示':(flow.balance==null?'读取中…':flow.balance.toFixed(2)+' USDT'+(flow.balance<effUsdt()?'（不足 4.99 USDT）':''));
  document.querySelectorAll('#pwSteps .st').forEach((el,i)=>{
   el.classList.toggle('done',i<st.step||flow.phase==='success');
   el.classList.toggle('now',i===st.step&&flow.phase!=='success');
@@ -217,7 +226,7 @@ function renderSheet(){
  const msgs={
   connecting:'<span class="pw-spin"></span>请在钱包里确认连接并签名（只签名，不扣款）…',
   switching:'<span class="pw-spin"></span>请在钱包里确认切换到 BSC 网络…',
-  paying:'<span class="pw-spin"></span>请在钱包里核对：BSC 网络 · 4.99 USDT · 收款地址，然后确认。',
+  paying:'<span class="pw-spin"></span>请在钱包里核对：BSC 网络 · '+effUsdt()+' USDT · 收款地址，然后确认。',
   confirming:'<span class="pw-spin"></span>已提交交易，正在等链上确认，不要重复支付…'+(flow.txHash?'<br>交易：'+esc(short(flow.txHash)):''),
  };
  if(flow.error){status.className='pw-status show err';status.textContent=flow.error}
@@ -307,7 +316,7 @@ async function mainAction(){
    if(!(await verifyPayAddress())){flow.error='⚠️ 收款地址校验失败，已阻止支付。请勿付款。';flow.phase='idle';renderSheet();return}
    await refresh();
    if(flow.chainId!==BSC_CHAIN){flow.phase='idle';flow.error='网络已变化，请先切换到 BSC 再支付。';renderSheet();return}
-   const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+PRICE_WEI.toString(16).padStart(64,'0');
+   const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+effWei().toString(16).padStart(64,'0');
    flow.phase='paying';renderSheet();
    const hash=await window.ethereum.request({method:'eth_sendTransaction',params:[{from:walletAddr,to:USDT_BSC,data}]});
    flow.txHash=hash;flow.phase='confirming';renderSheet();
@@ -318,7 +327,7 @@ async function mainAction(){
    }
    if(verifyReceipt(receipt)){
     const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
-    localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:4.99,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+    localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:effUsdt(),coupon:couponApplied?COUPON.code:null,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
     flow.phase='success';applyGate();renderSheet();
    }else if(receipt){
     flow.phase='idle';flow.error='交易已上链但核验未通过（金额/收款方不符），未开通。如已扣款请保留交易哈希联系管理员。';
