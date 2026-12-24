@@ -419,6 +419,56 @@ mark{background:#ebf6ff;color:var(--brand)}
 [data-theme=dark] .wallet-primary{background:#fff;color:#070808}
 .wallet-ghost{background:var(--surface,#f2f3f4);color:var(--text,#070808)}
 .wallet-note{font-size:12px!important;margin-top:12px!important}
+
+/* === V0.5.11: sticky head no-gap / no h-overflow / pager / meta wrap === */
+html,body{overflow-x:clip;max-width:100%}
+.wrap{width:100%}
+.sticky-head{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 calc(-1*var(--wrap-pad,16px));padding:0 var(--wrap-pad,16px)}
+.sticky-head .topbar{position:static;margin-top:0}
+.sticky-head .tabs{position:static;margin-top:0}
+.sticky-head .pills{padding:10px 0 10px;max-width:100%}
+@media(min-width:1024px){.sticky-head{margin:0 -32px;padding:0 32px}}
+.meta{flex-wrap:wrap}
+.meta .meta-text{flex:1;min-width:0}
+#retryBtn{white-space:nowrap;flex:none}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:18px 0 4px;flex-wrap:wrap}
+.pager button{min-width:40px;height:40px;padding:0 12px;border-radius:99px;background:var(--surface);color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
+.pager button.on{background:var(--text);color:var(--bg);font-weight:700}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .pg-info{color:var(--muted);font-size:12.5px;margin:0 4px;white-space:nowrap}
+.row{max-width:100%}
+@media(max-width:640px){
+ .topbar{gap:2px}
+ .topbar .iconbtn{width:34px;height:40px;flex:none}
+ .walletbtn{height:34px;padding:0 10px;font-size:13px;max-width:122px;overflow:hidden;text-overflow:ellipsis}
+ .logo span{margin-left:4px;font-size:12px}
+ .pills .spacer{flex:0 0 4px}
+}
+
+/* === V0.5.11 subscribe + Web3 daily brief === */
+.sub-head{display:flex;align-items:center;gap:8px;padding:12px 0 4px}
+.sub-head h2{font-size:20px;margin:0;font-weight:700}
+.plan-grid{display:grid;gap:12px;margin:16px 0}
+@media(min-width:1024px){.plan-grid{grid-template-columns:repeat(3,1fr)}}
+.plan{border:1.5px solid var(--line);border-radius:14px;padding:18px;background:var(--bg);text-align:left;width:100%}
+.plan.on{border-color:var(--brand,#0055ff);box-shadow:inset 0 0 0 1px var(--brand,#0055ff)}
+.plan .p-name{font-size:15px;font-weight:700}
+.plan .p-price{font-size:26px;font-weight:800;margin:8px 0 2px}
+.plan .p-price small{font-size:13px;color:var(--muted);font-weight:400}
+.plan ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.9}
+.pay-steps{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.pay-steps span{background:var(--surface);color:var(--muted);border-radius:99px;padding:6px 12px;font-size:12.5px}
+.pay-steps span.on{background:var(--text);color:var(--bg);font-weight:700}
+.pay-btn{width:100%;height:52px;border-radius:99px;background:var(--text);color:var(--bg);font-size:16px;font-weight:700}
+.pay-btn:disabled{opacity:.35;cursor:not-allowed}
+.brief-card{background:var(--surface);border-radius:14px;padding:18px;margin:14px 0}
+.brief-card h3{margin:0 0 10px;font-size:16px}
+.brief-meta{color:var(--muted);font-size:12.5px;line-height:1.8}
+.brief-sec{margin:18px 0}
+.brief-sec h3{font-size:16px;margin:0 0 8px}
+.brief-sec p,.brief-sec li{font-size:14.5px;line-height:1.85}
+.brief-sec ul{margin:6px 0;padding-left:20px}
+.copy-brief{height:44px;padding:0 20px;border-radius:99px;background:var(--surface);font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -426,6 +476,7 @@ mark{background:#ebf6ff;color:var(--brand)}
 
 <!-- 列表视图 -->
 <div class="view show" id="viewList">
+  <div class="sticky-head">
   <div class="topbar">
     <div class="logo">ATLAS<span class="chain-tag"><i></i>BSC 链上</span></div><span class="proto">原型 · 未上线</span>
     <div class="websearch" id="webSearch"><span id="webSearchIc"></span><input id="wq" type="search" placeholder="搜索代币名称、符号或合约地址（BSC）" autocomplete="off"></div>
@@ -442,6 +493,8 @@ mark{background:#ebf6ff;color:var(--brand)}
     <button data-tab="gainers" type="button">涨幅榜</button>
     <button data-tab="volume" type="button">成交量</button>
     <button data-tab="watch" type="button">自选</button>
+    <button data-view="brief" type="button">简报</button>
+    <button data-view="subscribe" type="button">订阅</button>
   </nav>
   <div class="pills">
     <button class="pill" id="periodPill" type="button"><span class="pill-label">1h 涨跌</span><span class="car"></span></button>
@@ -450,8 +503,10 @@ mark{background:#ebf6ff;color:var(--brand)}
     <div class="spacer"></div>
     <button class="pill" id="filterBtn" type="button" title="筛选"><span class="pill-ic"></span><span class="pill-label">筛选</span><span class="badge" id="filterBadge" hidden></span></button>
   </div>
+  </div>
   <div class="colhead"><span>池龄 / 24h 交易量 / 交易笔数</span><span id="colRight">市值 / 1h 涨跌幅</span></div>
   <div id="listWrap"><div class="state">加载中…</div></div>
+  <div class="pager" id="pager"></div>
   <div class="meta" id="meta"></div>
   <p class="note">数据来源：GeckoTerminal 公开接口（浏览器直连，列表 60 秒、详情 K 线 5 秒自动刷新）。价格为 DEX 池子报价，与中心化交易所可能不同；新池子与低流动性代币波动和风险极高。本页仅作行情观察，不构成投资建议，不提供交易。连接钱包仅用于签名登录与自选归属，只签名、不授权转账、不花 Gas。</p>
 </div>
@@ -467,12 +522,30 @@ mark{background:#ebf6ff;color:var(--brand)}
 
 <!-- 详情视图 -->
 <div class="view" id="viewDetail"></div>
+
+<!-- Web3 每日简报 -->
+<div class="view" id="viewBrief">
+  <div class="sub-head"><button class="iconbtn" id="briefBack" type="button" aria-label="返回"></button><h2>Web3 每日简报</h2></div>
+  <div id="briefBody"><div class="state">生成中…</div></div>
+</div>
+
+<!-- 订阅页 -->
+<div class="view" id="viewSubscribe">
+  <div class="sub-head"><button class="iconbtn" id="subBack" type="button" aria-label="返回"></button><h2>订阅 ATLAS BSC</h2></div>
+  <div id="subBody"></div>
+</div>
 </div>
 
 <!-- 筛选抽屉 -->
 <div class="sheet-mask" id="sheetMask"></div>
 <div class="sheet" id="sheet">
   <div class="sheet-head"><h3>筛选</h3><button class="iconbtn" id="sheetClose" type="button" aria-label="关闭筛选"></button></div>
+  <div class="f-group"><div class="f-label">涨跌周期</div><div class="f-opts" data-f="period">
+    <button data-v="m5" type="button">5分</button><button data-v="h1" type="button">1h</button><button data-v="h6" type="button">6h</button><button data-v="h24" type="button">24h</button>
+  </div></div>
+  <div class="f-group"><div class="f-label">排序</div><div class="f-opts" data-f="sort">
+    <button data-v="hot" type="button">热度</button><button data-v="mcap" type="button">市值</button><button data-v="vol" type="button">交易量</button><button data-v="chg" type="button">涨幅</button><button data-v="new" type="button">最新</button>
+  </div></div>
   <div class="f-group"><div class="f-label">市值</div><div class="f-opts" data-f="mcap">
     <button data-v="0" class="on" type="button">不限</button><button data-v="50000" type="button">≥ $50K</button><button data-v="100000" type="button">≥ $100K</button><button data-v="500000" type="button">≥ $500K</button><button data-v="1000000" type="button">≥ $1M</button>
   </div></div>
@@ -533,11 +606,25 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nowBj=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
 
 let pools=[],mode='trending',period='h1',sortMode='hot',filters={mcap:0,liq:0,age:0},lastLoad=null,current=null,secCache={};
+const PAGE_SIZE=40;let page=1;
 let walletAddr=(localStorage.getItem('bsc-wallet')||'').toLowerCase()||null;
 const watchKey=()=>walletAddr?('bsc-watch:'+walletAddr):'bsc-watch';
+const watchInfoKey=()=>watchKey()+'-info';
 let watch=new Set(JSON.parse(localStorage.getItem(watchKey())||'[]'));
-const saveWatch=()=>localStorage.setItem(watchKey(),JSON.stringify([...watch]));
-function reloadWatch(){watch=new Set(JSON.parse(localStorage.getItem(watchKey())||'[]'));if(typeof render==='function')render();}
+let watchInfo={};try{watchInfo=JSON.parse(localStorage.getItem(watchInfoKey())||'{}')}catch(e){watchInfo={}}
+const saveWatch=()=>{localStorage.setItem(watchKey(),JSON.stringify([...watch]));
+ try{localStorage.setItem(watchInfoKey(),JSON.stringify(watchInfo))}catch(e){}};
+const slimPool=p=>({name:p.name,address:p.address,price:p.price,chg:p.chg,vol24h:p.vol24h,liq:p.liq,fdv:p.fdv,mcap:p.mcap,created:p.created,buys:p.buys,sells:p.sells,buyers:p.buyers,sellers:p.sellers,tokenAddr:p.tokenAddr,tokenName:p.tokenName,tokenSym:p.tokenSym,icon:p.icon});
+function toggleWatch(p){
+ if(!p||!p.tokenAddr)return;
+ const k=p.tokenAddr.toLowerCase();
+ if(watch.has(k)){watch.delete(k);delete watchInfo[k]}
+ else{watch.add(k);watchInfo[k]=slimPool(p)}
+ saveWatch();
+}
+function reloadWatch(){watch=new Set(JSON.parse(localStorage.getItem(watchKey())||'[]'));
+ try{watchInfo=JSON.parse(localStorage.getItem(watchInfoKey())||'{}')}catch(e){watchInfo={}}
+ if(mode==='watch'&&typeof loadTab==='function')loadTab();else if(typeof render==='function')render();}
 const PERIODS=[['m5','5分'],['h1','1h'],['h6','6h'],['h24','24h']];
 const SORTS=[['hot','热度排序'],['mcap','市值排序'],['vol','交易量排序'],['chg','涨幅排序'],['new','最新排序']];
 
@@ -571,13 +658,13 @@ document.addEventListener('error',e=>{const t=e.target;
 
 const isWeb=()=>innerWidth>=1024;
 let webSort={key:'hot',dir:-1};
-function webTableHtml(list){
+function webTableHtml(list,startIdx=0){
  const th=(k,label)=>`<th data-k="${k}">${label}${webSort.key===k?` <span class="arr">${webSort.dir<0?'▼':'▲'}</span>`:''}</th>`;
  const rows=list.map((p,i)=>{
   const tx=(+p.buys||0)+(+p.sells||0);
   const w=watch.has(p.tokenAddr.toLowerCase());
   return `<tr data-i="${pools.indexOf(p)}">
-   <td class="rank">${i+1}</td>
+   <td class="rank">${startIdx+i+1}</td>
    <td><div class="tok">${iconHtml(p)}<div><div class="tname">${esc(p.tokenSym)}${mode==='trending'&&i<3?'<span class="flame">'+iconFill('flame')+'</span>':''} <span style="color:var(--muted);font-weight:400;font-size:12px">${esc(p.tokenName!==p.tokenSym?p.tokenName:'')}</span></div>
    <div class="tsub">${esc(p.name)} · ${esc(short(p.tokenAddr))}</div></div></div></td>
    <td><b>${fmtPrice(p.price)}</b></td>
@@ -621,35 +708,68 @@ function rowHtml(p,i,hot){
 }
 function bindRows(scope,list){
  scope.querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-star]'))return;showDetail(list[+r.dataset.i]);});
- scope.querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.star;watch.has(k)?watch.delete(k):watch.add(k);saveWatch();render();});
+ scope.querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+  const row=b.closest('.row');const p=(row&&list[+row.dataset.i])||list.find(x=>x.tokenAddr.toLowerCase()===b.dataset.star);
+  toggleWatch(p);if($('#viewSearch').classList.contains('show')){const on=watch.has(b.dataset.star);b.classList.toggle('on',on);b.innerHTML=on?iconFill('star'):icon('star')}else render();});
+}
+function renderPager(total){
+ const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+ if(page>pages)page=pages;
+ const nums=[];for(let i=1;i<=pages;i++){if(pages<=7||i===1||i===pages||Math.abs(i-page)<=1)nums.push(i);else if(nums[nums.length-1]!=='…')nums.push('…')}
+ $('#pager').innerHTML='<button data-pg="prev" type="button" '+(page<=1?'disabled':'')+'>上一页</button>'
+  +nums.map(n=>n==='…'?'<span class="pg-info">…</span>':'<button data-pg="'+n+'" type="button" class="'+(n===page?'on':'')+'">'+n+'</button>').join('')
+  +'<button data-pg="next" type="button" '+(page>=pages?'disabled':'')+'>下一页</button>'
+  +'<span class="pg-info">第 '+page+' / '+pages+' 页 · 共 '+total+' 条</span>';
+ $('#pager').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.pg;page=v==='prev'?page-1:v==='next'?page+1:+v;
+  render();window.scrollTo({top:0,behavior:'smooth'});});
 }
 function render(){
  const list=visiblePools();
  $('#colRight').textContent='市值 / '+PERIODS.find(x=>x[0]===period)[1]+' 涨跌幅';
- if(!list.length){$('#listWrap').innerHTML='<div class="state">'+(mode==='watch'?'自选为空。在详情页点星标加入自选（保存在本机浏览器）。':'暂无符合条件的数据。放宽筛选试试。')+'</div>';return}
+ if(!list.length){$('#pager').innerHTML='';$('#listWrap').innerHTML='<div class="state">'+(mode==='watch'?'自选为空。搜索或在列表/详情点星标加入自选（保存在本机浏览器）。':'暂无符合条件的数据。放宽筛选试试。')+'</div>';return}
+ const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));if(page>pages)page=pages;
+ const start=(page-1)*PAGE_SIZE,pageList=list.slice(start,start+PAGE_SIZE);
+ renderPager(list.length);
  if(isWeb()){
-  const sorted=applyWebSort(list);
-  $('#listWrap').innerHTML=webTableHtml(sorted);
+  const sorted=applyWebSort(pageList);
+  $('#listWrap').innerHTML=webTableHtml(sorted,start);
   $('#listWrap').querySelectorAll('tbody tr').forEach(r=>r.onclick=e=>{
    if(e.target.closest('[data-star]'))return;showDetail(pools[+r.dataset.i]);});
   $('#listWrap').querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{
-   const k=b.dataset.star;watch.has(k)?watch.delete(k):watch.add(k);saveWatch();render();});
+   const p=pools.find(x=>x.tokenAddr.toLowerCase()===b.dataset.star);toggleWatch(p);render();});
   $('#listWrap').querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{
    const k=h.dataset.k;if(webSort.key===k)webSort.dir*=-1;else{webSort.key=k;webSort.dir=-1}render();});
   return;
  }
- $('#listWrap').innerHTML=list.map((p,i)=>rowHtml(p,pools.indexOf(p),mode==='trending'&&i<3)).join('');
+ $('#listWrap').innerHTML=pageList.map((p,i)=>rowHtml(p,pools.indexOf(p),mode==='trending'&&start+i<3)).join('');
  bindRows($('#listWrap'),pools);
 }
 /* ---- list resilience: GeckoTerminal -> DexScreener fallback (>=20 rows) -> localStorage cache -> built-in seed (>=20) ---- */
 const SEED={"ts":"2026-12-25 01:35","pools":[{"name":"RATS / WBNB","address":"0xc87f80ffd7847c0e4f4aca38c6810608fe5a2461","price":"0.00000000198480830702184","chg":{"m5":"0.08","h1":"-3.802","h6":"9.44","h24":"9.655"},"vol24h":"139779.203457842","liq":"145125.1694","fdv":"813559.592829604","mcap":"813559.613723712","created":"2026-12-08T10:03:57Z","buys":1830,"sells":1031,"buyers":910,"sellers":901,"tokenAddr":"0x69c98386f337109d5e3afc734a8c07c4251f6666","tokenName":"RATS","tokenSym":"RATS","icon":"https://coin-images.coingecko.com/coins/images/102180717/large/logo_200.png?1797570879"},{"name":"O / USDT 0.01%","address":"0x1a9b68ca1dcacb106c4b853e2d9c915f0cfe2e56","price":"0.205042308680343","chg":{"m5":"0.143","h1":"-1.097","h6":"2.509","h24":"22.14"},"vol24h":"5305317.96219078","liq":"445.4571","fdv":"2416377.080088","mcap":"32806769.392","created":"2026-06-15T07:36:45Z","buys":49564,"sells":55711,"buyers":1912,"sellers":1976,"tokenAddr":"0x500a02a20b0b0a3f3efccfc0559543f5743bd1c4","tokenName":"o1.exchange","tokenSym":"O","icon":"https://coin-images.coingecko.com/coins/images/102173974/large/o1.png?1781654491"},{"name":"SKYAI / WBNB","address":"0xbc42145d5a574ede9b8860fca2a49eb7b239efa5","price":"0.0918499536677305","chg":{"m5":"1.987","h1":"11.731","h6":"7.154","h24":"-10.034"},"vol24h":"29095639.6050173","liq":"7416742.393","fdv":"91853800.1202432","mcap":"91853800.1202432","created":"2025-04-20T03:42:03Z","buys":26838,"sells":36270,"buyers":1461,"sellers":1465,"tokenAddr":"0x92aa03137385f18539301349dcfc9ebc923ffb10","tokenName":"SKYAI","tokenSym":"SKYAI","icon":"https://coin-images.coingecko.com/coins/images/55294/large/1.png?1745517593"},{"name":"FIGHT / USDT 0.007%","address":"0x4b9e1b813f7c31024df709f4f7a9c0903618be85f438be0726911669b60b429c","price":"0.0241408738171191","chg":{"m5":"-0.411","h1":"-0.439","h6":"-4.874","h24":"-3.232"},"vol24h":"17620808.5889747","liq":"1549160.4499","fdv":"25420710.7596769","mcap":"49590386.4405","created":"2026-01-22T05:05:45Z","buys":42845,"sells":45292,"buyers":753,"sellers":759,"tokenAddr":"0xb2d97c4ed2d0ef452654f5cab3da3735b5e6f3ab","tokenName":"FIGHT","tokenSym":"FIGHT","icon":"https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217"},{"name":"POWER / USDT 0.007%","address":"0x00b4bbb4eb17154b28642f2d42f45e2f5d226f3b7d89216e8bfb8f55a0884538","price":"0.137346488714088","chg":{"m5":"-0.34","h1":"-2.162","h6":"-5.613","h24":"-8.555"},"vol24h":"1760575.18921411","liq":"569028.8576","fdv":"9706836.90975064","mcap":"28841324.883","created":"2025-12-04T10:12:35Z","buys":13033,"sells":13289,"buyers":1034,"sellers":932,"tokenAddr":"0x9dc44ae5be187eca9e2a67e33f27a4c91cea1223","tokenName":"Power","tokenSym":"POWER","icon":"https://coin-images.coingecko.com/coins/images/70944/large/power.png?1764744522"},{"name":"ARK / USDT","address":"0xcaaf3c41a40103a23eeaa4bba468af3cf5b0e0d8","price":"6.4035217491749","chg":{"m5":"0.774","h1":"0.709","h6":"-0.36","h24":"1.01"},"vol24h":"7261349.06558673","liq":"58672344.7813","fdv":"227663089.592202","mcap":"0.0","created":"2025-08-26T11:16:17Z","buys":28738,"sells":32559,"buyers":11818,"sellers":12761,"tokenAddr":"0xcae117ca6bc8a341d2e7207f30e180f0e5618b9d","tokenName":"ARK","tokenSym":"ARK","icon":"https://coin-images.coingecko.com/coins/images/68794/large/200x200.png?1756618572"},{"name":"TART / WBNB","address":"0x30000a407fabebe29439f8e437050512ff6661be","price":"0.000813913129103557","chg":{"m5":"-0.204","h1":"-1.367","h6":"-0.374","h24":"1.904"},"vol24h":"279807.888217096","liq":"540425.3173","fdv":"6265642.53749877","mcap":"0.0","created":"2026-08-23T21:56:14Z","buys":1146,"sells":1173,"buyers":392,"sellers":374,"tokenAddr":"0x7ab8d02cbb51ff7223fde700eaaa2a91bf750314","tokenName":"TartSwap","tokenSym":"TART","icon":"https://coin-images.coingecko.com/coins/images/102178785/large/tart.jpg?1790312467"},{"name":"Q / USDT 0.01%","address":"0x8bafe0bdd3eb9ae0539f5b32e771c1a72a189b7f","price":"0.0252498656970325","chg":{"m5":"0.261","h1":"-1.854","h6":"-1.851","h24":"-3.331"},"vol24h":"14443839.6305775","liq":"1047647.5421","fdv":"126158429.41741","mcap":"129412558.211844","created":"2025-08-31T08:07:27Z","buys":36612,"sells":38839,"buyers":1758,"sellers":1800,"tokenAddr":"0xc07e1300dc138601fa6b0b59f8d0fa477e690589","tokenName":"Quack AI Token","tokenSym":"Q","icon":"https://coin-images.coingecko.com/coins/images/68793/large/quack_ai.png?1756615808"},{"name":"BTW / USDT 0.3%","address":"0xf7b5a9b7ef764606f900c9c1db39afc682049bc4","price":"1.0059390941027","chg":{"m5":"0.08","h1":"3.519","h6":"-0.737","h24":"22.375"},"vol24h":"1861832.22175149","liq":"109410.2679","fdv":"10044986277.0823","mcap":"721863221.910333","created":"2026-03-02T10:40:44Z","buys":11121,"sells":11794,"buyers":1072,"sellers":965,"tokenAddr":"0x444045b0ee1ee319a660a5e3d604ca0ffa35acaa","tokenName":"Bitway Token","tokenSym":"BTW","icon":"https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907"},{"name":"RIVER / USDT 0.007%","address":"0x35c765765132d9ba94063a26d5eab98e9f005354b614d0e3f58ba1e7dc08a679","price":"1.22302603920138","chg":{"m5":"0.706","h1":"0.019","h6":"0.299","h24":"-1.946"},"vol24h":"1336754.90013032","liq":"645048.627","fdv":"55468638.371191","mcap":"50540919.6577664","created":"2025-09-22T06:35:33Z","buys":13829,"sells":13744,"buyers":983,"sellers":1037,"tokenAddr":"0xda7ad9dea9397cffddae2f8a052b82f1484252b3","tokenName":"River","tokenSym":"RIVER","icon":"https://coin-images.coingecko.com/coins/images/69318/large/river-token.png?1758523089"},{"name":"WKC / WBNB","address":"0x933477eba23726ca95a957cb85dbb1957267ef85","price":"0.0000000459158748286697","chg":{"m5":"0.17","h1":"3.44","h6":"6.225","h24":"11.907"},"vol24h":"84498.132671063","liq":"753551.6438","fdv":"24544558.0370974","mcap":"24544763.7851543","created":"2022-03-20T15:33:50Z","buys":845,"sells":402,"buyers":353,"sellers":204,"tokenAddr":"0x6ec90334d89dbdc89e08a133271be3d104128edb","tokenName":"WIKI CAT","tokenSym":"WKC","icon":"https://coin-images.coingecko.com/coins/images/26037/large/Wiki-Logo.png?1696525114"},{"name":"BASED / USDT 0.007%","address":"0xe85bc115847d7106b6335d067c6d2cf9b837ce50626a1df3f01d0012681a5db4","price":"0.0592828560189719","chg":{"m5":"0.169","h1":"0.258","h6":"0.584","h24":"-1.973"},"vol24h":"1616196.34203739","liq":"1060917.061","fdv":"5934129.81316451","mcap":"13931471.1647","created":"2026-03-28T08:11:40Z","buys":6080,"sells":5694,"buyers":518,"sellers":460,"tokenAddr":"0x1d28d989f9e3ccb8b15d0cec601734514f958e4d","tokenName":"Based Token","tokenSym":"BASED","icon":"https://coin-images.coingecko.com/coins/images/71361/large/based-logo-200x200.png?1774599745"},{"name":"EVAA / USDT 0.01%","address":"0x26deb24a2623cf54452ab5183e2c34551831d54d","price":"0.449875506813801","chg":{"m5":"-0.09","h1":"-0.562","h6":"2.289","h24":"-0.514"},"vol24h":"194016.113109395","liq":"105739.382","fdv":"13504147.5631739","mcap":"8036920.0781513","created":"2025-10-02T09:03:49Z","buys":3982,"sells":3838,"buyers":590,"sellers":708,"tokenAddr":"0xaa036928c9c0df07d525b55ea8ee690bb5a628c1","tokenName":"EVAA","tokenSym":"EVAA","icon":"https://coin-images.coingecko.com/coins/images/69601/large/evaa.png?1759214696"},{"name":"AKE / WBNB 0.01%","address":"0x4d3bf29ba30f8bfe4624e7678709afa195689c5d","price":"0.000394448568105307","chg":{"m5":"-0.216","h1":"-1.311","h6":"5.771","h24":"6.816"},"vol24h":"200592.962024086","liq":"211655.06","fdv":"39400476.4517133","mcap":"8981831.11729237","created":"2025-08-20T07:40:09Z","buys":5214,"sells":4943,"buyers":695,"sellers":987,"tokenAddr":"0x2c3a8ee94ddd97244a93bc48298f97d2c412f7db","tokenName":"AKE","tokenSym":"AKE","icon":"https://coin-images.coingecko.com/coins/images/68410/large/akedo.png?1755678461"},{"name":"4 / WBNB","address":"0xf0a949d3d93b833c183a27ee067165b6f2c9625e","price":"0.00981144460804363","chg":{"m5":"-1.21","h1":"0.275","h6":"20.528","h24":"35.857"},"vol24h":"1115576.44394024","liq":"887766.015","fdv":"9768675.13341706","mcap":"9773213.982","created":"2025-10-01T04:08:41Z","buys":4111,"sells":4427,"buyers":876,"sellers":822,"tokenAddr":"0x0a43fc31a73013089df59194872ecae4cae14444","tokenName":"4","tokenSym":"4","icon":"https://coin-images.coingecko.com/coins/images/69728/large/4-logo.jpg?1759403604"},{"name":"AGT / WBNB 0.01%","address":"0xd3cffc6b02a34dfc72f1350339031043a854599f","price":"0.0389498910551578","chg":{"m5":"-0.383","h1":"-0.181","h6":"-6.314","h24":"12.662"},"vol24h":"7369889.67833526","liq":"1685686.224","fdv":"194863831.31037","mcap":"0.0","created":"2025-05-15T12:50:13Z","buys":20798,"sells":17226,"buyers":677,"sellers":920,"tokenAddr":"0x5dbde81fce337ff4bcaaee4ca3466c00aecae274","tokenName":"Alaya Governance Token","tokenSym":"AGT","icon":"https://coin-images.coingecko.com/coins/images/55830/large/alaya-ai-logo.jpg?1747390654"},{"name":"$BANANA / WBNB 0.01%","address":"0x7f51bbf34156ba802deb0e38b7671dc4fa32041d","price":"0.00492383799999754","chg":{"m5":"-0.109","h1":"-1.043","h6":"0.244","h24":"4.246"},"vol24h":"993709.130476277","liq":"2664780.7994","fdv":"48975207.5818042","mcap":"49249348.09","created":"2024-11-18T09:00:01Z","buys":3434,"sells":4082,"buyers":512,"sellers":475,"tokenAddr":"0x3d4f0513e8a29669b960f9dbca61861548a9a760","tokenName":"Banana For Scale","tokenSym":"$BANANA","icon":"https://coin-images.coingecko.com/coins/images/52230/large/Banana_token_image.png?1732801941"},{"name":"PIEVERSE / USDT 0.007%","address":"0xf0e72f2d5197ce10d07bfeb67cd2367d5bbfcf2a7f93a0dfa944c85939f20665","price":"3.98466731333372","chg":{"m5":"-0.155","h1":"1.293","h6":"-2.317","h24":"2.323"},"vol24h":"7658167.90045213","liq":"3091882.5639","fdv":"361925022.660535","mcap":"1102343924.59866","created":"2025-11-13T06:18:02Z","buys":16703,"sells":17607,"buyers":456,"sellers":490,"tokenAddr":"0x0e63b9c287e32a05e6b9ab8ee8df88a2760225a9","tokenName":"Pieverse Token","tokenSym":"PIEVERSE","icon":"https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685"},{"name":"TRADOOR / USDT 0.01%","address":"0x924e62a3689e7b94f397e61ac796dabfea32e93b","price":"0.630032117917959","chg":{"m5":"0.097","h1":"0.117","h6":"1.149","h24":"-3.482"},"vol24h":"1439734.98863042","liq":"821417.1449","fdv":"37801927.0730876","mcap":"9040330.8597471","created":"2025-09-03T09:44:32Z","buys":7067,"sells":6829,"buyers":559,"sellers":520,"tokenAddr":"0x9123400446a56176eb1b6be9ee5cf703e409f492","tokenName":"TRADOOR","tokenSym":"TRADOOR","icon":"https://coin-images.coingecko.com/coins/images/68862/large/tradoor.png?1756809006"},{"name":"BSB / USDT 0.007%","address":"0x26a8e4591b7a0efcd45a577ad0d54aa64a99efaf2546ad4d5b0454c99eb70eab","price":"0.0646818234722775","chg":{"m5":"0.15","h1":"-0.783","h6":"1.842","h24":"-8.503"},"vol24h":"2979311.81249645","liq":"6561850.0925","fdv":"3873149.94100136","mcap":"16568627.136868","created":"2026-03-03T08:57:41Z","buys":10895,"sells":10374,"buyers":501,"sellers":529,"tokenAddr":"0x595deaad1eb5476ff1e649fdb7efc36f1e4679cc","tokenName":"Block Street","tokenSym":"BSB","icon":"https://coin-images.coingecko.com/coins/images/102172257/large/bsb_400x400.jpg?1772553610"},{"name":"USDT / USDC","address":"0x628ea54a6450645d2bb7b2911c8c6f3d7f3944c2f4703c259a1b85bf5569870b","price":"0.99986363206534","chg":{"m5":"0.491","h1":"0.252","h6":"0.154","h24":"0.338"},"vol24h":"148303039.853301","liq":"865543.1165","fdv":"9183295327.92187","mcap":"9183610933.59166","created":"2025-08-05T16:13:57Z","buys":10736,"sells":16212,"buyers":2537,"sellers":4118,"tokenAddr":"0x55d398326f99059ff775485246999027b3197955","tokenName":"Tether USD","tokenSym":"USDT","icon":"https://coin-images.coingecko.com/coins/images/35021/large/USDT.png?1707233575"},{"name":"KolMas / USDT","address":"0x2ac4214a3b8c3f6fd699a88cf97b02187fddbfa3","price":"0.103118349190726","chg":{"m5":"-47.035","h1":"80.071","h6":"3.563","h24":"415095.832"},"vol24h":"100109996.37943","liq":"1582963.1577","fdv":"103454479.4","mcap":"103454479.4","created":"2026-12-24T07:44:44Z","buys":2710,"sells":2575,"buyers":2691,"sellers":2556,"tokenAddr":"0xc0f5b5f9e1c47e1f34a87f92e8a55cfe1ae17777","tokenName":"KolMas","tokenSym":"KolMas","icon":""},{"name":"humanso / USDT","address":"0x069ae3d2b60ff36449b4a1d9a59e019d68871437","price":"0.00000000000000000877189449179778","chg":{"m5":"0","h1":"0","h6":"0","h24":"-100"},"vol24h":"82828321.1263827","liq":"0.0171689511157009","fdv":"0.000000008767508545","mcap":"0.000000008767508545","created":"2026-12-23T18:34:39Z","buys":3601,"sells":3455,"buyers":3173,"sellers":3070,"tokenAddr":"0x95a39daf6a3f795178b0ac2bfb552771e6f57777","tokenName":"human social","tokenSym":"humanso","icon":""},{"name":"USDT / USDC","address":"0xf8c7b3c122f31aec155c6beb0c1c78a5e74208358a840cadfbc6129b59391850","price":"0.99986363206534","chg":{"m5":"0.237","h1":"0.262","h6":"-0.098","h24":"0.059"},"vol24h":"62519154.6986329","liq":"961593.6347","fdv":"9184196227.06169","mcap":"9184511863.69301","created":"2025-05-21T19:20:14Z","buys":2842,"sells":4106,"buyers":997,"sellers":1579,"tokenAddr":"0x55d398326f99059ff775485246999027b3197955","tokenName":"Tether USD","tokenSym":"USDT","icon":"https://coin-images.coingecko.com/coins/images/35021/large/USDT.png?1707233575"},{"name":"USDT / WBNB 0.01%","address":"0x172fcd41e0913e95784454622d1c3724f546f849","price":"0.999221686928992","chg":{"m5":"0.012","h1":"0.033","h6":"0.071","h24":"0.083"},"vol24h":"62500586.8503719","liq":"7660736.6675","fdv":"9181625508.84226","mcap":"9181941057.12477","created":"2025-11-09T12:44:04Z","buys":147100,"sells":173399,"buyers":18724,"sellers":18460,"tokenAddr":"0x55d398326f99059ff775485246999027b3197955","tokenName":"Tether USD","tokenSym":"USDT","icon":"https://coin-images.coingecko.com/coins/images/35021/large/USDT.png?1707233575"},{"name":"quq / USDT","address":"0x85a94254b0c9f654998b9e812225d340a368858e","price":"0.00163813957755755","chg":{"m5":"0.01","h1":"-0.232","h6":"0.412","h24":"0.047"},"vol24h":"56559906.3073048","liq":"539720.1738","fdv":"1296971.00931539","mcap":"1638357.976","created":"2026-12-21T18:40:08Z","buys":4825,"sells":5390,"buyers":675,"sellers":780,"tokenAddr":"0x4fa7c69a7b69f8bc48233024d546bc299d6b03bf","tokenName":"quq","tokenSym":"quq","icon":"https://coin-images.coingecko.com/coins/images/54945/large/quq.jpg?1742635780"},{"name":"USDT / USDC","address":"0x8321c1f53959b14ece4b5400e60aeac59e7b6b8bac446f2f0a89b9e84e68a08a","price":"0.994948494427967","chg":{"m5":"-0.002","h1":"-0.733","h6":"-0.582","h24":"-0.453"},"vol24h":"35381892.7271374","liq":"73302.0794","fdv":"9138279436.75621","mcap":"9138593495.34841","created":"2025-05-21T13:58:18Z","buys":9054,"sells":8076,"buyers":1765,"sellers":2158,"tokenAddr":"0x55d398326f99059ff775485246999027b3197955","tokenName":"Tether USD","tokenSym":"USDT","icon":"https://coin-images.coingecko.com/coins/images/35021/large/USDT.png?1707233575"},{"name":"ETH / BTCB 0.05%","address":"0xad49a27684df5a1dcc13ac30fc8081a1b5f3fc09","price":"1578.98509740408","chg":{"m5":"-0.148","h1":"-0.153","h6":"0.916","h24":"4.741"},"vol24h":"24002521.1053957","liq":"7663472.3055","fdv":"796369269.798934","mcap":"796394684.764825","created":"2023-03-16T10:19:18Z","buys":3276,"sells":3920,"buyers":588,"sellers":574,"tokenAddr":"0x2170ed0880ac9a755fd29b2688956bd959f933f8","tokenName":"Ethereum Token","tokenSym":"ETH","icon":"https://coin-images.coingecko.com/coins/images/39580/large/weth.png?1723006716"},{"name":"BTCB / WBNB 0.01%","address":"0x62edaf2a56c9fb55be5f9b1399ac067f6a37013b","price":"49633.315524271","chg":{"m5":"-0.12","h1":"-0.174","h6":"2.805","h24":"6.141"},"vol24h":"18894383.0807082","liq":"5549815.5789","fdv":"3240479263.08055","mcap":"0.0","created":"2025-11-14T03:55:56Z","buys":13097,"sells":17188,"buyers":3178,"sellers":5016,"tokenAddr":"0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c","tokenName":"BTCB Token","tokenSym":"BTCB","icon":"https://coin-images.coingecko.com/coins/images/14108/large/Binance-bitcoin.png?1696513829"},{"name":"DGAI / USDT","address":"0x76d33b40c3995d4a7ca02a10ef38bf4b3ea6fab4","price":"0.000000000000000636508355321093","chg":{"m5":"0","h1":"0","h6":"0","h24":"-100"},"vol24h":"16627829.5142505","liq":"0.9365","fdv":"0.0000006361901011","mcap":"0.0000006361901011","created":"2026-12-23T10:04:58Z","buys":528,"sells":508,"buyers":527,"sellers":508,"tokenAddr":"0x8cd88f9ff9449f12a674bb2e737aefeeb9117777","tokenName":"DGrid AI","tokenSym":"DGAI","icon":""}]};
 const cacheKey=m=>'bsc-list-cache:'+m;
-function saveCache(m,list){try{if(list&&list.length>=20)localStorage.setItem(cacheKey(m),JSON.stringify({ts:Date.now(),pools:list.slice(0,50)}))}catch(e){}}
+function saveCache(m,list){try{if(list&&list.length>=20)localStorage.setItem(cacheKey(m),JSON.stringify({ts:Date.now(),pools:list.slice(0,100)}))}catch(e){}}
 function readCache(m){try{const c=JSON.parse(localStorage.getItem(cacheKey(m))||'null');return c&&c.pools&&c.pools.length>=20?c:null}catch(e){return null}}
 const errKind=e=>e&&e.status===429?'接口限流':(e&&e.status?'接口异常 HTTP '+e.status:'网络连接失败');
 async function fetchJson(url){const r=await fetch(url,{headers:{Accept:'application/json'}});
  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
 async function fetchPools(url){return normalize(await fetchJson(url))}
+async function fetchPoolsRetry(url,tries=3){
+ for(let i=0;i<tries;i++){
+  try{return await fetchPools(url)}catch(e){
+   if(i===tries-1)throw e;
+   await sleep(e&&e.status===429?2500*(i+1):800*(i+1));}}
+}
+async function dexTopUp(seen,list,target=55){
+ for(const q of['BNB','USDT','CAKE','BSC']){
+  if(list.length>=target)break;
+  try{const j=await fetchJson('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q));
+   (j.pairs||[]).filter(x=>x.chainId==='bsc').map(dexNormalize).forEach(x=>{
+    if(x.address&&+x.liq>=1000&&!seen.has(x.address.toLowerCase())){seen.set(x.address.toLowerCase(),x);list.push(x)}});
+  }catch(e){}
+ }
+ return list;
+}
 function dexNormalize(x){const t=x.txns?.h24||{};
  return{name:(x.baseToken?.symbol||'')+' / '+(x.quoteToken?.symbol||''),address:x.pairAddress,price:x.priceUsd,
   chg:{m5:x.priceChange?.m5,h1:x.priceChange?.h1,h6:x.priceChange?.h6,h24:x.priceChange?.h24},
@@ -668,14 +788,34 @@ async function fetchDexFallback(m){
  }catch(e){}
  /* search samples to reach >=20 (target 50) BSC pairs */
  for(const q of['BNB','USDT','CAKE','BSC']){
-  if(pairs.size>=50)break;
+  if(pairs.size>=80)break;
   try{add((await fetchJson('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q))).pairs)}catch(e){}
  }
  let list=[...pairs.values()].map(dexNormalize).filter(x=>+x.liq>=1000&&x.tokenAddr);
  const key={new:x=>new Date(x.created||0),volume:x=>+x.vol24h||0,gainers:x=>+x.chg.h24||0}[m]||(x=>(+x.vol24h||0)+((+x.buys||0)+(+x.sells||0))*100);
  list.sort((a,b)=>key(b)-key(a));
  if(list.length<20)throw new Error('DexScreener 备用数据不足 20 条');
- return list.slice(0,50);
+ return list.slice(0,100);
+}
+const epPages=(m,n)=>Array.from({length:n},(_,i)=>EP[m].replace('page=1','page='+(i+1)));
+/* 自选: fetch every favorited token directly, regardless of list sample */
+async function fetchWatchPools(){
+ const addrs=[...watch];
+ if(!addrs.length)return[];
+ const byToken=new Map();
+ for(let i=0;i<addrs.length;i+=30){
+  try{const j=await fetchJson('https://api.dexscreener.com/latest/dex/tokens/'+addrs.slice(i,i+30).join(','));
+   (j.pairs||[]).filter(x=>x.chainId==='bsc').forEach(x=>{
+    const k=(x.baseToken?.address||'').toLowerCase();if(!k)return;
+    const cur=byToken.get(k);
+    if(!cur||(+x.liquidity?.usd||0)>(+cur.liquidity?.usd||0))byToken.set(k,x);});
+  }catch(e){}
+ }
+ return addrs.map(a=>{
+  const pair=byToken.get(a);
+  if(pair){const p=dexNormalize(pair);watchInfo[a]=slimPool(p);return p}
+  return watchInfo[a]||null; /* stored snapshot fallback, never silently drop a favorite */
+ }).filter(Boolean);
 }
 let loadSeq=0,retryTimer=null,retryN=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -684,21 +824,39 @@ async function loadTab(manual){
  if(manual)retryN=0;
  clearTimeout(retryTimer);
  if(!pools.length)$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');
- const label={trending:'BSC 热门',new:'BSC 新池子',gainers:'BSC 涨幅榜（热门+成交量样本，流动性≥$10K）',volume:'BSC 成交量',watch:'自选（基于热门样本）'}[m];
+ const label={trending:'BSC 热门',new:'BSC 新池子',gainers:'BSC 涨幅榜（热门+成交量样本，流动性≥$10K）',volume:'BSC 成交量',watch:'自选'}[m];
  const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=list;
   if(m==='gainers'){sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序'}
   render();
-  $('#meta').innerHTML='<span class="live-dot"></span>'+esc(`${label} · ${pools.length} 个池子 · ${note} · 来源 ${src}`)+' <button id="retryBtn" type="button" style="border:0;background:none;color:var(--brand,#0055ff);font:inherit;cursor:pointer;padding:0">重试</button>';
+  /* migrate/enrich stored favorite info from any list we see */
+  let dirty=false;list.forEach(p=>{const k=(p.tokenAddr||'').toLowerCase();if(k&&watch.has(k)&&!watchInfo[k]){watchInfo[k]=slimPool(p);dirty=true}});
+  if(dirty)saveWatch();
+  $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(`${label} · ${pools.length} 个池子 · ${note} · 来源 ${src}`)+'</span><button id="retryBtn" type="button" style="border:0;background:none;color:var(--brand,#0055ff);font:inherit;cursor:pointer;padding:0">重试</button>';
   const rb=$('#retryBtn');if(rb)rb.onclick=()=>loadTab(true);};
  const scheduleRetry=()=>{if(retryN>=3)return;const wait=[10000,20000,40000][retryN++];
   retryTimer=setTimeout(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},wait);};
  try{
   let list;
+  if(m==='watch'){
+   list=await fetchWatchPools();
+   if(seq!==loadSeq)return;
+   retryN=0;show(list,'DexScreener 直查',`更新于 ${nowBj()}（北京时间）`);return;
+  }
   if(m==='gainers'){
-   const all=[];for(const u of[EP.trending,EP.volume]){all.push(...await fetchPools(u));await sleep(400)}
-   const seen=new Map();all.forEach(x=>{if(!seen.has(x.address))seen.set(x.address,x)});
+   const all=[];for(const u of[epPages('trending',2),epPages('volume',2)].flat()){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300)}
+   const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=[...seen.values()].filter(x=>+x.liq>=10000);
-  }else list=await fetchPools(EP[m==='watch'?'trending':m]);
+   if(list.length<55){const extra=[];await dexTopUp(seen,extra,80);
+    extra.filter(x=>+x.liq>=10000).forEach(x=>list.push(x));}
+   if(list.length<40)throw new Error('涨幅榜样本不足 40 条');
+  }else{
+   const all=[];for(const u of epPages(m,3)){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300);
+    const uniq=new Set(all.map(x=>(x.address||'').toLowerCase()));if(uniq.size>=60)break}
+   const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
+   list=[...seen.values()];
+   if(list.length<55)list=await dexTopUp(seen,list,55); /* top up so page1 >=40 and pagination has page2 */
+   if(!list.length)throw new Error('GeckoTerminal 无数据');
+  }
   if(seq!==loadSeq)return;
   retryN=0;saveCache(m,list);show(list,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）`);
  }catch(e1){
@@ -713,30 +871,33 @@ async function loadTab(manual){
  }
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;loadTab();});
-$('#periodPill').onclick=()=>{const i=PERIODS.findIndex(x=>x[0]===period);period=PERIODS[(i+1)%PERIODS.length][0];
- $('#periodPill .pill-label').textContent=PERIODS.find(x=>x[0]===period)[1]+' 涨跌 ';render();};
-$('#sortPill').onclick=()=>{const i=SORTS.findIndex(x=>x[0]===sortMode);sortMode=SORTS[(i+1)%SORTS.length][0];
- $('#sortPill .pill-label').textContent=SORTS[i+1>=SORTS.length?0:i+1][1]+' ';render();};
+ if(b.dataset.view==='brief'){showView('viewBrief');renderBrief();return}
+ if(b.dataset.view==='subscribe'){showView('viewSubscribe');renderSubscribe();return}
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;page=1;loadTab();});
+$('#periodPill').onclick=()=>openSheet();
+$('#sortPill').onclick=()=>openSheet();
 $('#mcapPill').onclick=()=>openSheet();
 /* sheet */
-let sheetSel={...filters};
-function openSheet(){sheetSel={...filters};syncSheet();$('#sheet').classList.add('show');$('#sheetMask').classList.add('show')}
+let sheetSel={...filters,period,sort:sortMode};
+function openSheet(){sheetSel={...filters,period,sort:sortMode};syncSheet();$('#sheet').classList.add('show');$('#sheetMask').classList.add('show')}
 function closeSheet(){$('#sheet').classList.remove('show');$('#sheetMask').classList.remove('show')}
 function syncSheet(){document.querySelectorAll('.f-opts').forEach(g=>{const f=g.dataset.f;
- g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===sheetSel[f]))})}
+ g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(b.dataset.v)===String(sheetSel[f])))})}
 document.querySelectorAll('.f-opts').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- sheetSel[g.dataset.f]=+b.dataset.v;syncSheet();}));
+ const f=g.dataset.f;sheetSel[f]=(f==='period'||f==='sort')?b.dataset.v:+b.dataset.v;syncSheet();}));
 $('#filterBtn').onclick=openSheet;
 $('#sheetMask').onclick=closeSheet;$('#sheetClose').innerHTML=icon('close');$('#sheetClose').onclick=closeSheet;
-$('#sheetReset').onclick=()=>{sheetSel={mcap:0,liq:0,age:0};syncSheet()};
-$('#sheetApply').onclick=()=>{filters={...sheetSel};closeSheet();
+$('#sheetReset').onclick=()=>{sheetSel={mcap:0,liq:0,age:0,period:'h1',sort:'hot'};syncSheet()};
+$('#sheetApply').onclick=()=>{filters={mcap:sheetSel.mcap,liq:sheetSel.liq,age:sheetSel.age};
+ period=sheetSel.period;sortMode=sheetSel.sort;page=1;closeSheet();
+ $('#periodPill .pill-label').textContent=PERIODS.find(x=>x[0]===period)[1]+' 涨跌';
+ $('#sortPill .pill-label').textContent=SORTS.find(x=>x[0]===sortMode)[1];
  $('#mcapPill .pill-label').textContent=(filters.mcap?'市值 ≥'+fmtUsd(filters.mcap):'市值');
  const n=Object.values(filters).filter(v=>v>0).length;const bd=$('#filterBadge');bd.hidden=!n;bd.textContent=n;render();};
 setInterval(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},60000);
 
 /* search */
-function showView(id){['viewList','viewSearch','viewDetail'].forEach(v=>$('#'+v).classList.toggle('show',v===id));window.scrollTo(0,0)}
+function showView(id){['viewList','viewSearch','viewDetail','viewBrief','viewSubscribe'].forEach(v=>$('#'+v).classList.toggle('show',v===id));window.scrollTo(0,0)}
 $('#searchBtn').onclick=()=>{showView('viewSearch');renderHot();setTimeout(()=>$('#q').focus(),50)};
 $('#searchCancel').onclick=()=>{showView('viewList');$('#q').value='';$('#qClear').style.display='none'};
 $('#qClear').onclick=()=>{$('#q').value='';$('#qClear').style.display='none';renderHot();$('#q').focus()};
@@ -768,7 +929,8 @@ $('#q').addEventListener('input',e=>{
    $('#searchBody').innerHTML=dedup.map((p,i)=>`<div class="row" data-i="${i}">${iconHtml(p)}
      <div class="r-main"><div class="r-name"><span class="sym">${hl(p.tokenSym)}</span><span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${p.tokenName!==p.tokenSym?hl(p.tokenName):''}</span></div>
      <div class="r-sub"><span class="m mono">${esc(short(p.tokenAddr))}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div></div>
-     <div class="r-right"><div class="r-mcap">${fmtPrice(p.price)}</div><div class="r-chg ${pctCls(p.chg.h24)}">24H ${fmtPct(p.chg.h24)}</div></div></div>`).join('');
+     <div class="r-right"><div class="r-mcap">${fmtPrice(p.price)}</div><div class="r-chg ${pctCls(p.chg.h24)}">24H ${fmtPct(p.chg.h24)}</div></div>
+     <button class="star ${watch.has(p.tokenAddr.toLowerCase())?'on':''}" data-star="${esc(p.tokenAddr.toLowerCase())}" type="button" aria-label="收藏">${watch.has(p.tokenAddr.toLowerCase())?iconFill('star'):icon('star')}</button></div>`).join('');
    bindRows($('#searchBody'),dedup);
   }catch(err){$('#searchBody').innerHTML='<div class="state">搜索失败，请稍后重试。</div>'}
  },450);
@@ -894,8 +1056,8 @@ function showDetail(p){
  showView('viewDetail');
  $('#dBack').innerHTML=icon('chevL');$('#dBack').onclick=()=>{stopDetailRefresh();showView('viewList')};
  $('#dAddr').onclick=async e=>{try{await navigator.clipboard.writeText(p.tokenAddr);e.target.innerHTML='<span class="mono">'+short(p.tokenAddr)+'</span>'+icon('check','ic ic-xs')+'<span>已复制</span>'}catch(err){e.target.textContent=p.tokenAddr}};
- $('#dStar').onclick=e=>{const k=p.tokenAddr.toLowerCase();watch.has(k)?watch.delete(k):watch.add(k);saveWatch();
-  e.target.innerHTML=watch.has(k)?iconFill('star'):icon('star');e.target.classList.toggle('on',watch.has(k))};
+ $('#dStar').onclick=e=>{toggleWatch(p);const k=p.tokenAddr.toLowerCase();
+  e.currentTarget.innerHTML=watch.has(k)?iconFill('star'):icon('star');e.currentTarget.classList.toggle('on',watch.has(k))};
  $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('#dTabs button').forEach(x=>x.classList.toggle('on',x===b));detailTab=b.dataset.t;renderDetailTab();});
  renderDetailTab();
@@ -1105,6 +1267,134 @@ const __ws=$('#webSearchIc');if(__ws)__ws.innerHTML=icon('search','ic ic-sm');
 syncThemeIcon();document.querySelectorAll('.pill .car').forEach(c=>c.innerHTML=icon('chevD'));document.querySelector('.pill-ic').innerHTML=icon('filter');document.querySelector('.sb-ic').innerHTML=icon('search','ic ic-sm');$('#qClear').innerHTML=icon('close');
 loadTab();
 
+
+/* ===== Web3 daily brief: editions Beijing 07:30/13:30/19:30/01:30, frozen snapshot per edition ===== */
+const EDITIONS=[{h:1,m:30,name:'夜报'},{h:7,m:30,name:'早报'},{h:13,m:30,name:'午报'},{h:19,m:30,name:'晚报'}];
+function bjNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'}))}
+function editionInfo(){
+ const now=bjNow();
+ const cands=[];
+ for(const off of[-1,0,1])for(const e of EDITIONS){
+  const d=new Date(now);d.setDate(d.getDate()+off);d.setHours(e.h,e.m,0,0);
+  cands.push({at:d,name:e.name});}
+ cands.sort((a,b)=>a.at-b.at);
+ let cur=cands[0],next=cands[cands.length-1];
+ for(const c of cands){if(c.at<=now)cur=c;if(c.at>now){next=c;break}}
+ const fmtD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ return{now,cur,next,key:fmtD(cur.at)+':'+cur.name,
+  curLabel:fmtD(cur.at)+' '+cur.name+'（北京时间 '+String(cur.at.getHours()).padStart(2,'0')+':'+String(cur.at.getMinutes()).padStart(2,'0')+'）',
+  nextLabel:fmtD(next.at)+' '+next.name+' '+String(next.at.getHours()).padStart(2,'0')+':'+String(next.at.getMinutes()).padStart(2,'0')};
+}
+let briefTimer=null;
+async function renderBrief(){
+ const info=editionInfo();
+ const cacheKey='bsc-brief:'+info.key;
+ const head='<div class="brief-card"><h3>'+esc(info.curLabel)+'</h3><div class="brief-meta" id="briefMeta"></div></div>';
+ $('#briefBody').innerHTML=head+'<div class="state">生成中…</div>';
+ const tick=()=>{const i2=editionInfo();const ms=i2.next.at-i2.now;
+  const h=Math.floor(ms/3600e3),m=Math.floor(ms%3600e3/60e3),sec=Math.floor(ms%60e3/1e3);
+  const el=$('#briefCountdown');if(el)el.textContent='下一期 '+i2.nextLabel+'（北京时间），倒计时 '+h+' 小时 '+m+' 分 '+sec+' 秒';};
+ let snap=null,snapSrc='实时生成';
+ try{const r=await fetch('brief/latest.json',{cache:'no-cache'});
+  if(r.ok){const j=await r.json();if(j&&j.edition===info.key&&j.secs){snap=j;snapSrc='仓库冻结快照'}}}catch(e){}
+ if(!snap){try{snap=JSON.parse(localStorage.getItem(cacheKey)||'null');if(snap)snapSrc='本机冻结快照'}catch(e){}}
+ if(!snap){
+  try{
+   const [trend,vol,newp]=await Promise.all([
+    fetchPoolsRetry(EP.trending),fetchPoolsRetry(EP.volume),fetchPoolsRetry(EP.new).catch(()=>[])]);
+   const all=new Map();[...trend,...vol].forEach(x=>{if(x.address)all.set(x.address.toLowerCase(),x)});
+   const list=[...all.values()];
+   const liq=list.filter(x=>+x.liq>=100000&&Math.abs(+x.chg.h24||0)<=500);
+   const gainers=[...liq].sort((a,b)=>(+b.chg.h24||0)-(+a.chg.h24||0)).slice(0,5);
+   const losers=[...liq].sort((a,b)=>(+a.chg.h24||0)-(+b.chg.h24||0)).slice(0,5);
+   const topVol=[...list].sort((a,b)=>(+b.vol24h||0)-(+a.vol24h||0)).slice(0,5);
+   const up=list.filter(x=>+x.chg.h24>0).length,down=list.filter(x=>+x.chg.h24<0).length;
+   const totalVol=list.reduce((a,x)=>a+(+x.vol24h||0),0);
+   const genAt=new Date();
+   const line=p=>p.tokenSym+' 24h '+fmtPct(p.chg.h24)+'，市值 '+fmtUsd(p.mcap)+'，流动性 '+fmtUsd(p.liq);
+   const secs=[
+    {t:'数据小结',items:['样本池子 '+list.length+' 个（热门+成交量合并去重），24h 上涨 '+up+' 个、下跌 '+down+' 个。',
+      '样本 24h 成交额合计 '+fmtUsd(totalVol)+'。新池子样本 '+newp.length+' 个（最近一页）。']},
+    {t:'24h 涨幅靠前（流动性 ≥ $100K）',items:gainers.map(line)},
+    {t:'24h 跌幅靠前（流动性 ≥ $100K）',items:losers.map(line)},
+    {t:'24h 成交额靠前',items:topVol.map(p=>p.tokenSym+' 成交额 '+fmtUsd(p.vol24h)+'，24h '+fmtPct(p.chg.h24))},
+    {t:'新池子（最近一页前 5）',items:newp.slice(0,5).map(p=>p.tokenSym+' 池龄 '+age(p.created)+'，流动性 '+fmtUsd(p.liq)+'，24h '+fmtPct(p.chg.h24))}];
+   snap={edition:info.key,generatedAt:genAt.toISOString(),dataAsOf:genAt.toISOString(),secs};
+   try{localStorage.setItem(cacheKey,JSON.stringify(snap))}catch(e){}
+  }catch(e){
+   $('#briefBody').innerHTML=head+'<div class="state">简报生成失败（接口限流或网络问题），稍后重试。<br><button class="copy-brief" onclick="renderBrief()" type="button">重试</button></div>';
+   const m=$('#briefMeta');if(m)m.innerHTML='<span id="briefCountdown"></span>';tick();return;
+  }
+ }
+ const genBj=new Date(snap.generatedAt).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
+ const asOfBj=new Date(snap.dataAsOf).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
+ const body=snap.secs.map(s=>'<div class="brief-sec"><h3>'+esc(s.t)+'</h3><ul>'
+  +s.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></div>').join('');
+ const text='ATLAS BSC · Web3 每日简报 '+info.curLabel+'\n数据截至 '+asOfBj+'（北京时间）\n\n'
+  +snap.secs.map(s=>s.t+'\n'+s.items.map(i=>'· '+i).join('\n')).join('\n\n')
+  +'\n\n数据来源 GeckoTerminal 公开接口。本简报为纯数据描述，不构成投资建议。';
+ $('#briefBody').innerHTML=head+body
+  +'<button class="copy-brief" id="briefCopy" type="button">复制简报文本</button>'
+  +'<p class="note">本期简报已冻结：同一期次内容不随行情变化而改动，下一期在规定时点生成新快照。错过期次时打开本页会补生成并标注实际生成时间，不冒充准时。数据来源 GeckoTerminal 公开接口；价格为 DEX 池子报价。本简报为纯数据描述，不构成投资建议，不提供交易。</p>';
+ $('#briefMeta').innerHTML='来源类型 '+esc(snapSrc)+' · 数据截至 '+esc(asOfBj)+'（北京时间）<br>生成时间 '+esc(genBj)+'（北京时间）· 来源 GeckoTerminal<br><span id="briefCountdown"></span>';
+ tick();clearInterval(briefTimer);briefTimer=setInterval(()=>{if($('#viewBrief').classList.contains('show'))tick();else clearInterval(briefTimer)},1000);
+ const cp=$('#briefCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent='已复制'}catch(e){cp.textContent='复制失败，请长按选择文本'}};
+}
+$('#briefBack').innerHTML=icon('chevL');$('#briefBack').onclick=()=>showView('viewList');
+
+/* ===== subscription: prices/pay address 待配置, payment disabled until configured, no fake success ===== */
+const SUB_CONFIG={payAddress:'', /* BW 待提供收款地址，配置前支付禁用 */ usdtBsc:'0x55d398326f99059ff775485246999027b3197955',
+ prices:{annual:1}}; /* BW 定价：1 USDT / 年 */
+let subPlan='annual';
+const subStateKey=()=>walletAddr?('bsc-sub:'+walletAddr):null;
+function subState(){try{const k=subStateKey();return k?JSON.parse(localStorage.getItem(k)||'null'):null}catch(e){return null}}
+function subActive(){const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
+function renderSubscribe(){
+ const connected=!!walletAddr;
+ const configured=!!SUB_CONFIG.payAddress&&SUB_CONFIG.prices[subPlan]!=null;
+ const active=subActive();
+ const step=active?3:(!connected?0:1);
+ const plans=[
+  {id:'free',name:'免费版',price:'$0',unit:'',feats:['BSC 热门/新池子/涨幅榜/成交量','搜索全 BSC 代币','钱包签名登录 + 本机自选','Web3 每日简报（基础版）']},
+  {id:'annual',name:'年度订阅',price:'1',unit:' USDT / 年',feats:['免费版全部功能','自选跨设备同步（规划中）','简报完整版 + 历史期次（规划中）','价格提醒（规划中）']}];
+ $('#subBody').innerHTML=
+  '<p class="brief-meta">付费方式：连接小狐狸钱包后，在 BSC 网络支付 USDT 开通。年度订阅 1 USDT/年。收款地址待配置，配置前支付按钮不可用，不会产生任何扣款。</p>'
+  +'<div class="plan-grid">'+plans.map(p=>'<button class="plan '+(subPlan===p.id?'on':'')+'" data-plan="'+p.id+'" type="button">'
+   +'<div class="p-name">'+p.name+'</div><div class="p-price">'+p.price+'<small>'+p.unit+'</small></div>'
+   +'<ul>'+p.feats.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></button>').join('')+'</div>'
+  +'<div class="pay-steps">'+['未连接','待支付','确认中','已开通'].map((s,i)=>'<span class="'+(i===step?'on':'')+'">'+s+'</span>').join('')+'</div>'
+  +'<p class="brief-meta">钱包状态：'+(connected?('已连接 '+esc(shortAddr(walletAddr))):'未连接')
+  +'<br>收款地址：'+(SUB_CONFIG.payAddress?esc(SUB_CONFIG.payAddress):'待配置')
+  +'<br>支付币种：USDT（BSC，合约 '+esc(short(SUB_CONFIG.usdtBsc))+'）'
+  +(active?'<br>订阅状态：已开通，到期 '+esc(new Date(subState().expiry).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'}))+'（北京时间）':'')
+  +'</p>'
+  +(subPlan==='free'
+    ?'<button class="pay-btn" type="button" disabled>当前为免费版</button>'
+    :'<button class="pay-btn" id="payBtn" type="button" '+(configured&&connected&&!active?'':'disabled')+'>'
+      +(active?'已开通年度订阅':!connected?'先连接钱包':configured?'支付 1 USDT 开通一年':'待配置：收款地址未定')+'</button>')
+  +'<p class="note">签名登录与付费转账的区别：连接钱包时的签名只证明地址归属，不授权转账、不花 Gas；付费开通是一笔真实的链上 USDT 转账，不可逆，请核对网络（BSC）、币种、金额与收款地址后再在钱包中确认。本页不会索取私钥或助记词，任何索取私钥/助记词的页面都是诈骗。订阅为行情信息服务，不构成投资建议，不保证收益。</p>';
+ document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{subPlan=b.dataset.plan;renderSubscribe()});
+ const pb=$('#payBtn');
+ if(pb&&configured&&connected)pb.onclick=async()=>{
+  /* only reachable after BW configures payAddress + price */
+  const amt=BigInt(Math.round(SUB_CONFIG.prices[subPlan]*1e18));
+  const data='0xa9059cbb'+SUB_CONFIG.payAddress.toLowerCase().replace('0x','').padStart(64,'0')+amt.toString(16).padStart(64,'0');
+  try{const hash=await window.ethereum.request({method:'eth_sendTransaction',params:[{from:walletAddr,to:SUB_CONFIG.usdtBsc,data}]});
+   pb.textContent='确认中…';pb.disabled=true;
+   let receipt=null;
+   for(let i=0;i<30&&!receipt;i++){
+    receipt=await window.ethereum.request({method:'eth_getTransactionReceipt',params:[hash]}).catch(()=>null);
+    if(!receipt)await sleep(2000);}
+   if(receipt&&receipt.status==='0x1'){
+    const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
+    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:1,txHash:hash,expiry:expiry.toISOString()}));
+    renderSubscribe();
+   }else{pb.textContent=receipt?'交易失败，未开通':'确认超时，请稍后在钱包查看交易';pb.disabled=false}
+  }catch(e){pb.textContent='已取消，未扣款'}
+ };
+}
+$('#subBack').innerHTML=icon('chevL');$('#subBack').onclick=()=>showView('viewList');
+
 /* ===== MetaMask wallet (EIP-1193, sign-in only) ===== */
 const BSC_CHAIN='0x38'; // 56
 const shortAddr=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
@@ -1146,7 +1436,8 @@ async function connectWallet(){
   await window.ethereum.request({method:'personal_sign',params:[msg,addr]});
   const first=!localStorage.getItem('bsc-watch:'+addr);
   walletAddr=addr;localStorage.setItem('bsc-wallet',addr);
-  if(first){const guest=JSON.parse(localStorage.getItem('bsc-watch')||'[]');if(guest.length)localStorage.setItem('bsc-watch:'+addr,JSON.stringify(guest));}
+  if(first){const guest=JSON.parse(localStorage.getItem('bsc-watch')||'[]');if(guest.length)localStorage.setItem('bsc-watch:'+addr,JSON.stringify(guest));
+   const gi=localStorage.getItem('bsc-watch-info');if(gi)localStorage.setItem('bsc-watch:'+addr+'-info',gi);}
   walletBtnSync();reloadWatch();
   const chainId=await window.ethereum.request({method:'eth_chainId'}).catch(()=>null);
   walletConnectedCard(chainId);
