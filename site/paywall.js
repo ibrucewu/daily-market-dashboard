@@ -112,8 +112,8 @@ function ensureWrap(){
  prompt=document.createElement('div');prompt.className='pw-prompt';prompt.id='pwPrompt';prompt.hidden=true;
  prompt.innerHTML='<h3>订阅后查看完整简报</h3>'
   +'<p>免费预览到这里。开通后解锁全球简报全文、历史期次与 BSC 链上行情。</p>'
-  +'<div class="pw-price">1 <small>USDT / 年（BSC 网络）</small></div>'
-  +'<button type="button" id="pwOpenBtn">开通订阅 · 1 USDT / 年</button>'
+  +'<div class="pw-price">首发价 1 <small>USDT / 年（BSC 网络）</small></div><p>首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>'
+  +'<button type="button" id="pwOpenBtn">开通订阅 · 首发价 1 USDT/年</button>'
   +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>';
  wrap.after(prompt);
  $('#pwOpenBtn').onclick=()=>openSheet();
@@ -141,7 +141,7 @@ function buildSheet(){
  <div id="pwMain">
   <div class="pw-head"><div style="flex:1"><h3>订阅 ATLAS</h3><div class="pw-sub">解锁全球简报全文与 BSC 链上行情</div></div>
   <button class="pw-close" id="pwClose" type="button" aria-label="关闭">✕</button></div>
-  <div class="pw-amount"><b>1</b><span>USDT</span><span class="per">一年 · BSC 网络</span></div>
+  <div class="pw-amount"><b>1</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
   <div class="pw-rows">
    <div class="pw-row"><span class="k">钱包</span><span class="v" id="pwWalletV">未连接</span><span class="tag" id="pwWalletTag">待连接</span></div>
    <div class="pw-row"><span class="k">网络</span><span class="v" id="pwChainV">BSC（BNB Chain）</span><span class="tag" id="pwChainTag">待检测</span></div>
@@ -154,7 +154,7 @@ function buildSheet(){
   <div class="pw-status" id="pwStatus" role="status" aria-live="polite"></div>
   <button class="pw-main" id="pwMainBtn" type="button">连接钱包</button>
   <button class="pw-cancel" id="pwCancelBtn" type="button">暂不订阅</button>
-  <p class="pw-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 1 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。</p>
+  <p class="pw-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 1 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>
  </div>
  <div class="pw-success" id="pwSuccess">
   <svg class="pw-check" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40"/><path d="M27 43.5 38 54 58 31"/></svg>
