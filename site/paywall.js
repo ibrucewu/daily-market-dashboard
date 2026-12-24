@@ -1,13 +1,14 @@
 'use strict';
 /* ATLAS global brief paywall. Subscription state shared with /bsc/ page:
    localStorage bsc-wallet + bsc-sub:<address> (same origin).
-   Payment: 1 USDT/year on BSC to the frozen, hash-verified address below.
+   Payment: 4.99 USDT/year (launch price; pre-change >=1 USDT payments grandfathered) on BSC to the frozen, hash-verified address below.
    Front-end gate only: brief JSON is public; a real paywall needs a backend. */
 (() => {
 const PAY_ADDRESS='0x4E114713DdC00fd36F74ca8771079DC8d32b1145';
 const PAY_ADDRESS_SHA256='c73a14a4d42847f82ab6494c83a1c447b88c5c342e67325624d592bc190fae5d';
 const USDT_BSC='0x55d398326f99059ff775485246999027b3197955';
 const BSC_CHAIN='0x38';
+const PRICE_USDT=4.99,PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
 const CHAIN_NAMES={'0x38':'BSC（BNB Chain）','0x1':'以太坊 Ethereum','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa':'Optimism'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -78,7 +79,7 @@ function verifyReceipt(receipt){
   &&l.topics&&l.topics[0]===topic
   &&(l.topics[1]||'').toLowerCase()===pad(walletAddr)
   &&(l.topics[2]||'').toLowerCase()===pad(PAY_ADDRESS)
-  &&BigInt(l.data)>=10n**18n);
+  &&BigInt(l.data)>=PRICE_WEI);
 }
 let chainCheckFor=null;
 async function checkOnChainPayment(){
@@ -91,12 +92,16 @@ async function checkOnChainPayment(){
   const logs=await window.ethereum.request({method:'eth_getLogs',params:[{
    address:USDT_BSC,fromBlock:'0x'+Math.max(0,latest-1000000).toString(16),toBlock:'latest',
    topics:[topic,pad(walletAddr),pad(PAY_ADDRESS)]}]});
-  const hit=(logs||[]).filter(l=>BigInt(l.data)>=10n**18n).pop();
+  let hit=null,paidAt=null;
+  for(const l of (logs||[]).filter(x=>BigInt(x.data)>=LEGACY_WEI).reverse()){
+   const blk=await window.ethereum.request({method:'eth_getBlockByNumber',params:[l.blockNumber,false]});
+   const at=new Date(parseInt(blk.timestamp,16)*1000);
+   if(BigInt(l.data)>=PRICE_WEI||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
+  }
   if(!hit)return;
-  const blk=await window.ethereum.request({method:'eth_getBlockByNumber',params:[hit.blockNumber,false]});
-  const expiry=new Date(parseInt(blk.timestamp,16)*1000);expiry.setFullYear(expiry.getFullYear()+1);
+  const expiry=new Date(paidAt);expiry.setFullYear(expiry.getFullYear()+1);
   if(expiry>new Date()){
-   localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:1,txHash:hit.transactionHash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+   localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:Number(BigInt(hit.data))/1e18,txHash:hit.transactionHash,expiry:expiry.toISOString(),verifiedOnChain:true}));
    applyGate();renderSheet();
   }
  }catch(e){}
@@ -112,8 +117,8 @@ function ensureWrap(){
  prompt=document.createElement('div');prompt.className='pw-prompt';prompt.id='pwPrompt';prompt.hidden=true;
  prompt.innerHTML='<h3>订阅后查看完整简报</h3>'
   +'<p>免费预览到这里。开通后解锁全球简报全文、历史期次与 BSC 链上行情。</p>'
-  +'<div class="pw-price">首发价 1 <small>USDT / 年（BSC 网络）</small></div><p>首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>'
-  +'<button type="button" id="pwOpenBtn">开通订阅 · 首发价 1 USDT/年</button>'
+  +'<div class="pw-price">首发价 4.99 <small>USDT / 年（BSC 网络）</small></div><p>首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>'
+  +'<button type="button" id="pwOpenBtn">开通订阅 · 首发价 4.99 USDT/年</button>'
   +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>';
  wrap.after(prompt);
  $('#pwOpenBtn').onclick=()=>openSheet();
@@ -141,7 +146,7 @@ function buildSheet(){
  <div id="pwMain">
   <div class="pw-head"><div style="flex:1"><h3>订阅 ATLAS</h3><div class="pw-sub">解锁全球简报全文与 BSC 链上行情</div></div>
   <button class="pw-close" id="pwClose" type="button" aria-label="关闭">✕</button></div>
-  <div class="pw-amount"><b>1</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
+  <div class="pw-amount"><b>4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
   <div class="pw-rows">
    <div class="pw-row"><span class="k">钱包</span><span class="v" id="pwWalletV">未连接</span><span class="tag" id="pwWalletTag">待连接</span></div>
    <div class="pw-row"><span class="k">网络</span><span class="v" id="pwChainV">BSC（BNB Chain）</span><span class="tag" id="pwChainTag">待检测</span></div>
@@ -149,12 +154,12 @@ function buildSheet(){
    <div class="pw-row"><span class="k">USDT 余额</span><span class="v" id="pwBalV">—</span></div>
   </div>
   <div class="pw-steps" id="pwSteps">
-   <div class="st">连接钱包</div><div class="st">BSC 网络</div><div class="st">支付 1 USDT</div><div class="st">链上确认</div>
+   <div class="st">连接钱包</div><div class="st">BSC 网络</div><div class="st">支付 4.99 USDT</div><div class="st">链上确认</div>
   </div>
   <div class="pw-status" id="pwStatus" role="status" aria-live="polite"></div>
   <button class="pw-main" id="pwMainBtn" type="button">连接钱包</button>
   <button class="pw-cancel" id="pwCancelBtn" type="button">暂不订阅</button>
-  <p class="pw-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 1 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>
+  <p class="pw-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 4.99 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。首发价：老用户续费保价，后续涨价不影响已开通用户续费。</p>
  </div>
  <div class="pw-success" id="pwSuccess">
   <svg class="pw-check" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40"/><path d="M27 43.5 38 54 58 31"/></svg>
@@ -188,8 +193,8 @@ function stepState(){
  if(!window.ethereum)return{step:0,btn:'安装 / 打开小狐狸钱包',action:'install'};
  if(!walletAddr)return{step:0,btn:'连接钱包',action:'connect'};
  if(flow.chainId&&flow.chainId!==BSC_CHAIN)return{step:1,btn:'切换到 BSC 网络',action:'switch'};
- if(flow.balance!=null&&flow.balance<1)return{step:2,btn:'USDT 余额不足（需 1 USDT）',action:'insufficient'};
- return{step:2,btn:'支付 1 USDT 开通一年',action:'pay'};
+ if(flow.balance!=null&&flow.balance<4.99)return{step:2,btn:'USDT 余额不足（需 4.99 USDT）',action:'insufficient'};
+ return{step:2,btn:'支付 4.99 USDT 开通一年',action:'pay'};
 }
 function renderSheet(){
  if(!$('#pwSheet'))return;
@@ -203,7 +208,7 @@ function renderSheet(){
  else if(flow.chainId===BSC_CHAIN){$('#pwChainV').textContent='BSC（BNB Chain）';ct.textContent='✓ 正确网络';ct.className='tag ok'}
  else if(flow.chainId){$('#pwChainV').textContent='当前：'+(CHAIN_NAMES[flow.chainId]||('链 ID '+parseInt(flow.chainId,16)));ct.textContent='需切换到 BSC';ct.className='tag warn'}
  else{$('#pwChainV').textContent='BSC（BNB Chain）';ct.textContent='检测中';ct.className='tag'}
- $('#pwBalV').textContent=!walletAddr?'连接后显示':(flow.balance==null?'读取中…':flow.balance.toFixed(2)+' USDT'+(flow.balance<1?'（不足 1 USDT）':''));
+ $('#pwBalV').textContent=!walletAddr?'连接后显示':(flow.balance==null?'读取中…':flow.balance.toFixed(2)+' USDT'+(flow.balance<4.99?'（不足 4.99 USDT）':''));
  document.querySelectorAll('#pwSteps .st').forEach((el,i)=>{
   el.classList.toggle('done',i<st.step||flow.phase==='success');
   el.classList.toggle('now',i===st.step&&flow.phase!=='success');
@@ -212,12 +217,12 @@ function renderSheet(){
  const msgs={
   connecting:'<span class="pw-spin"></span>请在钱包里确认连接并签名（只签名，不扣款）…',
   switching:'<span class="pw-spin"></span>请在钱包里确认切换到 BSC 网络…',
-  paying:'<span class="pw-spin"></span>请在钱包里核对：BSC 网络 · 1 USDT · 收款地址，然后确认。',
+  paying:'<span class="pw-spin"></span>请在钱包里核对：BSC 网络 · 4.99 USDT · 收款地址，然后确认。',
   confirming:'<span class="pw-spin"></span>已提交交易，正在等链上确认，不要重复支付…'+(flow.txHash?'<br>交易：'+esc(short(flow.txHash)):''),
  };
  if(flow.error){status.className='pw-status show err';status.textContent=flow.error}
  else if(msgs[flow.phase]){status.className='pw-status show';status.innerHTML=msgs[flow.phase]}
- else if(st.action==='insufficient'){status.className='pw-status show err';status.textContent='当前钱包 BSC 上的 USDT 不足 1，请先充值或换一个钱包，再重试。'}
+ else if(st.action==='insufficient'){status.className='pw-status show err';status.textContent='当前钱包 BSC 上的 USDT 不足 4.99，请先充值或换一个钱包，再重试。'}
  else if(st.action==='switch'){status.className='pw-status show';status.textContent='当前不在 BSC 网络。点下方按钮切换，切换本身不花 Gas。'}
  else if(st.action==='install'){status.className='pw-status show';status.textContent='当前浏览器没有小狐狸钱包。安装扩展后刷新，或在手机小狐狸内置浏览器打开本页。'}
  else{status.className='pw-status';status.textContent=''}
@@ -264,7 +269,7 @@ function closeSheet(){
 function errText(e,fallback){
  const code=e&&e.code,msg=String(e&&e.message||'');
  if(code===4001||/reject|denied|cancel/i.test(msg))return'已取消，未扣款。想开通时再点下方按钮即可。';
- if(/insufficient/i.test(msg))return'余额不足：需要 1 USDT + 少量 BNB 作 Gas。请充值后重试。';
+ if(/insufficient/i.test(msg))return'余额不足：需要 4.99 USDT + 少量 BNB 作 Gas。请充值后重试。';
  if(code===4902)return'钱包里还没有 BSC 网络，请在钱包手动添加 BNB Chain 后重试。';
  return fallback+'（'+msg.slice(0,80)+'）';
 }
@@ -302,7 +307,7 @@ async function mainAction(){
    if(!(await verifyPayAddress())){flow.error='⚠️ 收款地址校验失败，已阻止支付。请勿付款。';flow.phase='idle';renderSheet();return}
    await refresh();
    if(flow.chainId!==BSC_CHAIN){flow.phase='idle';flow.error='网络已变化，请先切换到 BSC 再支付。';renderSheet();return}
-   const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+(10n**18n).toString(16).padStart(64,'0');
+   const data='0xa9059cbb'+PAY_ADDRESS.toLowerCase().replace('0x','').padStart(64,'0')+PRICE_WEI.toString(16).padStart(64,'0');
    flow.phase='paying';renderSheet();
    const hash=await window.ethereum.request({method:'eth_sendTransaction',params:[{from:walletAddr,to:USDT_BSC,data}]});
    flow.txHash=hash;flow.phase='confirming';renderSheet();
@@ -313,7 +318,7 @@ async function mainAction(){
    }
    if(verifyReceipt(receipt)){
     const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
-    localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:1,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+    localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:4.99,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
     flow.phase='success';applyGate();renderSheet();
    }else if(receipt){
     flow.phase='idle';flow.error='交易已上链但核验未通过（金额/收款方不符），未开通。如已扣款请保留交易哈希联系管理员。';
