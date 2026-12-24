@@ -176,3 +176,4 @@ th,td{border-inline:0}
 
 /* V0.5.3 (BW): standalone brief sticky titles, opaque cover. */
 #report section>h2{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background-color:var(--bg);padding:10px 0 8px}
+.brief-market-status{color:var(--muted);margin:-10px 0 18px}

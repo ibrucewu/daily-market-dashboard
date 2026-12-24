@@ -26,7 +26,7 @@ function theme(mode){
   document.documentElement.dataset.mode=mode
   const sel=$('#appearance');if(sel)sel.value=mode
 }
-theme(read('atlas-theme','light'))
+theme(read('atlas-theme',document.documentElement.dataset.mode||'auto'))
 $('#appearance')?.addEventListener('change',e=>{theme(e.target.value);save('atlas-theme',e.target.value)})
 const settingsDialog=$('#settingsDialog')
 let settingsReturnFocus=null
@@ -1272,7 +1272,7 @@ async function refresh(){
   }
 }
 const cache=read('atlas-data',null)
-if(location.hash==='#daily-brief'){main.hidden=false;pageView('daily-brief',[])}
+if(location.hash==='#daily-brief'){history.replaceState(null,'',location.pathname+location.search);main.hidden=false;pageView('daily-brief',[]);history.scrollRestoration='manual';scrollTo({top:0,behavior:'instant'});history.replaceState(null,'','#daily-brief')}
 if(cache?.quotes){render(cache);$('#status').textContent=''}
 refresh()
 setInterval(refresh,60000)

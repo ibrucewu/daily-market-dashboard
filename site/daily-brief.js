@@ -40,6 +40,7 @@ const card=(title,body)=>`<div class="card">${title?`<div class="card-title">${e
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
 const section=(n,title,body)=>`<section id="section-${Number(n)}"><h2>${n} ${esc(title)}</h2>${body}</section>`;
 const status=r=>r.status==='stale'||r.status==='fallback'?'上期':r.status==='intraday'||r.status==='live'?'盘中':r.status==='closed'?'休市':'';
+const marketTag=r=>{if(r.marketStatus==='closed'){const d=String(r.closeDate||'').slice(5).split('-');return '休市'+(d.length===2?' · '+Number(d[0])+'月'+Number(d[1])+'日收盘':'')}if(r.marketStatus==='early')return '提前收盘'+(r.earlyClose?.time?'（'+r.earlyClose.time+'）':'');return ''};
 const selectRows=(rows,ids)=>ids.map(id=>rows.find(r=>r.id===id)).filter(Boolean);
 const stockIds=['SP500','NASDAQ','DOW','SOX','SHANGHAI','CSI300','CHINEXT','STAR50','HSI','HSTECH','NIKKEI','KOSPI','TAIEX','DAX'];
 const chartIds=['TAIEX','KOSPI','NIKKEI','HSI','DAX','SP500','DOW','NASDAQ','SHANGHAI','SOX'];
@@ -65,7 +66,7 @@ const mainStocks=['SP500','NASDAQ','DOW','RUSSELL','SOX','SHANGHAI','SHENZHEN','
 const chartStocks=['KOSPI','HSTECH','NIKKEI','CHINEXT','SHENZHEN','HSI','SP500','NASDAQ','DOW','SHANGHAI','CSI300','SOX'];
 const stockNames=['标普 500','纳斯达克','道琼斯','罗素 2000','费城半导体','上证指数','深证成指','创业板指','沪深 300','恒生指数','恒生科技','日经 225','KOSPI'];
 const by=(rows,id,name)=>rows.find(x=>x.id===id)||{id,name,value:null,change:null,status:'missing'};
-const datum=r=>status(r);
+const datum=r=>marketTag(r)||status(r);
 const hasData=r=>finite(r?.value)&&r.status!=='missing';
 const delta=r=>finite(r.change)?'<span class="'+cls(r.change)+'">'+pct(r.change,r.changeUnit)+'</span>':'';
 const field=(label,r,value)=>{const v=value??val(r);const d=finite(r.change)&&v!==pct(r.change,r.changeUnit)?'<div class="field-change">'+delta(r)+' <small>'+(status(r)==='上期'?'上期 · ':'')+'日变动</small></div>':'';return '<strong class="field-name">'+esc(label)+'</strong>'+metric(v)+d};
@@ -99,7 +100,9 @@ function render(d){
  const gold=d.commodities[0]||{},steps=market.active;
  const edition={早间版:'早报',午间版:'午报',晚间版:'晚报',夜间版:'夜报',凌晨版:'夜报'}[(String(d.edition||'').match(/(早间版|午间版|晚间版|夜间版|凌晨版)/)||[])[1]]||(()=>{const h=+(String(d.generatedAt||'').slice(11,13)||12);return h<5?'夜报':h<11?'早报':h<17?'午报':'晚报'})();
  if(archiveEl.parentNode!==archiveHome)archiveHome.append(archiveEl);
+ const cal=d.marketCalendar||{},short=!!cal.allClosed;
  $('#report').innerHTML='<p class="brief-stamp"><span class="brief-stamp-text">'+esc(briefStamp(d,edition))+(d.preview?' · 排版样例':'')+'</span><span class="brief-chevrons" aria-hidden="true"></span></p>'+
+ (cal.summary?'<p class="brief-market-status">'+esc(cal.summary)+(short&&cal.nextTradingDay?' · 下一交易日 '+esc(cal.nextTradingDay.slice(5).replace('-','月'))+'日':'')+'</p>':'')+
  (d.preview?'<div class="notice">排版样例 · 固定验收快照</div>':'')+(d.analysisMode==='rules'?'<div class="notice">规则摘要模式 · 未调用 AI。</div>':'')+
  card('','<div class="grid">'+core.map((x,i)=>({x,i})).filter(({x})=>finite(x.value)||finite(x.change)).map(({x,i})=>titled(['标普 500','费城半导体指数','美国 10 年期国债收益率',(x.id==='DCOILBRENTEU'?'布伦特原油（现货）':'布伦特原油')][i],x,i===1?(finite(x.value)?fmt(x.value):pct(x.change)):i===3?money(x.value):i===2?(finite(x.value)?x.value.toFixed(2)+'%':'—'):fmt(x.value))).join('')+'</div>'+((market.sentiment||a.sentiment)?'<hr><div class="prob-line">市场状态'+badge(market.sentiment||a.sentiment,tone(market.sentiment||a.sentiment))+'</div>':'') )+
  section('01','全球股票市场',simpleTable(stockRows,['市场 / 指数','最新点位','涨跌幅'],true,true)+card('全球主要股指涨跌幅',cap('各市场最近有效观测 · %')+stockChart(chartStocks.map(id=>by(stockRows,id,''))))+'<h3>美股年度表现</h3><div class="grid">'+stockYtd.filter(x=>finite(x.ytd)).map(x=>card('',cap(x.name+' · YTD')+metric(pct(x.ytd),cls(x.ytd)))).join('')+'</div><h3>半导体板块观察</h3>'+para(a.stocks))+
@@ -111,6 +114,7 @@ function render(d){
  section('07','重要宏观事件日历',cap('北京时间。')+card('',d.events.length?d.events.map(e=>{const dt=e.displayDate||e.date||'',wk=dt?['日','一','二','三','四','五','六'][new Date(dt.slice(0,10)+'T12:00:00Z').getUTCDay()]:'';return '<div class="event"><div class="event-date"><small>'+esc(dt.slice(5,7))+' 月</small>'+metric(dt.slice(8,10))+'<small>星期'+wk+'</small></div><div><b>'+esc((e.date?.length>10?e.date.slice(11,16)+' · ':'')+e.title)+'</b><div>'+(e.priority==='high'?badge('高影响','warning'):'')+'</div>'+para(e.note)+'</div></div>'}).join(''):empty('暂无已核实的本周宏观事件。')))+
  section('08','AI 数据小结','<table class="regime"><thead><tr><th>观察维度</th><th>当前状态</th></tr></thead><tbody>'+reg.map(([n,k])=>({n,v:a.regime?.[n]||a.regime?.[k]})).filter(({v})=>v&&v!=='待核实'&&v!=='缺少足够证据，待核实。').map(({n,v})=>'<tr><td>'+n+'</td><td>'+badge(v,tone(v))+'</td></tr>').join('')+'</tbody></table><h3>数据小结</h3>'+para(conclusion[0])+(conclusion.length>1?'<ul>'+conclusion.slice(1,-1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+para(conclusion.at(-1)):'') )+
  '<footer>'+cap(supp?'补充行情：'+supp:'')+cap(d.limitations||'')+cap('仅供参考，不构成投资建议。')+'</footer>';
+ if(short)['section-1','section-3','section-4','section-5','section-6'].forEach(id=>document.getElementById(id)?.remove());
  const stampEl=$('#report .brief-stamp');if(stampEl)stampEl.append(archiveEl);
  $('#report').hidden=false;
 }
