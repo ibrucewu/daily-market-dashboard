@@ -213,6 +213,8 @@ def build_dashboard(previous, fetch, now):
 if __name__ == '__main__':
     from og_image import write_og_image
     write_og_image()
+    from atlas_icons import write_icons
+    write_icons()
     import currency
     try:
         previous = json.loads(download(PREVIOUS))
