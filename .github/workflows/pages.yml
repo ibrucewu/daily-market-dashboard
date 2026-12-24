@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '13 * * * *'
     - cron: '30 5,11,17,23 * * *' # 01:30, 07:30, 13:30, 19:30 Beijing
 permissions:
   contents: read
