@@ -10,6 +10,7 @@ and records the real generatedAt/dataAsOf — never mislabels date/edition.
 Pure data description, no investment advice.
 """
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -130,6 +131,24 @@ def main(argv=None):
     if out_file.exists() and not force:
         print(f"edition {edition_key} snapshot exists, nothing to do")
         return 0
+    # Frozen across builds: reuse the already-published snapshot for this edition
+    # verbatim instead of regenerating with newer data on every hourly build.
+    published_url = os.environ.get(
+        "BSC_BRIEF_PUBLISHED_URL",
+        "https://ibrucewu.github.io/daily-market-dashboard/bsc/brief/latest.json")
+    if published_url and not force:
+        try:
+            req = urllib.request.Request(published_url, headers={"User-Agent": "ATLAS-BSC-Brief/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                published = json.load(r)
+            if published.get("edition") == edition_key and published.get("secs"):
+                text = json.dumps(published, ensure_ascii=False, indent=1)
+                out_file.write_text(text + "\n", encoding="utf-8")
+                (OUT_DIR / "latest.json").write_text(text + "\n", encoding="utf-8")
+                print(f"reused published frozen snapshot for {edition_key}")
+                return 0
+        except Exception as e:  # noqa: BLE001 - fall through to generation
+            print(f"published snapshot reuse skipped: {e}")
     trend = normalize(fetch("trending_pools"))
     # volume-sorted pools endpoint needs sort param; fetch() appends page/include
     vol = normalize(fetch_volume())

@@ -240,5 +240,10 @@ if __name__ == '__main__':
     publish_daily_brief(data, previous, now, bond_loader=lambda t: load_china_bonds(download, t),
                         quote_loader=lambda t: load_brief_quotes(download,t),
                         approved_report=json.loads(Path("config/daily-brief-approved.json").read_text()))
+    try:
+        import bsc_brief
+        bsc_brief.main([])
+    except Exception as exc:  # BSC brief must never break the main build
+        print('BSC brief snapshot skipped:', exc)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
 
