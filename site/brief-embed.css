@@ -331,3 +331,11 @@ html .v5 #daily-brief #report .card,html[data-mode=dark] .v5 #daily-brief #repor
    (Web + H5; exempted from the V0.4.9 transparent rule above). */
 #daily-brief #report section>h2{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background-color:var(--page-bg);padding:10px 0 8px}
 #daily-brief .brief-market-status{color:var(--muted);margin:-10px 0 18px}
+
+/* V0.5.5: H5 core values larger; chevrons visible; submodule dividers removed, spacing only */
+@media(max-width:767px){#daily-brief .card .grid.core-grid .field .metric{font-size:23px;line-height:1.35}}
+#daily-brief .brief-chevrons{color:var(--muted);width:16px;height:20px;flex:none}
+#daily-brief section,#daily-brief #report section{border-top:0!important}
+#daily-brief hr{background:transparent!important}
+
+#daily-brief .brief-chevrons{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18' fill='none' stroke='%23aeaeb2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5 7 3l3.5 3.5'/%3E%3Cpath d='M3.5 11.5 7 15l3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:none;mask:none}

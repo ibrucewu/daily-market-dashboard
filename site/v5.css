@@ -1053,3 +1053,8 @@ html[data-mode=dark] #inline-matches button small,html[data-mode=dark] .search-e
 html[data-mode=dark] #settingsDialog .ios-switch{background:#39393d}
 @media(prefers-color-scheme:dark){html[data-mode=auto] #settingsDialog .ios-switch{background:#39393d}}
 #settingsDialog .ios-switch:checked{background:#34c759}
+
+/* V0.5.5 global: submodule dividers removed, spacing only (table row hairlines kept) */
+.v5 main section,.v5 main .insights section,.v5 main:not(.editing) #daily-brief #report section{border-top:0!important}
+.v5 .regional-brief,.v5 .components,.v5 #briefing-meta,.v5 .sentiment-hist,.v5 .sentiment-foot{border-top:0!important}
+.v5 hr{background:transparent!important}

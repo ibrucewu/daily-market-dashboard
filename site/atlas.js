@@ -24,6 +24,9 @@ function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallba
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{notify('无法保存到本机')}}
 function theme(mode){
   document.documentElement.dataset.mode=mode
+  const dark=mode==='dark'||(mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute('media');m.content=dark?'#000000':'#ffffff'})
+  const sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content=dark?'black-translucent':'default'
   const sel=$('#appearance');if(sel)sel.value=mode
 }
 theme(read('atlas-theme',document.documentElement.dataset.mode||'auto'))
@@ -340,15 +343,15 @@ function drawGlobe(){
   ctx.globalAlpha=1
   const rim=ctx.createRadialGradient(cx,cy,R*0.66,cx,cy,R)
   rim.addColorStop(0,'rgba(0,0,0,0)')
-  rim.addColorStop(0.8,dark?'rgba(122,119,255,0.06)':'rgba(92,76,172,0.05)')
-  rim.addColorStop(0.95,dark?'rgba(103,168,255,0.28)':'rgba(255,255,255,0.65)')
-  rim.addColorStop(1,dark?'rgba(105,207,255,0.42)':'rgba(102,87,181,0.34)')
+  rim.addColorStop(0.8,dark?'rgba(174,174,178,0.06)':'rgba(142,142,147,0.05)')
+  rim.addColorStop(0.95,dark?'rgba(229,229,234,0.28)':'rgba(255,255,255,0.65)')
+  rim.addColorStop(1,dark?'rgba(242,242,247,0.42)':'rgba(174,174,178,0.34)')
   ctx.fillStyle=rim
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
 
   // Subtle top-left specular crescent
   const spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.44,R*0.02,cx-R*0.36,cy-R*0.38,R*0.58)
-  spec.addColorStop(0,dark?'rgba(202,189,255,0.16)':'rgba(255,255,255,0.58)')
+  spec.addColorStop(0,dark?'rgba(255,255,255,0.16)':'rgba(255,255,255,0.58)')
   spec.addColorStop(1,'rgba(255,255,255,0)')
   ctx.fillStyle=spec
   ctx.fillRect(cx-R,cy-R,R*2,R*2)
@@ -358,7 +361,7 @@ function drawGlobe(){
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx,cy,R,0,Math.PI*2)
-  ctx.strokeStyle=dark?'rgba(181,164,255,0.28)':'rgba(92,76,172,0.22)'
+  ctx.strokeStyle=dark?'rgba(209,209,214,0.28)':'rgba(142,142,147,0.22)'
   ctx.lineWidth=1
   ctx.stroke()
   ctx.restore()
@@ -614,8 +617,6 @@ function plot(host,lines,unit,mode='line'){
     ctx.font='11px system-ui';ctx.fillStyle=style.getPropertyValue('--muted')
     // K-line style price axis: one right-aligned tick column past a
     // separator, current-value pills share the same right edge.
-    ctx.strokeStyle=style.getPropertyValue('--line')
-    ctx.beginPath();ctx.moveTo(right+8,8);ctx.lineTo(right+8,h-30);ctx.stroke()
     ctx.textAlign='right'
     for(let i=0;i<=4;i++){
       const v=low+(high-low)*i/4
@@ -636,9 +637,6 @@ function plot(host,lines,unit,mode='line'){
     ctx.textAlign='left'
     if(hover>=0){
       ctx.fillStyle=style.getPropertyValue('--accent')
-      ctx.globalAlpha=.11
-      const band=Math.min(70,Math.max(12,step))
-      ctx.fillRect(x(hover)-band/2,0,band,h-25)
       ctx.globalAlpha=.65
       ctx.fillRect(x(hover),0,1,h-25)
       ctx.globalAlpha=1
@@ -1279,7 +1277,7 @@ setInterval(refresh,60000)
 window.addEventListener('online',refresh)
 window.addEventListener('offline',()=>$('#status').textContent='离线 · 已缓存')
 new MutationObserver(()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode','data-colors']})
-matchMedia('(prefers-color-scheme: dark)').onchange=()=>{all('.plot').forEach(el=>el.redraw?.());drawGlobe()}
+matchMedia('(prefers-color-scheme: dark)').onchange=()=>{theme(document.documentElement.dataset.mode||'auto');all('.plot').forEach(el=>el.redraw?.());drawGlobe()}
 
 // User preferences remain local. Audio starts only on an explicit interaction.
 const toneSwitch=$('#clickTone'), snapSwitch=$('#snapPages')
@@ -1319,7 +1317,6 @@ function chartTick(){
   const now=performance.now()
   if(now-lastTick<90||!navigator.userActivation?.hasBeenActive)return
   lastTick=now
-  playTone(true)
   if(haptic.checked && navigator.vibrate){
     try{navigator.vibrate(7)}catch{/* Unsupported on some devices. */}
   }
