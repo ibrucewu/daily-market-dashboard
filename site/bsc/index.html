@@ -799,6 +799,27 @@ function normalize(json){
    tokenAddr:(p.relationships?.base_token?.data?.id||'').replace(/^bsc_/,''),
    tokenName:bt.name||'',tokenSym:bt.symbol||(a.name||'').split('/')[0].trim(),icon:bt.image_url||''};});
 }
+/* V0.5.16 dedupe by token contract: one row per token, keep best pool (liquidity, then volume).
+   Tiny-liquidity pools with absurd % change are deprioritised/filtered so they never headline. */
+const absurdChg=p=>Math.abs(+p.chg?.h24||0)>1000&&(+p.liq||0)<50000;
+const poolScore=p=>(absurdChg(p)?-1e15:0)+(+p.liq||0)*1e6+(+p.vol24h||0);
+function dedupeByToken(list,{bySymbol=false}={}){
+ const byKey=new Map(),order=[];
+ for(const p of list||[]){
+  const key=(p.tokenAddr||p.address||'').toLowerCase();if(!key)continue;
+  if(!byKey.has(key)){byKey.set(key,p);order.push(key)}
+  else if(poolScore(p)>poolScore(byKey.get(key)))byKey.set(key,p);
+ }
+ let out=order.map(k=>byKey.get(k));
+ if(bySymbol){ /* list tabs: also collapse same-symbol copies (scam clones), keep best pool */
+  const seen=new Map(),ord=[];
+  for(const p of out){const sym=(p.tokenSym||'').replace(/^\$/,'').toUpperCase();if(!sym){ord.push(p);continue}
+   if(!seen.has(sym)){seen.set(sym,p);ord.push(sym)}
+   else if(poolScore(p)>poolScore(seen.get(sym)))seen.set(sym,p);}
+  out=ord.map(x=>typeof x==='string'?seen.get(x):x);
+ }
+ return out;
+}
 const FB_COLORS=['#2b2b2e','#7c4a12','#14532d','#1e3a5f','#5b21b6','#831843','#134e4a','#713f12'];
 const fbColor=s=>FB_COLORS[[...String(s||'?')].reduce((a,c)=>a+c.charCodeAt(0),0)%FB_COLORS.length];
 const fbHtml=s=>`<div class="ticon-fb" style="background:${fbColor(s)}">${esc((s||'?')[0].toUpperCase())}</div>`;
@@ -854,7 +875,7 @@ function rowHtml(p,i,hot){
  return `<div class="row" data-i="${i}">${iconHtml(p)}
   <div class="r-main">
    <div class="r-name"><span class="sym">${esc(p.tokenSym)}</span>${hot?'<span class="flame">'+iconFill('flame')+'</span>':''}<span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${esc(p.tokenName!==p.tokenSym?p.tokenName:'')}</span></div>
-   <div class="r-sub"><span class="m">${icon('chart','ic ic-xs')}量 ${fmtUsd(p.vol24h)}</span><span class="dot">·</span><span class="m">交易 ${tx.toLocaleString()} 笔</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div>
+   <div class="r-sub"><span class="m">${icon('chart','ic ic-xs')}量 ${fmtUsd(p.vol24h)}</span><span class="dot">·</span><span class="m">交易 ${tx.toLocaleString()} 笔</span><span class="hide-s m"><span class="dot">·</span>${esc(p.name||'')}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div>
   </div>
   <div class="r-right"><div class="r-mcap ${+p.mcap?"":"na"}">${fmtUsd(p.mcap)}</div><div class="r-chg"><span class="chg-pill ${pctCls(p.chg[period])}">${fmtPct(p.chg[period])}</span></div></div>
   <button class="star ${watch.has(p.tokenAddr.toLowerCase())?'on':''}" data-star="${esc(p.tokenAddr.toLowerCase())}" type="button" aria-label="收藏">${watch.has(p.tokenAddr.toLowerCase())?iconFill('star'):icon('star')}</button>
@@ -919,7 +940,9 @@ async function dexTopUp(seen,list,target=55){
   if(list.length>=target)break;
   try{const j=await fetchJson('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q));
    (j.pairs||[]).filter(x=>x.chainId==='bsc').map(dexNormalize).forEach(x=>{
-    if(x.address&&+x.liq>=1000&&!seen.has(x.address.toLowerCase())){seen.set(x.address.toLowerCase(),x);list.push(x)}});
+    const tk=(x.tokenAddr||'').toLowerCase(),sym=(x.tokenSym||'').replace(/^\$/,'').toUpperCase();
+    const dup=list.some(y=>(y.tokenAddr||'').toLowerCase()===tk||(sym&&(y.tokenSym||'').replace(/^\$/,'').toUpperCase()===sym));
+    if(x.address&&tk&&+x.liq>=1000&&!dup){seen.set(x.address.toLowerCase(),x);list.push(x)}});
   }catch(e){}
  }
  return list;
@@ -949,7 +972,7 @@ async function fetchDexFallback(m){
  const key={new:x=>new Date(x.created||0),volume:x=>+x.vol24h||0,gainers:x=>+x.chg.h24||0}[m]||(x=>(+x.vol24h||0)+((+x.buys||0)+(+x.sells||0))*100);
  list.sort((a,b)=>key(b)-key(a));
  if(list.length<20)throw new Error('DexScreener 备用数据不足 20 条');
- return list.slice(0,100);
+ return dedupeByToken(list,{bySymbol:true}).slice(0,100);
 }
 const epPages=(m,n)=>Array.from({length:n},(_,i)=>EP[m].replace('page=1','page='+(i+1)));
 /* 自选: fetch every favorited token directly, regardless of list sample */
@@ -979,13 +1002,13 @@ async function loadTab(manual){
  clearTimeout(retryTimer);
  if(!pools.length)$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');
  const label={trending:'BSC 热门',new:'BSC 新池子',gainers:'BSC 涨幅榜（热门+成交量样本，流动性≥$10K）',volume:'BSC 成交量',watch:'自选'}[m];
- const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=list;
+ const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=m==='watch'?list:dedupeByToken(list,{bySymbol:true});
   if(m==='gainers'){sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序'}
   render();
   /* migrate/enrich stored favorite info from any list we see */
   let dirty=false;list.forEach(p=>{const k=(p.tokenAddr||'').toLowerCase();if(k&&watch.has(k)&&!watchInfo[k]){watchInfo[k]=slimPool(p);dirty=true}});
   if(dirty)saveWatch();
-  $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(`${label} · ${pools.length} 个池子 · ${note} · 来源 ${src}`)+'</span><button id="retryBtn" type="button" style="border:0;background:none;color:var(--brand,#0055ff);font:inherit;cursor:pointer;padding:0">重试</button>';
+  $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(`${label} · ${pools.length} 个代币 · ${note} · 来源 ${src}`)+'</span><button id="retryBtn" type="button" style="border:0;background:none;color:var(--brand,#0055ff);font:inherit;cursor:pointer;padding:0">重试</button>';
   const rb=$('#retryBtn');if(rb)rb.onclick=()=>loadTab(true);};
  const scheduleRetry=()=>{if(retryN>=3)return;const wait=[10000,20000,40000][retryN++];
   retryTimer=setTimeout(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},wait);};
@@ -997,17 +1020,17 @@ async function loadTab(manual){
    retryN=0;show(list,'DexScreener 直查',`更新于 ${nowBj()}（北京时间）`);return;
   }
   if(m==='gainers'){
-   const all=[];for(const u of[epPages('trending',2),epPages('volume',2)].flat()){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300)}
+   const all=[];for(const u of[epPages('trending',3),epPages('volume',3)].flat()){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300)}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
-   list=[...seen.values()].filter(x=>+x.liq>=10000);
+   list=dedupeByToken([...seen.values()].filter(x=>+x.liq>=10000&&!absurdChg(x)),{bySymbol:true});
    if(list.length<55){const extra=[];await dexTopUp(seen,extra,80);
     extra.filter(x=>+x.liq>=10000).forEach(x=>list.push(x));}
    if(list.length<40)throw new Error('涨幅榜样本不足 40 条');
   }else{
-   const all=[];for(const u of epPages(m,3)){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300);
-    const uniq=new Set(all.map(x=>(x.address||'').toLowerCase()));if(uniq.size>=60)break}
+   const all=[];for(const u of epPages(m,6)){all.push(...await fetchPoolsRetry(u).catch(()=>[]));await sleep(300);
+    if(dedupeByToken(all,{bySymbol:true}).length>=48)break}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
-   list=[...seen.values()];
+   list=dedupeByToken([...seen.values()],{bySymbol:true});
    if(list.length<55)list=await dexTopUp(seen,list,55); /* top up so page1 >=40 and pagination has page2 */
    if(!list.length)throw new Error('GeckoTerminal 无数据');
   }
@@ -1073,16 +1096,16 @@ $('#q').addEventListener('input',e=>{
    const jobs=[fetchPools('https://api.geckoterminal.com/api/v2/search/pools?query='+encodeURIComponent(q)+'&network=bsc&include=base_token').catch(()=>[]),
     fetchJson('https://api.dexscreener.com/latest/dex/'+(isAddr?'tokens/'+q:'search?q='+encodeURIComponent(q)))
      .then(j=>(j.pairs||[]).filter(x=>x.chainId==='bsc').map(dexNormalize)).catch(()=>[])];
-   const res=[...(await Promise.all(jobs)).flat()]
-    .filter((x,i,a)=>a.findIndex(y=>y.address.toLowerCase()===x.address.toLowerCase())===i)
+   let res=dedupeByToken([...(await Promise.all(jobs)).flat()])
     .sort((a,b)=>(+b.liq||0)-(+a.liq||0));
+   const sane=res.filter(x=>!absurdChg(x));if(sane.length)res=sane; /* drop tiny-liquidity absurd-% pools when a sane pool exists */
    if($('#q').value.trim()!==q)return;
    if(!res.length){$('#searchBody').innerHTML='<div class="state"><div class="state-ic">'+icon('search')+'</div>没有找到「'+esc(q)+'」相关的 BSC 代币。<br>换个名称、符号或粘贴合约地址试试。</div>';return}
    const hl=s=>{const i=s.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
    const dedup=res.slice(0,30);
    $('#searchBody').innerHTML=dedup.map((p,i)=>`<div class="row" data-i="${i}">${iconHtml(p)}
      <div class="r-main"><div class="r-name"><span class="sym">${hl(p.tokenSym)}</span><span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${p.tokenName!==p.tokenSym?hl(p.tokenName):''}</span></div>
-     <div class="r-sub"><span class="m mono">${esc(short(p.tokenAddr))}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div></div>
+     <div class="r-sub"><span class="m mono">${esc(short(p.tokenAddr))}</span><span class="hide-s m"><span class="dot">·</span>${esc(p.name||'')}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}${(+p.liq||0)<10000?' · 低流动性':''}</span></div></div>
      <div class="r-right"><div class="r-mcap">${fmtPrice(p.price)}</div><div class="r-chg ${pctCls(p.chg.h24)}">24H ${fmtPct(p.chg.h24)}</div></div>
      <button class="star ${watch.has(p.tokenAddr.toLowerCase())?'on':''}" data-star="${esc(p.tokenAddr.toLowerCase())}" type="button" aria-label="收藏">${watch.has(p.tokenAddr.toLowerCase())?iconFill('star'):icon('star')}</button></div>`).join('');
    bindRows($('#searchBody'),dedup);
