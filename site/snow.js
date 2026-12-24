@@ -170,8 +170,12 @@
     santaEl.dataset.xmasSanta = '';
     santaEl.innerHTML = santaSVG;
     const left = 8 + Math.random() * 34; /* bottom-left to center-left */
+    /* V0.5.5 H5: peek above bottom Tabs at right (USD/CNY chart blank area), not behind nav */
+    const pos = mobile()
+      ? 'right:2px;bottom:calc(86px + env(safe-area-inset-bottom,0px));'
+      : `left:${left}%;bottom:0;`;
     santaEl.style.cssText =
-      `position:fixed;left:${left}%;bottom:0;width:${160 * scale}px;height:${150 * scale}px;` +
+      `position:fixed;${pos}width:${160 * scale}px;height:${150 * scale}px;` +
       'pointer-events:none;z-index:46;transform:translateY(105%)';
     document.body.appendChild(santaEl);
     const arm = santaEl.querySelector('.xmas-arm');
