@@ -1,1 +1,23 @@
-{"name": "全球市场", "short_name": "全球市场", "start_url": "./", "scope": "./", "display": "standalone", "icons": [{"src": "app-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "app-512.png", "sizes": "512x512", "type": "image/png"}], "theme_color": "#ffffff", "background_color": "#ffffff"}
+{
+ "name": "ATLAS",
+ "short_name": "ATLAS",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "atlas-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "atlas-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ],
+ "theme_color": "#ffffff",
+ "background_color": "#ffffff"
+}
