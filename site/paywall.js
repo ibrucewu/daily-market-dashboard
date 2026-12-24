@@ -169,7 +169,6 @@ function buildSheet(){
   <h3>支付成功 · 已开通</h3><p id="pwSuccessInfo">年度订阅已生效</p>
   <div class="btns">
    <button class="b1" id="pwGoBrief" type="button">查看行情简报</button>
-   <button class="b2" id="pwGoVip" type="button">查看 VIP Pro 行情简报</button>
   </div>
  </div>`;
  document.body.append(mask,sheet);
@@ -184,7 +183,6 @@ function buildSheet(){
   renderSheet();};
  $('#pwCopyAddr').onclick=async e=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);e.target.textContent='已复制'}catch(err){e.target.textContent='复制失败'}};
  $('#pwGoBrief').onclick=()=>{closeSheet();applyGate();const r=$('#report');if(r)r.scrollIntoView({behavior:'smooth',block:'start'})};
- $('#pwGoVip').onclick=()=>{location.href='bsc/#brief'};
  let y0=null,dy=0;const grab=$('#pwGrab');
  const start=e=>{y0=(e.touches?e.touches[0].clientY:e.clientY);dy=0;sheet.style.transition='none'};
  const move=e=>{if(y0==null)return;dy=Math.max(0,(e.touches?e.touches[0].clientY:e.clientY)-y0);sheet.style.transform='translateY('+dy+'px)'};

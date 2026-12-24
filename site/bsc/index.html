@@ -711,8 +711,6 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   <p id="paySuccessInfo">年度订阅已生效</p>
   <div class="btns">
    <button class="b1" id="payGoBrief" type="button">查看行情简报</button>
-   <button class="b2" id="payGoVip" type="button">查看 VIP Pro 行情简报</button>
-   <button class="pay-cancel" id="payGoMarket" type="button">先去看行情</button>
   </div>
  </div>
 </div>
@@ -1893,7 +1891,6 @@ function payRender(){
  if(success){
   const exp=subState()?.expiry;
   $('#paySuccessTitle').textContent=isWhitelisted()?'白名单 · 免费访问':'支付成功 · 已开通';
-  $('#payGoMarket').textContent=isWhitelisted()?'进入行情':'先去看行情';
   $('#paySuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>行情、自选、K 线与简报已解锁。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>行情、自选、K 线与简报已解锁。';
  }
 }
@@ -1992,8 +1989,6 @@ $('#payMask').onclick=closePaySheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#paySheet').classList.contains('show'))closePaySheet()});
 $('#payCopyAddr').onclick=async e=>{try{await navigator.clipboard.writeText(PAY_ADDRESS);e.target.textContent='已复制'}catch(err){e.target.textContent='复制失败'}};
 $('#payGoBrief').onclick=()=>{closePaySheet();showView('viewBrief');renderBrief()};
-$('#payGoVip').onclick=()=>{closePaySheet();showView('viewBrief');renderBrief()};
-$('#payGoMarket').onclick=()=>{closePaySheet();showView('viewList')};
 /* swipe down to close */
 (()=>{const sheet=$('#paySheet'),grab=$('#payGrab');let y0=null,dy=0;
  const start=e=>{y0=(e.touches?e.touches[0].clientY:e.clientY);dy=0;sheet.style.transition='none'};
