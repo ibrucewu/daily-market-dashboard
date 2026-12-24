@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://ibrucewu.github.io/daily-market-dashboard/">🌐 在线访问</a> ·
-  <a href="https://ibrucewu.github.io/daily-market-dashboard/daily-brief.html">📰 每日简报</a> ·
+  <a href="https://ibrucewu.github.io/daily-market-dashboard/index.html#daily-brief">📰 每日简报</a> ·
   <a href="https://github.com/ibrucewu">👤 作者</a>
 </p>
 
