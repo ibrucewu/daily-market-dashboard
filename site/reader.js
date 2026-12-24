@@ -212,16 +212,20 @@ function openFinder(p,inline=false){
     }else if(!list.childNodes.length)list.textContent='未找到该资产'
   }
   if(inline){
-    const clear=$('#searchClear')
+    const clear=$('#searchClear'),cancel=$('#searchCancel'),scopeEl=$('#searchScope')
     const syncClear=()=>{clear.hidden=!query.value}
-    query.onfocus=()=>document.body.classList.add('search-focus')
-    query.onblur=()=>setTimeout(()=>{if(document.activeElement!==query)document.body.classList.remove('search-focus')},120)
+    /* V0.5.7: focus/blur state changes are synchronous (no setTimeout
+       race leaving the compressed layout behind after keyboard dismiss);
+       heading hide + scope/cancel show land in the same frame. */
+    const syncFocus=()=>{const on=document.body.classList.contains('search-focus');cancel.hidden=!on;scopeEl.hidden=!on;if(on)initSegmented()}
+    const clearFocusState=()=>{document.body.classList.remove('search-focus','keyboard-open');document.documentElement.style.removeProperty('--kb');syncFocus()}
+    query.onfocus=()=>{document.body.classList.add('search-focus');syncFocus()}
+    query.onblur=clearFocusState
+    /* Keep focus while tapping clear/cancel/scope so the synchronous
+       blur cleanup cannot hide the tapped control before its click. */
+    for(const el of [clear,cancel,...scopeEl.querySelectorAll('button')])if(!el.dataset.focusGuard){el.dataset.focusGuard='1';el.addEventListener('pointerdown',e=>e.preventDefault())}
     clear.onclick=()=>{query.value='';syncClear();renderList();query.focus()}
-    const cancel=$('#searchCancel'),scopeEl=$('#searchScope')
-    const syncFocus=()=>{const on=document.body.classList.contains('search-focus');cancel.hidden=!on;scopeEl.hidden=!on;if(on){initSegmented();setTimeout(()=>window.dispatchEvent(new Event('resize')),60)}}
-    query.addEventListener('focus',()=>setTimeout(syncFocus,0))
-    query.addEventListener('blur',()=>setTimeout(syncFocus,160))
-    cancel.onclick=()=>{query.value='';syncClear();renderList();query.blur();document.body.classList.remove('search-focus');syncFocus()}
+    cancel.onclick=()=>{query.value='';syncClear();renderList();query.blur();clearFocusState()}
     if(window.visualViewport&&!window.__kbBound){
       window.__kbBound=true
       const vv=window.visualViewport
