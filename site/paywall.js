@@ -16,7 +16,28 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let walletAddr=(localStorage.getItem('bsc-wallet')||'').toLowerCase()||null;
 const subKey=()=>walletAddr?('bsc-sub:'+walletAddr):null;
 function subState(){try{const k=subKey();return k?JSON.parse(localStorage.getItem(k)||'null'):null}catch(e){return null}}
-function subActive(){const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
+function subActive(){if(isWhitelisted())return true;const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
+
+/* 白名单：免付费访问，与 BSC 页同一份名单 + 同一指纹防篡改 */
+const WHITELIST=Object.freeze([
+ '0xEECb44e70e8Db5BEF787de1b1Bf33afb84C1796b',
+ '0x4E114713DdC00fd36F74ca8771079DC8d32b1145'
+]);
+const WHITELIST_SHA256='478d30704a848cce4830e1dcd00cd2711653ad5a55613d05b4300dca904c0448';
+let whitelistVerified=false;
+async function verifyWhitelist(){
+ try{
+  if(WHITELIST.some(a=>!/^0x[0-9a-fA-F]{40}$/.test(a)))return whitelistVerified=false;
+  const norm=WHITELIST.map(a=>a.toLowerCase()).sort().join(',');
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(norm));
+  whitelistVerified=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')===WHITELIST_SHA256;
+ }catch(e){whitelistVerified=false}
+ if(whitelistVerified)applyGate();
+ return whitelistVerified;
+}
+const isWhitelisted=()=>whitelistVerified&&!!walletAddr&&WHITELIST.some(a=>a.toLowerCase()===walletAddr.toLowerCase());
+verifyWhitelist();
+
 async function verifyPayAddress(){
  try{
   const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(PAY_ADDRESS.toLowerCase()));
@@ -183,7 +204,7 @@ function renderSheet(){
  $('#pwSuccess').classList.toggle('show',success);
  if(success){
   const exp=subState()?.expiry;
-  $('#pwSuccessInfo').innerHTML='年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>全球简报全文与 BSC 链上行情已解锁。';
+  $('#pwSuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>全球简报全文与 BSC 链上行情已解锁。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>全球简报全文与 BSC 链上行情已解锁。';
  }
 }
 async function refresh(){

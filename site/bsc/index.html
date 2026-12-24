@@ -1554,10 +1554,32 @@ async function verifyPayAddress(addr){
 function payTamperWarning(){
  const el=$('#payWarn');if(el){el.hidden=false;el.textContent='⚠️ 收款地址校验失败，已阻止支付。请勿付款，并联系站点管理员。'}
 }
+
+/* 白名单：免付费访问（BW 提供地址，后续增删改此处并更新指纹）。
+   与收款地址同一套防篡改：冻结常量 + SHA-256 指纹运行时核验，核验失败白名单失效。 */
+const WHITELIST=Object.freeze([
+ '0xEECb44e70e8Db5BEF787de1b1Bf33afb84C1796b', /* BW 付款钱包 */
+ '0x4E114713DdC00fd36F74ca8771079DC8d32b1145'  /* BW 收款地址 */
+]);
+const WHITELIST_SHA256='478d30704a848cce4830e1dcd00cd2711653ad5a55613d05b4300dca904c0448';
+let whitelistVerified=false;
+async function verifyWhitelist(){
+ try{
+  const norm=WHITELIST.map(a=>a.toLowerCase()).sort().join(',');
+  if(WHITELIST.some(a=>!/^0x[0-9a-fA-F]{40}$/.test(a)))return whitelistVerified=false;
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(norm));
+  whitelistVerified=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')===WHITELIST_SHA256;
+ }catch(e){whitelistVerified=false}
+ if(whitelistVerified&&typeof syncGate==='function')syncGate();
+ return whitelistVerified;
+}
+const isWhitelisted=()=>whitelistVerified&&!!walletAddr&&WHITELIST.some(a=>a.toLowerCase()===walletAddr.toLowerCase());
+verifyWhitelist();
+
 let subPlan='annual';
 const subStateKey=()=>walletAddr?('bsc-sub:'+walletAddr):null;
 function subState(){try{const k=subStateKey();return k?JSON.parse(localStorage.getItem(k)||'null'):null}catch(e){return null}}
-function subActive(){const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
+function subActive(){if(isWhitelisted())return true;const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
 function renderSubscribe(){
  const connected=!!walletAddr;
  const configured=!!SUB_CONFIG.payAddress&&SUB_CONFIG.prices[subPlan]!=null;
@@ -1577,7 +1599,7 @@ function renderSubscribe(){
   +'<button class="copy-btn" id="copyPayAddr" type="button">复制</button>'
   +'<br><span id="payWarn" hidden style="color:var(--down);font-weight:700"></span>'
   +'<br>支付币种：USDT（BSC，合约 '+esc(short(SUB_CONFIG.usdtBsc))+'）'
-  +(active?'<br>订阅状态：已开通，到期 '+esc(new Date(subState().expiry).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'}))+'（北京时间）':'')
+  +(isWhitelisted()?'<br>订阅状态：白名单 · 免费访问，无需付费':active?'<br>订阅状态：已开通，到期 '+esc(new Date(subState().expiry).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'}))+'（北京时间）':'')
   +'</p>'
   +(subPlan==='free'
     ?'<button class="pay-btn" type="button" disabled>当前为免费版</button>'
@@ -1654,7 +1676,7 @@ function syncGate(){
   ?('已连接 '+shortAddr(walletAddr)+'，点下方按钮支付 1 USDT 开通一年。')
   :'点下方按钮，在弹层里连接钱包、切换 BSC、支付 1 USDT，一步步来。';
  const bar=$('#subBarBtn');
- bar.textContent=active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 1 USDT / 年';
+ bar.textContent=isWhitelisted()?'白名单 · 免费访问':active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 1 USDT / 年';
  bar.classList.toggle('active',active);
  if(walletAddr&&!active)checkOnChainPayment();
 }
@@ -1795,7 +1817,7 @@ function payRender(){
  $('#paySuccess').classList.toggle('show',success);
  if(success){
   const exp=subState()?.expiry;
-  $('#paySuccessInfo').innerHTML='年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>行情、自选、K 线与简报已解锁。';
+  $('#paySuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>行情、自选、K 线与简报已解锁。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>行情、自选、K 线与简报已解锁。';
  }
 }
 async function payRefresh(){
@@ -1836,7 +1858,8 @@ async function payMainAction(){
    payFlow.phase='connecting';payRender();
    await connectWallet({silent:true});
    payFlow.phase='idle';await payRefresh();
-   if(walletAddr&&!subActive())checkOnChainPayment();
+   if(walletAddr&&subActive()){payFlow.phase='success';syncGate()}
+   else if(walletAddr)checkOnChainPayment();
   }else if(action==='switch'){
    payFlow.phase='switching';payRender();
    try{
