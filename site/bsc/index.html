@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATLAS · BSC 链上（原型）</title>
+<style>
+:root{--bg:#fff;--text:#141414;--muted:#7a7f87;--line:#eef0f2;--surface:#f2f4f7;--up:#12a150;--down:#e5484d;--green:#6fbf0a;--warn:#d97706;--warn-bg:#fff7e6;--shield:#22a55b}
+html[data-color=redup]{--up:#e5484d;--down:#1a9e4b}
+[data-theme=dark]{--bg:#0b0d10;--text:#f5f5f7;--muted:#9a9aa1;--line:#232327;--surface:#16181d;--up:#30d158;--down:#ff453a;--warn-bg:#2a2008}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px calc(56px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer;background:none;border:none;color:var(--text);padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:8px}
+a{color:inherit;text-decoration:none}
+.up{color:var(--up)}.down{color:var(--down)}
+/* header */
+.topbar{display:flex;align-items:center;gap:10px;padding:14px 0 6px;position:sticky;top:0;background:var(--bg);z-index:20}
+.logo{white-space:nowrap;font-weight:800;font-size:var(--logo-fs);letter-spacing:-.3px}
+.logo span{color:var(--muted);font-weight:600;font-size:14px;margin-left:8px}
+.chain-tag{display:inline-flex;align-items:center;gap:5px}.chain-tag i{width:8px;height:8px;border-radius:50%;background:#f0b90b;display:inline-block}
+.proto{font-size:11px;color:var(--muted);background:var(--surface);border-radius:99px;padding:3px 9px}
+.spacer{flex:1}
+.iconbtn{flex:none;width:44px;height:44px;margin:-4px 0;border-radius:50%;display:grid;place-items:center;font-size:18px}
+.iconbtn:hover{background:var(--surface)}
+.ic{width:22px;height:22px;flex:none;display:block}
+.ic-sm{width:16px;height:16px}
+.ic-xs{width:13px;height:13px}
+button .ic{pointer-events:none}
+/* text tabs */
+.tabs{display:flex;gap:var(--tab-gap);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-top:4px;position:sticky;top:64px;background:var(--bg);z-index:19}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{font-size:var(--tab-fs);color:var(--muted);padding:12px 0;min-height:44px;position:relative;white-space:nowrap;font-weight:500}
+.tabs button.on{color:var(--text);font-weight:700}
+.tabs button::after{content:"";position:absolute;left:50%;transform:translateX(-50%) scaleX(0);bottom:-1px;width:var(--tab-ul-w);height:var(--tab-ul-h);border-radius:3px;background:var(--green);transition:transform .22s ease}
+.tabs button.on::after{transform:translateX(-50%) scaleX(1)}
+/* pills */
+.pills{display:flex;gap:8px;align-items:center;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{background:var(--pill-bg);border-radius:99px;padding:0 13px;height:var(--pill-h);font-size:var(--pill-fs);white-space:nowrap;display:inline-flex;gap:5px;align-items:center;transition:transform .1s}
+.pill:active{transform:scale(.97)}
+.pill.on{background:var(--text);color:var(--bg)}
+.pill .car{display:inline-flex;color:var(--muted)}.pill .car .ic{width:14px;height:14px}.badge[hidden]{display:none}
+.badge{min-width:18px;height:18px;border-radius:99px;background:var(--green);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.pill-ic{display:inline-flex}.pill-ic .ic{width:15px;height:15px} .pill.on .car{color:inherit}
+.colhead{display:flex;justify-content:space-between;color:var(--muted);font-size:var(--colhead-fs);padding:12px 2px 2px}
+.meta{color:var(--muted);font-size:12px;padding:14px 2px 8px;display:flex;align-items:center;gap:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--up);flex:none}
+/* rows */
+.row{display:flex;align-items:center;gap:11px;padding:var(--row-pad) 2px;cursor:pointer;border-bottom:1px solid var(--line);min-height:var(--row-h)}
+.row:hover{background:var(--surface)}
+.row:active{background:var(--surface)}
+.ticon{width:var(--icon);height:var(--icon);border-radius:var(--icon-r);object-fit:cover;background:var(--surface);flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.ticon-fb{width:var(--icon);height:var(--icon);border-radius:var(--icon-r);color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none;letter-spacing:.2px}
+.r-main{flex:1;min-width:0}
+.r-name{font-weight:var(--name-fw);font-size:var(--name-fs);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-name .sym{overflow:hidden;text-overflow:ellipsis}.r-name .age{color:var(--muted);font-weight:400;font-size:12px;display:inline-flex;align-items:center;gap:3px;flex:none}.r-name .age .ic{width:12px;height:12px}
+.r-sub .m{display:inline-flex;align-items:center;gap:4px}.mono{font-family:ui-monospace,SFMono-Regular,monospace}
+mark{background:rgba(121,194,14,.28);color:inherit;border-radius:3px;padding:0 1px}.r-sub .ic{color:var(--muted);opacity:.75}.r-sub .dot{opacity:.5}
+.flame{color:var(--flame);display:inline-flex}.flame .ic{width:15px;height:15px}
+.r-name .full{color:var(--muted);font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.r-sub{color:var(--muted);font-size:var(--sub-fs);margin-top:var(--sub-mt);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.r-right{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.r-mcap{font-weight:700;font-size:var(--mcap-fs)}
+.chg-pill{display:inline-block;padding:2px 7px;border-radius:var(--chg-r);font-size:var(--chg-fs);font-weight:700;font-variant-numeric:tabular-nums}
+.chg-pill.up{background:rgba(26,158,75,.1)}.chg-pill.down{background:rgba(229,72,77,.1)}
+[data-theme=dark] .chg-pill.up{background:rgba(48,209,88,.14)}[data-theme=dark] .chg-pill.down{background:rgba(255,69,58,.14)}
+.r-chg{font-size:13px;margin-top:4px;font-weight:600}
+.state-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--surface);margin:0 auto 14px;color:var(--muted)}
+.state-ic .ic{width:26px;height:26px}
+.state{padding:56px 0;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
+.skel-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);min-height:68px}
+.skel{background:var(--surface);border-radius:8px;animation:skel 1.3s ease-in-out infinite}
+@keyframes skel{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.note{color:var(--muted);font-size:12px;line-height:1.85;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+/* search */
+.searchbar{display:flex;align-items:center;gap:10px;padding:14px 0 8px;position:sticky;top:0;background:var(--bg);z-index:20}
+.searchbox{flex:1;display:flex;align-items:center;gap:8px;background:var(--search-bg);border-radius:var(--search-r);padding:0 8px 0 14px;height:var(--search-h);min-width:0;border:1.5px solid transparent}
+.searchbox:focus-within{border-color:var(--green);background:var(--bg)}
+.sb-ic{display:inline-flex;color:var(--muted)}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox input{flex:1;border:none;background:none;outline:none;font:inherit;font-size:15px;color:var(--text);min-width:0}
+.searchbox .clear{color:var(--muted);display:none;width:36px;height:36px;place-items:center;border-radius:50%;flex:none}
+.searchbox .clear .ic{width:17px;height:17px}
+.cancel{font-size:15px;flex:none;min-height:44px;padding:0 4px}
+.sec-title{font-size:14px;font-weight:700;padding:16px 2px 4px}
+.row.ranked::before{content:attr(data-rank);width:18px;flex:none;text-align:center;font-weight:800;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row.ranked[data-rank="1"]::before,.row.ranked[data-rank="2"]::before,.row.ranked[data-rank="3"]::before{color:#f97316}
+/* filter sheet */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:50}
+.sheet-mask.show{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:var(--sheet-r) var(--sheet-r) 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));z-index:51;display:none;max-width:880px;margin:0 auto;box-shadow:0 -12px 40px rgba(0,0,0,.16)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 14px}
+.sheet.show{animation:sheetUp .28s cubic-bezier(.32,.72,.24,1)}
+@keyframes sheetUp{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sheet.show{animation:none}}
+.sheet.show{display:block}
+.sheet h3{margin:0;font-size:17px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.f-group{margin-bottom:18px}
+.f-label{font-size:13px;color:var(--muted);margin-bottom:10px}
+.f-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.f-opts button{background:var(--surface);border-radius:11px;padding:0 6px;height:var(--fopt-h);font-size:13.5px;font-variant-numeric:tabular-nums;position:relative}
+.f-opts button.on{background:#eef7dc;color:#3d6b00;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--green)}
+[data-theme=dark] .f-opts button.on{background:#26350f;color:#b7e26b}
+.sheet-actions{display:flex;gap:12px;margin-top:6px}
+.btn-reset{flex:1;background:var(--surface);border-radius:99px;height:var(--btn-h);font-size:15px}
+.btn-apply{flex:2;background:var(--green);color:#fff;border-radius:99px;height:var(--btn-h);font-size:15px;font-weight:700}
+.btn-apply:active,.btn-reset:active{transform:scale(.98)}
+/* detail */
+.d-head{display:flex;align-items:center;gap:8px;padding:12px 0 4px}
+.d-head .iconbtn{margin-left:-10px}
+.d-head .ticon,.d-head .ticon-fb{width:38px;height:38px;border-radius:11px}
+.d-title{flex:1;min-width:0}
+.d-name{font-weight:800;font-size:var(--dname-fs);display:flex;gap:7px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-name .age{color:var(--muted);font-weight:400;font-size:12px}
+.d-addr{color:var(--muted);font-size:12px;margin-top:3px;cursor:pointer;display:flex;align-items:center;gap:5px;min-height:24px}
+.pair-chip{background:var(--surface);border-radius:6px;padding:2px 7px;font-size:11.5px}
+.star{color:var(--muted);width:44px;height:44px;display:grid;place-items:center}
+.star.on{color:var(--star-on)}.star .ic{width:23px;height:23px}
+.price-row{display:flex;justify-content:space-between;gap:20px;padding:18px 2px 6px;flex-wrap:wrap}
+.price-big{font-size:var(--price-fs);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.price-chg{font-size:14px;margin-top:7px;font-weight:600;display:flex;align-items:center;gap:7px}
+.kv-grid{display:grid;grid-template-columns:auto auto;gap:5px 20px;font-size:var(--kv-fs);align-content:start}
+.kv-grid .k{color:var(--muted);display:inline-flex;align-items:center;gap:4px} .kv-grid .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.periods{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:14px 0 4px}
+.periods::-webkit-scrollbar{display:none}
+.periods button{min-height:var(--period-h);font-size:13px;color:var(--muted);padding:0;height:var(--period-h);border-radius:9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.periods button.on{background:var(--surface);color:var(--text);font-weight:700}
+.ind-row{color:var(--muted);font-size:12px;padding:8px 2px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
+.ind-row #chartMeta{margin-left:auto}
+.ind-row b{color:var(--text)}
+.ma-leg{display:inline-flex;align-items:center;gap:5px}.ma-leg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+canvas.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.chart-wrap{position:relative}
+.ohlc{position:absolute;top:6px;left:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.7;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.summary-card{background:var(--surface);border-radius:var(--summary-r);padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;margin:14px 0}
+.conc{margin:12px 2px 0}.conc-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.conc-head b{color:var(--text);font-variant-numeric:tabular-nums}
+.conc-bar{height:8px;border-radius:99px;background:var(--surface);margin-top:8px;overflow:hidden}
+.conc-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),#f0a020)}
+.summary-card .k{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:4px}
+.summary-card .v{font-size:16px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.holder-row{display:flex;align-items:center;gap:11px;padding:var(--holder-pad) 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.holder-row .addr{flex:1;font-family:ui-monospace,monospace;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.holder-row .tag{color:var(--muted);font-size:11px;font-family:inherit;background:var(--surface);border-radius:5px;padding:1px 6px;margin-left:4px}
+.holder-row .tag.lock{color:#3d6b00;background:#eef7dc}
+[data-theme=dark] .holder-row .tag.lock{color:#b7e26b;background:#26350f}
+.h-rank{width:20px;flex:none;text-align:center;color:var(--muted);font-weight:700;font-size:13px}
+.h-bar{display:block;height:4px;border-radius:99px;background:var(--surface);margin-top:7px;overflow:hidden}
+.h-bar i{display:block;height:100%;border-radius:99px;background:var(--green)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;padding:18px 2px}
+.info-grid .k{color:var(--muted);font-size:12.5px}
+.info-grid .v{font-size:var(--info-v-fs);font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;word-break:break-all}
+.links{display:flex;gap:8px;flex-wrap:wrap;padding:6px 2px}
+.copy-btn{color:var(--muted);display:inline-flex;align-items:center;gap:4px;font-size:13px;min-height:32px}
+.links a{background:var(--surface);border-radius:99px;padding:0 16px;height:44px;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+.sec-score{display:flex;align-items:center;gap:12px;margin:16px 2px 0;color:var(--shield)}
+.sec-score.has-warn{color:var(--warn)}
+.sec-score .ic{width:30px;height:30px}
+.sec-score b{display:block;font-size:16px;color:var(--text)}
+.sec-score span{font-size:12px;color:var(--muted)}
+.tax-card{background:var(--surface);border-radius:16px;padding:16px;display:flex;gap:32px;margin:16px 0}
+.tax-card .k{color:var(--muted);font-size:12.5px}
+.tax-card .v{font-size:var(--tax-v-fs);font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.tax-high{color:var(--warn)}
+.check{display:flex;gap:11px;padding:var(--check-pad) 2px;border-bottom:1px solid var(--line)}
+.check .ic{flex:none;width:var(--shield-s);height:var(--shield-s);border-radius:50%;display:grid;place-items:center;color:var(--shield);background:rgba(34,165,91,.12);margin-top:1px}
+.check .ic .ic{width:17px;height:17px}
+.check.warn .ic{color:var(--warn);background:rgba(217,119,6,.13)}
+.check .t{font-weight:700;font-size:var(--check-t-fs)}
+.check .d{color:var(--muted);font-size:var(--check-d-fs);line-height:1.6;margin-top:3px}
+.view{display:none}.view.show{display:block}
+.d-tabs{top:0}
+
+/* ===== v3 Web (Ave.ai 参考) — H5 以下不生效 ===== */
+.websearch,.chainpill{display:none}
+@media(min-width:1024px){
+ .wrap{max-width:1440px;padding:0 32px 64px}
+ .topbar{padding:20px 0 10px;gap:14px}
+ .logo{font-size:22px}
+ .websearch{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:99px;padding:10px 18px;width:420px;margin-left:24px}
+ .websearch input{flex:1;border:none;background:none;outline:none;font:inherit;font-size:14px;color:var(--text);min-width:0}
+ .chainpill{display:inline-block;background:var(--surface);border-radius:99px;padding:8px 16px;font-size:13px;font-weight:600}
+ #searchBtn{display:none}
+ .tabs{gap:34px}
+ .tabs button{font-size:17px;padding:12px 0}
+ .pills{padding:16px 0 10px}
+ .colhead{display:none}
+ table.wtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+ .wtable th{position:sticky;top:0;background:var(--bg);color:var(--muted);font-size:var(--web-th-fs);font-weight:500;text-align:right;padding:12px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;z-index:2}
+ .wtable th:first-child,.wtable th:nth-child(2){text-align:left}
+ .wtable th .arr{font-size:10px}
+ .wtable td{padding:var(--web-td-pad) 10px;text-align:right;font-size:var(--web-fs);border-bottom:1px solid var(--line);white-space:nowrap}
+ .wtable td:first-child,.wtable td:nth-child(2){text-align:left}
+ .wtable tbody tr{cursor:pointer}
+ .wtable tbody tr:hover{background:var(--surface)}
+ .wtable .rank{color:var(--muted);width:36px}
+ .wtable .tok{display:flex;align-items:center;gap:11px;min-width:230px}
+ .wtable .ticon,.wtable .ticon-fb{width:var(--web-icon);height:var(--web-icon);border-radius:10px;font-size:15px}
+ .wtable .tname{font-weight:700;font-size:14.5px}
+ .wtable .tsub{color:var(--muted);font-size:12px;margin-top:2px}
+ .wtable .star{width:30px;height:30px;font-size:17px}
+ .meta{padding-top:14px}
+ /* detail web: chart main + right metrics feel via wider grids */
+ .d-name{font-size:20px}
+ .price-big{font-size:38px}
+ .kv-grid{grid-template-columns:auto auto auto auto;gap:8px 26px;font-size:13.5px}
+ .summary-card{grid-template-columns:repeat(6,1fr);padding:20px}
+ .info-grid{grid-template-columns:repeat(4,1fr)}
+ .tax-card{gap:64px;padding:20px}
+ .checks{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+ .holder-row .addr{font-size:13.5px}
+}
+@media(max-width:640px){.hide-s,.r-sub .hide-s{display:none}.proto{display:none}.wrap{padding:0 var(--wrap-pad) 48px}.price-big{font-size:27px}.summary-card{grid-template-columns:repeat(3,1fr)}}
+/*SWEEP-VARS*/:root{--row-h:60px;--row-pad:10px;--icon:42px;--icon-r:12px;--name-fs:15.5px;--name-fw:650;--sub-fs:11.5px;--sub-mt:3px;--mcap-fs:15px;--chg-fs:12px;--chg-r:6px;--tab-fs:15.5px;--tab-gap:22px;--tab-ul-w:18px;--tab-ul-h:2.75px;--pill-h:32px;--pill-fs:12.5px;--pill-bg:#f2f4f7;--search-h:44px;--search-r:14px;--search-bg:#f5f6f8;--price-fs:30px;--up:#12a150;--down:#e5484d;--green:#6fbf0a;--muted:#7a7f87;--surface:#f2f4f7;--line:#eef0f2;--wrap-pad:16px;--logo-fs:18px;--colhead-fs:11.5px;--sheet-r:20px;--fopt-h:42px;--btn-h:50px;--dname-fs:16.5px;--kv-fs:12.5px;--period-h:36px;--summary-r:14px;--holder-pad:10px;--info-v-fs:15.5px;--tax-v-fs:18px;--check-pad:12px;--check-t-fs:14.5px;--check-d-fs:12px;--shield-s:28px;--web-td-pad:8px;--web-fs:13.5px;--web-th-fs:12px;--web-icon:34px;--dark-bg:#0b0d10;--dark-surface:#16181d;--dark-muted:#8b9099;--dark-line:#1f232a;--flame:#f97316;--star-on:#f5a623}/*END-SWEEP*/
+
+/* === R1 list === */
+[data-theme=dark]{--pill-bg:#1b1f26;--search-bg:#1b1f26;--surface:#171b21}
+.pill{color:var(--text);height:34px;padding:0 14px;font-size:13px}
+.pill .car{opacity:.55}
+.tabs button{font-size:16px;padding:13px 0 11px}
+.tabs button::after{width:24px;height:3px}
+.colhead{padding:14px 2px 6px;font-size:11px;letter-spacing:.02em}
+.row{gap:12px;padding:11px 8px;margin:0 -8px;border-radius:14px;min-height:64px}
+.ticon{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05)}
+[data-theme=dark] .ticon{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.r-name{gap:5px}.r-name .sym{letter-spacing:-.01em}
+.r-name .full{max-width:118px}
+.flame .ic{width:14px;height:14px;transform:translateY(1px)}
+.r-sub{gap:6px;margin-top:4px;font-size:12px}
+.r-sub .ic{display:none}
+.r-mcap{font-size:15.5px;letter-spacing:-.01em}
+.r-mcap.na{color:var(--muted);font-weight:500}
+.chg-pill{min-width:66px;text-align:center;padding:3px 8px;border-radius:7px}
+.r-chg{margin-top:5px}
+.iconbtn{width:40px;height:40px}
+.topbar{gap:6px;padding:12px 0 4px}
+.logo span{font-size:13px}
+.skel-row{min-height:64px;padding:11px 2px}
+
+/* === R2 detail === */
+.d-head{padding:10px 0 2px;gap:10px}
+.d-head .ticon,.d-head .ticon-fb{width:42px;height:42px;border-radius:12px}
+.d-name{font-size:17px;gap:6px}
+.d-addr{font-size:12.5px;margin-top:2px;min-height:28px}
+.pair-chip{border-radius:7px;padding:3px 8px}
+.d-tabs{margin-top:6px}
+.price-row{padding:16px 2px 4px;gap:16px}
+.price-big{font-size:32px}
+.price-chg{margin-top:8px}
+.kv-grid{gap:7px 18px;font-size:13px}
+.kv-grid .k .ic{display:none}
+.periods{gap:6px;padding:16px 0 6px}
+.periods button{height:38px;border-radius:10px;font-size:13.5px}
+.periods button.on{font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
+.ind-row{padding:10px 2px 2px;gap:16px;font-size:12.5px}
+.sec-title{font-size:15px;padding:20px 2px 6px}
+.summary-card{border-radius:16px;padding:18px;gap:18px 12px}
+.links a{height:42px;padding:0 15px}
+.star{width:42px;height:42px}
+
+/* === R3 search+filter === */
+.searchbar{padding:12px 0 10px;gap:8px}
+.searchbox{height:46px;border-radius:14px;padding-left:15px}
+.searchbox input{font-size:16px}
+.cancel{font-weight:600;padding:0 6px}
+.sec-title{padding-top:14px}
+.row.ranked::before{width:20px;font-size:15px}
+.row.ranked[data-rank="1"]::before{color:#e8590c}
+mark{background:rgba(111,191,10,.22);border-radius:4px;padding:0 2px}
+.sheet{border-radius:24px 24px 0 0;padding:8px 20px calc(22px + env(safe-area-inset-bottom))}
+.sheet::before{width:44px;height:5px;margin-bottom:16px}
+.sheet h3{font-size:18px}
+.f-label{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:11px}
+.f-opts{gap:9px}
+.f-opts button{height:44px;border-radius:12px;font-size:14px}
+.f-group{margin-bottom:20px}
+.btn-reset,.btn-apply{height:52px;font-size:15.5px}
+.sheet-mask{background:rgba(0,0,0,.5)}
+.state{padding:64px 24px}
+
+/* === R4 holders/security/info === */
+.conc{margin:14px 2px 0}.conc-bar{height:9px}
+.summary-card .v{font-size:17px}
+.holder-row{padding:12px 8px;margin:0 -8px;border-radius:12px}
+.holder-row .addr{font-size:13.5px}
+.h-rank{font-size:14px}
+.h-bar{height:5px;margin-top:8px}
+.holder-row .tag{padding:2px 7px;border-radius:6px}
+.info-grid{gap:22px 24px;padding:20px 2px}
+.info-grid .v{font-size:16px;margin-top:6px}
+.links{gap:9px}.links a{border-radius:99px}
+.sec-score{margin:18px 2px 0;gap:13px}
+.sec-score b{font-size:17px}
+.tax-card{border-radius:16px;padding:18px;gap:40px}
+.check{padding:14px 2px;gap:12px}
+.check .t{font-size:15px}.check .d{font-size:12.5px;margin-top:4px}
+
+/* === R5 web === */
+@media(min-width:1024px){
+ .websearch{width:460px;padding:11px 18px;border:1px solid transparent}
+ .websearch:focus-within{background:var(--bg);border-color:var(--green)}
+ .wtable th{padding:13px 10px;font-size:12.5px}
+ .wtable td{padding:10px;font-size:14px}
+ .wtable tbody tr:hover{background:var(--surface)}
+ .wtable .tname{font-size:15px}
+ .wtable .tsub{font-size:12px}
+ .tabs{gap:36px}.pills{gap:10px}
+ .price-big{font-size:40px}
+ .summary-card{gap:20px}
+}
+/* === R6 dark/states === */
+[data-theme=dark] .pill{background:#1b1f26;color:var(--text)}
+[data-theme=dark] .searchbox{background:#1b1f26}
+[data-theme=dark] .summary-card,[data-theme=dark] .tax-card{background:#171b21}
+[data-theme=dark] .links a{background:#1b1f26}
+[data-theme=dark] .f-opts button{background:#1b1f26}
+[data-theme=dark] .periods button.on{background:#232833}
+.state-ic{width:60px;height:60px}
+.note{font-size:12.5px}
+.meta{font-size:12.5px;padding:16px 2px 10px}
+.live-dot{box-shadow:0 0 0 4px rgba(18,161,80,.14)}
+/* === R7 fixes from self-review === */
+.f-opts button{white-space:nowrap;font-size:13px;padding:0 4px}
+.r-name .age .ic{display:none}
+.d-addr .pair-chip{white-space:nowrap}
+canvas.chart{margin-top:2px}
+.ind-row #chartMeta{font-size:12px}
+.holder-row .addr .tag{vertical-align:1px}
+@media(max-width:640px){.r-name .full{max-width:92px}.kv-grid{gap:7px 14px}}
+
+/* === TYPE+ICON exact match vs BW video (iPhone 15 Pro Max 430pt) 2026-12-25 === */
+:root{--icon:40px;--icon-r:8px;--name-fs:16.5px;--name-fw:600;--sub-fs:13px;--mcap-fs:15px;--chg-fs:12.5px;--tab-fs:16px;--pill-h:32px;--pill-fs:14px;--search-h:44px;--search-r:22px;--price-fs:28px;--logo-fs:20px;--colhead-fs:12px;--dname-fs:16px;--kv-fs:13px;--info-v-fs:14px;--tax-v-fs:20px;--check-t-fs:14px;--check-d-fs:12px;--shield-s:28px;--wrap-pad:16px}
+.logo{font-weight:600}.logo span{font-size:14px}
+.ic{width:20px;height:20px}.ic-sm{width:16px;height:16px}.ic-xs{width:12px;height:12px}
+.tabs button{font-weight:400}.tabs button.on{font-weight:600}
+.d-tabs button{font-size:18px}
+.pill .car .ic{width:12px;height:12px}.pill-ic .ic{width:16px;height:16px}
+.r-name .age{font-size:12px}.r-name .age .ic{width:12px;height:12px}.r-name .full{font-size:12px}
+.flame .ic{width:14px;height:14px}
+.r-sub .ic{width:12px;height:12px}
+.r-mcap{font-weight:600}.r-chg{font-size:12.5px;font-weight:500}
+.ticon-fb{font-size:16px}
+.searchbox input{font-size:16px}.cancel{font-size:16px}.sb-ic .ic{width:20px;height:20px}
+.searchbox .clear .ic{width:18px;height:18px}
+.sec-title{font-size:16px;font-weight:600}
+.sheet h3{font-size:16px;font-weight:600}.f-label{font-size:13px}.f-opts button{font-size:14px}
+.btn-reset,.btn-apply{font-size:16px}
+.d-head .ticon,.d-head .ticon-fb{width:40px;height:40px;border-radius:8px}
+.d-name{font-weight:600}.d-addr{font-size:12px}.d-addr .ic{width:14px;height:14px}
+.star .ic{width:24px;height:24px}
+.price-big{font-weight:700}.price-chg{font-size:14px}
+.periods button{font-size:14px}.ind-row{font-size:11px}
+.summary-card .k{font-size:12px}.summary-card .v{font-size:16px;font-weight:600}
+.holder-row .addr{font-size:14px}.h-rank{font-size:12px}
+.info-grid .k{font-size:13px}.info-grid .v{font-weight:600}
+.sec-score .ic{width:24px;height:24px}.sec-score b{font-size:16px}
+.check .t{font-weight:600}.check .ic .ic{width:18px;height:18px}
+.copy-btn{font-size:13px}.copy-btn .ic{width:14px;height:14px}
+.meta{font-size:12px}.note{font-size:12px}
+@media(max-width:640px){.price-big{font-size:28px}}
+@media(min-width:1024px){.logo{font-size:20px}.tabs button{font-size:16px}.d-tabs button{font-size:18px}.d-name{font-size:16px}.price-big{font-size:28px}.wtable td{font-size:14px}.wtable th{font-size:12px}.wtable .tname{font-size:16.5px;font-weight:600}.wtable .tsub{font-size:13px}.wtable .ticon,.wtable .ticon-fb{width:40px;height:40px;border-radius:8px}}
+
+/* === Figma design spec Xo2LM7payGWDBfaUIrCbsB applied 2026-12-25 ===
+   Colors/Font/Radius/Tab/Search/Selector/Crypto Cell pages.
+   BW video exact font/icon sizes take precedence; Figma for colors/components/radius. */
+:root{--bg:#fff;--text:#070808;--muted:#84888c;--line:#f2f3f4;--surface:#f2f3f4;--pill-bg:#f2f3f4;--search-bg:#f2f3f4;
+--up:#10b276;--down:#ea4359;--brand:#0055ff;--green:#070808;--warn:#ff9447;--warn-bg:#fff4e3;--shield:#2bc235;--flame:#ff9447;--star-on:#febe00;
+--sheet-r:12px;--summary-r:8px;--chg-r:6px}
+html[data-color=redup]{--up:#ea4359;--down:#10b276}
+[data-theme=dark]{--bg:#070808;--text:#fff;--muted:#a0a3a7;--line:#1f2023;--surface:#18191b;--pill-bg:#18191b;--search-bg:#18191b;--up:#0ab27b;--down:#f74b60;--green:#fff;--warn-bg:#331405}
+html[data-color=redup] [data-theme=dark],[data-theme=dark] html[data-color=redup]{--up:#f74b60;--down:#0ab27b}
+button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--brand)}
+mark{background:#ebf6ff;color:var(--brand)}
+[data-theme=dark] mark{background:#232840;color:#7abdff}
+/* Tabs/subtitle: black underline (dark white), selected Text-Primary */
+.tabs button.on,.d-tabs button.on{color:var(--text)}
+/* Crypto Cell 375x60 double-line / 375x56 single-line; Left coin title15-16 subtext12;
+   Atom Price font15-16; Up-down Fill 76x30 radius6 white text */
+.row{min-height:60px}
+.r-name{color:var(--text)} .r-sub{color:var(--muted)}
+.r-mcap{font-size:15px}
+.chg-pill{min-width:76px;height:30px;padding:0 8px;display:inline-grid;place-items:center;border-radius:6px;color:#fff!important;font-weight:600}
+.chg-pill.up{background:var(--up)} .chg-pill.down{background:var(--down)} .chg-pill.flat{background:#a0a3a7}
+[data-theme=dark] .chg-pill.up{background:var(--up)} [data-theme=dark] .chg-pill.down{background:var(--down)}
+.pair-chip{border-radius:2px;background:var(--surface);color:var(--muted)}
+/* Radius tokens: xsmall2 small4 default6 medium8 large12 full999 */
+.f-opts button{border-radius:6px}.f-opts button.on{background:#ebf6ff;color:#0055ff;box-shadow:inset 0 0 0 1.5px #0055ff}
+[data-theme=dark] .f-opts button.on{background:#232840;color:#7abdff;box-shadow:inset 0 0 0 1.5px #247cff}
+.periods button{border-radius:6px}.summary-card{border-radius:8px}.tax-card{border-radius:8px}.ohlc{border-radius:8px}
+.btn-apply{background:var(--text);color:var(--bg)} .btn-reset{background:var(--surface);color:var(--text)}
+.badge{background:var(--brand)}
+.check .ic{background:#eaf9eb;color:var(--shield)} [data-theme=dark] .check .ic{background:#072108}
+.h-bar i{background:var(--up)} .conc-bar i{background:linear-gradient(90deg,var(--up),#ff9447)}
+.links a,.pill,.proto{background:var(--surface)}
+.searchbox:focus-within{border-color:var(--brand)}
+
+/* wallet */
+.row .star{flex:none;width:36px;height:44px;display:grid;place-items:center;background:none;border:0;color:#c3c7cc;cursor:pointer}.row .star.on{color:var(--star-on,#febe00)}.row .star svg{width:20px;height:20px}
+.walletbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e6e8eb);background:var(--surface,#f2f3f4);color:var(--text,#070808);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.walletbtn .dot{width:8px;height:8px;border-radius:50%;background:#10b276;flex:none}
+.walletbtn:active{opacity:.75}
+.wallet-sheet{position:fixed;inset:0;z-index:60;display:none}
+.wallet-sheet.show{display:block}
+.wallet-mask{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.wallet-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:var(--bg,#fff);color:var(--text,#070808);border-radius:16px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.wallet-card h3{margin:0 0 8px;font-size:17px}
+.wallet-card p{margin:0 0 14px;font-size:13.5px;line-height:1.55;color:var(--sub,#84888c)}
+.wallet-card .addr{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;background:var(--surface,#f2f3f4);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.wallet-card .row{display:flex;gap:10px}
+.wallet-card button{flex:1;height:44px;border-radius:999px;border:0;font-size:15px;font-weight:600;cursor:pointer}
+.wallet-primary{background:#070808;color:#fff}
+[data-theme=dark] .wallet-primary{background:#fff;color:#070808}
+.wallet-ghost{background:var(--surface,#f2f3f4);color:var(--text,#070808)}
+.wallet-note{font-size:12px!important;margin-top:12px!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 列表视图 -->
+<div class="view show" id="viewList">
+  <div class="topbar">
+    <div class="logo">ATLAS<span class="chain-tag"><i></i>BSC 链上</span></div><span class="proto">原型 · 未上线</span>
+    <div class="websearch" id="webSearch"><span id="webSearchIc"></span><input id="wq" type="search" placeholder="搜索代币名称、符号或合约地址（BSC）" autocomplete="off"></div>
+    <span class="chainpill">BNB Chain</span>
+    <div class="spacer"></div>
+    <button class="walletbtn" id="walletBtn" type="button" title="连接小狐狸钱包（只签名登录，不授权转账）">连接钱包</button>
+    <button class="iconbtn" id="colorBtn" type="button" title="涨跌配色（绿涨红跌 / 红涨绿跌）" aria-label="切换涨跌配色"></button>
+    <button class="iconbtn" id="themeBtn" type="button" title="深色/白色" aria-label="切换深色白色"></button>
+    <button class="iconbtn" id="searchBtn" type="button" title="搜索" aria-label="搜索"></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="榜单">
+    <button data-tab="trending" class="on" type="button">热门</button>
+    <button data-tab="new" type="button">新池子</button>
+    <button data-tab="gainers" type="button">涨幅榜</button>
+    <button data-tab="volume" type="button">成交量</button>
+    <button data-tab="watch" type="button">自选</button>
+  </nav>
+  <div class="pills">
+    <button class="pill" id="periodPill" type="button"><span class="pill-label">1h 涨跌</span><span class="car"></span></button>
+    <button class="pill" id="mcapPill" type="button"><span class="pill-label">市值</span><span class="car"></span></button>
+    <button class="pill" id="sortPill" type="button"><span class="pill-label">热度排序</span><span class="car"></span></button>
+    <div class="spacer"></div>
+    <button class="pill" id="filterBtn" type="button" title="筛选"><span class="pill-ic"></span><span class="pill-label">筛选</span><span class="badge" id="filterBadge" hidden></span></button>
+  </div>
+  <div class="colhead"><span>池龄 / 24h 交易量 / 交易笔数</span><span id="colRight">市值 / 1h 涨跌幅</span></div>
+  <div id="listWrap"><div class="state">加载中…</div></div>
+  <div class="meta" id="meta"></div>
+  <p class="note">数据来源：GeckoTerminal 公开接口（浏览器直连，60 秒自动刷新）。价格为 DEX 池子报价，与中心化交易所可能不同；新池子与低流动性代币波动和风险极高。本页仅作行情观察，不构成投资建议，不提供交易。连接钱包仅用于签名登录与自选归属，只签名、不授权转账、不花 Gas。</p>
+</div>
+
+<!-- 搜索视图 -->
+<div class="view" id="viewSearch">
+  <div class="searchbar">
+    <div class="searchbox"><span class="sb-ic"></span><input id="q" type="search" placeholder="搜索代币名称、符号或合约地址" autocomplete="off"><button class="clear" id="qClear" type="button" aria-label="清除"></button></div>
+    <button class="cancel" id="searchCancel" type="button">取消</button>
+  </div>
+  <div id="searchBody"></div>
+</div>
+
+<!-- 详情视图 -->
+<div class="view" id="viewDetail"></div>
+</div>
+
+<!-- 筛选抽屉 -->
+<div class="sheet-mask" id="sheetMask"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head"><h3>筛选</h3><button class="iconbtn" id="sheetClose" type="button" aria-label="关闭筛选"></button></div>
+  <div class="f-group"><div class="f-label">市值</div><div class="f-opts" data-f="mcap">
+    <button data-v="0" class="on" type="button">不限</button><button data-v="50000" type="button">≥ $50K</button><button data-v="100000" type="button">≥ $100K</button><button data-v="500000" type="button">≥ $500K</button><button data-v="1000000" type="button">≥ $1M</button>
+  </div></div>
+  <div class="f-group"><div class="f-label">流动性</div><div class="f-opts" data-f="liq">
+    <button data-v="0" class="on" type="button">不限</button><button data-v="10000" type="button">≥ $10K</button><button data-v="100000" type="button">≥ $100K</button><button data-v="1000000" type="button">≥ $1M</button>
+  </div></div>
+  <div class="f-group"><div class="f-label">池龄</div><div class="f-opts" data-f="age">
+    <button data-v="0" class="on" type="button">不限</button><button data-v="1" type="button">1 天内</button><button data-v="7" type="button">7 天内</button><button data-v="30" type="button">30 天内</button>
+  </div></div>
+  <div class="sheet-actions"><button class="btn-reset" id="sheetReset" type="button">重置</button><button class="btn-apply" id="sheetApply" type="button">应用</button></div>
+</div>
+
+
+<!-- 钱包弹窗 -->
+<div class="wallet-sheet" id="walletSheet" role="dialog" aria-modal="true" aria-label="钱包">
+  <div class="wallet-mask" id="walletMask"></div>
+  <div class="wallet-card" id="walletCard"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+/* v1: inline SVG icon set, 24x24, 1.8px stroke */
+const ICONS={
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ swap:'<path d="M4 7h13m0 0-3.5-3.5M17 7l-3.5 3.5M20 17H7m0 0 3.5 3.5M7 17l3.5-3.5"/>',
+ filter:'<path d="M4 5h16M7 12h10m-7 7h4"/>',
+ chevD:'<path d="m6 9 6 6 6-6"/>',
+ chevL:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
+ close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ ext:'<path d="M14 4h6v6M20 4 11 13M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/>',
+ shield:'<path d="M12 3 5 5.8v5.4c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V5.8Z"/><path d="m9 11.6 2.2 2.2L15.4 9.6"/>',
+ warn:'<path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4.5m0 2.5v.5"/>',
+ flame:'<path d="M12 3c.8 3.2-.6 5-2.2 6.6C8.3 11.1 7 12.6 7 15a5 5 0 0 0 10 0c0-1.8-.8-3.2-1.8-4.6-.4 1-1 1.7-2 2.2.5-3.2-.2-6.6-1.2-9.6Z"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ users:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c.6-3.2 2.9-5 6-5s5.4 1.8 6 5M16 5.6a3.5 3.5 0 0 1 0 5.9M18.4 15.4c1.4.8 2.3 2.3 2.6 4.6"/>',
+ drop:'<path d="M12 3.5S5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.6 12 3.5 12 3.5Z"/>',
+ chart:'<path d="M4 20V10m5.5 10V4M15 20v-8m5 8V7"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/>',
+ check:'<path d="m4.5 12.5 5 5 10-11"/>',
+ globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5Z"/>',
+ send:'<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8Z"/>',
+ xlogo:'<path d="M4 4l16 16M20 4 4 20"/>',
+ sort:'<path d="M8 4v13m0 0-3.5-3.5M8 17l3.5-3.5M16 20V7m0 0 3.5 3.5M16 7l-3.5 3.5"/>',
+};
+const icon=(n,cls='ic')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const iconFill=(n,cls='ic')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const fmtUsd=v=>{v=+v;if(!isFinite(v)||v===0)return'—';if(v>=1e9)return'$'+(v/1e9).toFixed(2)+'B';if(v>=1e6)return'$'+(v/1e6).toFixed(2)+'M';if(v>=1e3)return'$'+(v/1e3).toFixed(1)+'K';return'$'+v.toFixed(2)};
+const fmtPrice=v=>{v=+v;if(!isFinite(v)||v===0)return'—';if(v>=1)return'$'+v.toLocaleString('en-US',{maximumFractionDigits:4});if(v>=0.01)return'$'+v.toFixed(4);const z=Math.max(0,Math.floor(-Math.log10(v))-1);const sub=String(z).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[+d]).join('');return'$0.0'+sub+(v*10**(z+1)).toFixed(2).replace('.','')};
+const fmtNum=v=>{v=+v;if(!isFinite(v))return'—';if(v>=1e12)return(v/1e12).toFixed(2)+'万亿';if(v>=1e8)return(v/1e8).toFixed(2)+'亿';if(v>=1e4)return(v/1e4).toFixed(1)+'万';return v.toLocaleString()};
+const fmtPct=v=>{v=+v;if(!isFinite(v))return'—';return(v>0?'+':'')+v.toFixed(2)+'%'};
+const pctCls=v=>+v>0?'up':(+v<0?'down':'');
+const age=iso=>{const s=(Date.now()-new Date(iso))/1e3;if(s<3600)return Math.max(1,Math.round(s/60))+'分钟';if(s<86400)return Math.round(s/3600)+'小时';if(s<86400*30)return Math.round(s/86400)+'天';return Math.round(s/86400/30)+'个月'};
+const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowBj=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
+
+let pools=[],mode='trending',period='h1',sortMode='hot',filters={mcap:0,liq:0,age:0},lastLoad=null,current=null,secCache={};
+let walletAddr=(localStorage.getItem('bsc-wallet')||'').toLowerCase()||null;
+const watchKey=()=>walletAddr?('bsc-watch:'+walletAddr):'bsc-watch';
+let watch=new Set(JSON.parse(localStorage.getItem(watchKey())||'[]'));
+const saveWatch=()=>localStorage.setItem(watchKey(),JSON.stringify([...watch]));
+function reloadWatch(){watch=new Set(JSON.parse(localStorage.getItem(watchKey())||'[]'));if(typeof render==='function')render();}
+const PERIODS=[['m5','5分'],['h1','1h'],['h6','6h'],['h24','24h']];
+const SORTS=[['hot','热度排序'],['mcap','市值排序'],['vol','交易量排序'],['chg','涨幅排序'],['new','最新排序']];
+
+const EP={
+ trending:'https://api.geckoterminal.com/api/v2/networks/bsc/trending_pools?page=1&include=base_token',
+ volume:'https://api.geckoterminal.com/api/v2/networks/bsc/pools?page=1&sort=h24_volume_usd_desc&include=base_token',
+ new:'https://api.geckoterminal.com/api/v2/networks/bsc/new_pools?page=1&include=base_token',
+ txns:'https://api.geckoterminal.com/api/v2/networks/bsc/pools?page=1&sort=h24_tx_count_desc&include=base_token'
+};
+function normalize(json){
+ const inc={};(json.included||[]).forEach(i=>inc[i.id]=i.attributes);
+ return (json.data||[]).map(p=>{const a=p.attributes;const bt=inc[p.relationships?.base_token?.data?.id]||{};
+  const tx=a.transactions?.h24||{};
+  return{name:a.name,address:a.address,price:a.base_token_price_usd,
+   chg:{m5:a.price_change_percentage?.m5,h1:a.price_change_percentage?.h1,h6:a.price_change_percentage?.h6,h24:a.price_change_percentage?.h24},
+   vol24h:a.volume_usd?.h24,liq:a.reserve_in_usd,fdv:a.fdv_usd,mcap:a.market_cap_usd||a.fdv_usd,created:a.pool_created_at,
+   buys:tx.buys,sells:tx.sells,buyers:tx.buyers,sellers:tx.sellers,
+   tokenAddr:(p.relationships?.base_token?.data?.id||'').replace(/^bsc_/,''),
+   tokenName:bt.name||'',tokenSym:bt.symbol||(a.name||'').split('/')[0].trim(),icon:bt.image_url||''};});
+}
+const FB_COLORS=['#2b2b2e','#7c4a12','#14532d','#1e3a5f','#5b21b6','#831843','#134e4a','#713f12'];
+const fbColor=s=>FB_COLORS[[...String(s||'?')].reduce((a,c)=>a+c.charCodeAt(0),0)%FB_COLORS.length];
+window.__fbHtml=s=>`<div class="ticon-fb" style="background:${fbColor(s)}">${esc((s||'?')[0].toUpperCase())}</div>`;
+const iconHtml=(p,cls='ticon')=>p.icon&&!p.icon.includes('missing')
+ ?`<img class="${cls}" src="${esc(p.icon)}" alt="" loading="lazy" onerror="this.outerHTML=window.__fbHtml('${esc(p.tokenSym||'?')}')">`
+ :window.__fbHtml(p.tokenSym||'?');
+
+
+const isWeb=()=>innerWidth>=1024;
+let webSort={key:'hot',dir:-1};
+function webTableHtml(list){
+ const th=(k,label)=>`<th data-k="${k}">${label}${webSort.key===k?` <span class="arr">${webSort.dir<0?'▼':'▲'}</span>`:''}</th>`;
+ const rows=list.map((p,i)=>{
+  const tx=(+p.buys||0)+(+p.sells||0);
+  const w=watch.has(p.tokenAddr.toLowerCase());
+  return `<tr data-i="${pools.indexOf(p)}">
+   <td class="rank">${i+1}</td>
+   <td><div class="tok">${iconHtml(p)}<div><div class="tname">${esc(p.tokenSym)}${mode==='trending'&&i<3?'<span class="flame">'+iconFill('flame')+'</span>':''} <span style="color:var(--muted);font-weight:400;font-size:12px">${esc(p.tokenName!==p.tokenSym?p.tokenName:'')}</span></div>
+   <div class="tsub">${esc(p.name)} · ${esc(short(p.tokenAddr))}</div></div></div></td>
+   <td><b>${fmtPrice(p.price)}</b></td>
+   <td class="${pctCls(p.chg.m5)}">${fmtPct(p.chg.m5)}</td>
+   <td class="${pctCls(p.chg.h1)}">${fmtPct(p.chg.h1)}</td>
+   <td class="${pctCls(p.chg.h6)}">${fmtPct(p.chg.h6)}</td>
+   <td class="${pctCls(p.chg.h24)}">${fmtPct(p.chg.h24)}</td>
+   <td><b>${fmtUsd(p.mcap)}</b></td>
+   <td>${fmtUsd(p.liq)}</td>
+   <td>${fmtUsd(p.vol24h)}</td>
+   <td>${tx.toLocaleString()} <span style="color:var(--muted);font-size:12px">${p.buys??'—'}/${p.sells??'—'}</span></td>
+   <td style="color:var(--muted)">${age(p.created)}</td>
+   <td><button class="star ${w?'on':''}" data-star="${esc(p.tokenAddr.toLowerCase())}" type="button">${w?iconFill('star','ic ic-sm'):icon('star','ic ic-sm')}</button></td>
+  </tr>`}).join('');
+ return `<table class="wtable"><thead><tr><th>#</th><th>代币</th>${th('price','价格')}${th('m5','5分')}${th('h1','1h')}${th('h6','6h')}${th('h24','24h')}${th('mcap','市值')}${th('liq','流动性')}${th('vol','24h 成交量')}${th('tx','交易笔数 买/卖')}${th('age','池龄')}<th>自选</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function applyWebSort(list){
+ const val={price:p=>+p.price||0,m5:p=>+p.chg.m5||0,h1:p=>+p.chg.h1||0,h6:p=>+p.chg.h6||0,h24:p=>+p.chg.h24||0,
+  mcap:p=>+p.mcap||0,liq:p=>+p.liq||0,vol:p=>+p.vol24h||0,tx:p=>(+p.buys||0)+(+p.sells||0),age:p=>new Date(p.created)}[webSort.key];
+ if(!val)return list;
+ return [...list].sort((a,b)=>(val(b)-val(a))*(webSort.dir<0?1:-1));
+}
+
+function visiblePools(){
+ let list=pools.filter(p=>(+p.mcap||0)>=filters.mcap&&(+p.liq||0)>=filters.liq&&(!filters.age||(Date.now()-new Date(p.created))/864e5<=filters.age));
+ if(mode==='watch')list=list.filter(p=>watch.has(p.tokenAddr.toLowerCase()));
+ const key={mcap:p=>+p.mcap||0,vol:p=>+p.vol24h||0,chg:p=>+p.chg[period]||0,new:p=>new Date(p.created)}[sortMode];
+ if(key)list=[...list].sort((a,b)=>key(b)-key(a));
+ return list;
+}
+function rowHtml(p,i,hot){
+ const tx=(+p.buys||0)+(+p.sells||0);
+ return `<div class="row" data-i="${i}">${iconHtml(p)}
+  <div class="r-main">
+   <div class="r-name"><span class="sym">${esc(p.tokenSym)}</span>${hot?'<span class="flame">'+iconFill('flame')+'</span>':''}<span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${esc(p.tokenName!==p.tokenSym?p.tokenName:'')}</span></div>
+   <div class="r-sub"><span class="m">${icon('chart','ic ic-xs')}量 ${fmtUsd(p.vol24h)}</span><span class="dot">·</span><span class="m">交易 ${tx.toLocaleString()} 笔</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div>
+  </div>
+  <div class="r-right"><div class="r-mcap ${+p.mcap?"":"na"}">${fmtUsd(p.mcap)}</div><div class="r-chg"><span class="chg-pill ${pctCls(p.chg[period])}">${fmtPct(p.chg[period])}</span></div></div>
+  <button class="star ${watch.has(p.tokenAddr.toLowerCase())?'on':''}" data-star="${esc(p.tokenAddr.toLowerCase())}" type="button" aria-label="收藏">${watch.has(p.tokenAddr.toLowerCase())?iconFill('star'):icon('star')}</button>
+ </div>`;
+}
+function bindRows(scope,list){
+ scope.querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-star]'))return;showDetail(list[+r.dataset.i]);});
+ scope.querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.star;watch.has(k)?watch.delete(k):watch.add(k);saveWatch();render();});
+}
+function render(){
+ const list=visiblePools();
+ $('#colRight').textContent='市值 / '+PERIODS.find(x=>x[0]===period)[1]+' 涨跌幅';
+ if(!list.length){$('#listWrap').innerHTML='<div class="state">'+(mode==='watch'?'自选为空。在详情页点星标加入自选（保存在本机浏览器）。':'暂无符合条件的数据。放宽筛选试试。')+'</div>';return}
+ if(isWeb()){
+  const sorted=applyWebSort(list);
+  $('#listWrap').innerHTML=webTableHtml(sorted);
+  $('#listWrap').querySelectorAll('tbody tr').forEach(r=>r.onclick=e=>{
+   if(e.target.closest('[data-star]'))return;showDetail(pools[+r.dataset.i]);});
+  $('#listWrap').querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{
+   const k=b.dataset.star;watch.has(k)?watch.delete(k):watch.add(k);saveWatch();render();});
+  $('#listWrap').querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{
+   const k=h.dataset.k;if(webSort.key===k)webSort.dir*=-1;else{webSort.key=k;webSort.dir=-1}render();});
+  return;
+ }
+ $('#listWrap').innerHTML=list.map((p,i)=>rowHtml(p,pools.indexOf(p),mode==='trending'&&i<3)).join('');
+ bindRows($('#listWrap'),pools);
+}
+async function fetchPools(url){
+ const r=await fetch(url,{headers:{Accept:'application/json'}});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ return normalize(await r.json());
+}
+async function loadTab(){
+ $('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');
+ try{
+  if(mode==='gainers'){
+   const all=[];for(const u of[EP.trending,EP.volume,EP.txns])all.push(...await fetchPools(u));
+   const seen=new Map();all.forEach(p=>{if(!seen.has(p.address))seen.set(p.address,p)});
+   pools=[...seen.values()].filter(p=>+p.liq>=10000);
+   sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序';
+  }else{
+   pools=await fetchPools(EP[mode==='watch'?'trending':mode]);
+  }
+  render();
+  const label={trending:'BSC 热门',new:'BSC 新池子',gainers:'BSC 涨幅榜（热门+成交量+交易数样本，流动性≥$10K）',volume:'BSC 成交量',watch:'自选（基于热门样本）'}[mode];
+  $('#meta').innerHTML='<span class="live-dot"></span>'+esc(`${label} · ${pools.length} 个池子 · 更新于 ${nowBj()}（北京时间）· 来源 GeckoTerminal`);
+ }catch(e){
+  pools=[];$('#listWrap').innerHTML='<div class="state">数据加载失败（'+esc(e.message)+'）。<br>免费接口有频率限制，请稍后重试。</div>';
+  $('#meta').textContent='';
+ }
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;loadTab();});
+$('#periodPill').onclick=()=>{const i=PERIODS.findIndex(x=>x[0]===period);period=PERIODS[(i+1)%PERIODS.length][0];
+ $('#periodPill .pill-label').textContent=PERIODS.find(x=>x[0]===period)[1]+' 涨跌 ';render();};
+$('#sortPill').onclick=()=>{const i=SORTS.findIndex(x=>x[0]===sortMode);sortMode=SORTS[(i+1)%SORTS.length][0];
+ $('#sortPill .pill-label').textContent=SORTS[i+1>=SORTS.length?0:i+1][1]+' ';render();};
+$('#mcapPill').onclick=()=>openSheet();
+/* sheet */
+let sheetSel={...filters};
+function openSheet(){sheetSel={...filters};syncSheet();$('#sheet').classList.add('show');$('#sheetMask').classList.add('show')}
+function closeSheet(){$('#sheet').classList.remove('show');$('#sheetMask').classList.remove('show')}
+function syncSheet(){document.querySelectorAll('.f-opts').forEach(g=>{const f=g.dataset.f;
+ g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===sheetSel[f]))})}
+document.querySelectorAll('.f-opts').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ sheetSel[g.dataset.f]=+b.dataset.v;syncSheet();}));
+$('#filterBtn').onclick=openSheet;
+$('#sheetMask').onclick=closeSheet;$('#sheetClose').innerHTML=icon('close');$('#sheetClose').onclick=closeSheet;
+$('#sheetReset').onclick=()=>{sheetSel={mcap:0,liq:0,age:0};syncSheet()};
+$('#sheetApply').onclick=()=>{filters={...sheetSel};closeSheet();
+ $('#mcapPill .pill-label').textContent=(filters.mcap?'市值 ≥'+fmtUsd(filters.mcap):'市值');
+ const n=Object.values(filters).filter(v=>v>0).length;const bd=$('#filterBadge');bd.hidden=!n;bd.textContent=n;render();};
+setInterval(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},60000);
+
+/* search */
+function showView(id){['viewList','viewSearch','viewDetail'].forEach(v=>$('#'+v).classList.toggle('show',v===id));window.scrollTo(0,0)}
+$('#searchBtn').onclick=()=>{showView('viewSearch');renderHot();setTimeout(()=>$('#q').focus(),50)};
+$('#searchCancel').onclick=()=>{showView('viewList');$('#q').value='';$('#qClear').style.display='none'};
+$('#qClear').onclick=()=>{$('#q').value='';$('#qClear').style.display='none';renderHot();$('#q').focus()};
+function renderHot(){
+ const hot=pools.slice(0,8);
+ $('#searchBody').innerHTML='<div class="sec-title">热门搜索</div>'+(hot.length?hot.map((p,i)=>rowHtml(p,pools.indexOf(p),false).replace('<div class="row"','<div class="row ranked" data-rank="'+(i+1)+'"')).join(''):'<div class="state">暂无数据</div>');
+ bindRows($('#searchBody'),pools);
+}
+let searchTimer=null;
+$('#q').addEventListener('input',e=>{
+ const q=e.target.value.trim();$('#qClear').style.display=q?'grid':'none';
+ clearTimeout(searchTimer);
+ if(!q){renderHot();return}
+ $('#searchBody').innerHTML='<div class="state">搜索中…</div>';
+ searchTimer=setTimeout(async()=>{
+  try{
+   const res=await fetchPools('https://api.geckoterminal.com/api/v2/search/pools?query='+encodeURIComponent(q)+'&network=bsc&include=base_token');
+   if($('#q').value.trim()!==q)return;
+   if(!res.length){$('#searchBody').innerHTML='<div class="state"><div class="state-ic">'+icon('search')+'</div>没有找到「'+esc(q)+'」相关的 BSC 代币。<br>换个名称、符号或粘贴合约地址试试。</div>';return}
+   const hl=s=>{const i=s.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
+   const dedup=[...new Map(res.map(p=>[p.tokenAddr.toLowerCase()+'|'+p.name,p])).values()];
+   $('#searchBody').innerHTML=dedup.map((p,i)=>`<div class="row" data-i="${i}">${iconHtml(p)}
+     <div class="r-main"><div class="r-name"><span class="sym">${hl(p.tokenSym)}</span><span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${p.tokenName!==p.tokenSym?hl(p.tokenName):''}</span></div>
+     <div class="r-sub"><span class="m mono">${esc(short(p.tokenAddr))}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div></div>
+     <div class="r-right"><div class="r-mcap">${fmtPrice(p.price)}</div><div class="r-chg ${pctCls(p.chg.h24)}">24H ${fmtPct(p.chg.h24)}</div></div></div>`).join('');
+   bindRows($('#searchBody'),dedup);
+  }catch(err){$('#searchBody').innerHTML='<div class="state">搜索失败，请稍后重试。</div>'}
+ },450);
+});
+
+/* detail */
+const CHART_PERIODS=[['minute',1,'1分'],['minute',5,'5分'],['minute',15,'15分'],['hour',1,'1时'],['hour',4,'4时'],['day',1,'1日']];
+let chartPeriod=3,detailTab='chart';
+async function getSecurity(p){
+ const key=p.tokenAddr.toLowerCase();
+ if(secCache[key])return secCache[key];
+ const r=await fetch('https://api.gopluslabs.io/api/v1/token_security/56?contract_addresses='+p.tokenAddr);
+ const j=await r.json();const s=j.result?.[key]||null;secCache[key]=s;return s;
+}
+async function getDexInfo(p){
+ try{const r=await fetch('https://api.dexscreener.com/latest/dex/tokens/'+p.tokenAddr);
+  const j=await r.json();const pair=(j.pairs||[]).find(x=>x.chainId==='bsc')||(j.pairs||[])[0];
+  return pair?.info||null;}catch(e){return null}
+}
+function showDetail(p){
+ current=p;detailTab='chart';
+ const w=watch.has(p.tokenAddr.toLowerCase());
+ $('#viewDetail').innerHTML=`
+ <div class="d-head">
+  <button class="iconbtn" id="dBack" type="button" aria-label="返回"></button>${iconHtml(p)}
+  <div class="d-title"><div class="d-name">${esc(p.tokenSym)}<span class="age">${age(p.created)}</span><span class="full" style="color:var(--muted);font-weight:400;font-size:12px">${esc(p.tokenName!==p.tokenSym?p.tokenName:'')}</span></div>
+  <div class="d-addr" id="dAddr" title="复制合约地址"><span class="mono">${esc(short(p.tokenAddr))}</span>${icon('copy','ic ic-xs')}<span class="pair-chip">${esc(p.name)}</span></div></div>
+  <button class="star ${w?'on':''}" id="dStar" type="button" aria-label="自选">${w?iconFill('star'):icon('star')}</button>
+ </div>
+ <nav class="tabs d-tabs" id="dTabs" role="tablist" aria-label="详情">
+  <button data-t="chart" class="on" type="button">图表</button>
+  <button data-t="info" type="button">信息</button>
+  <button data-t="holders" type="button">持有人</button>
+  <button data-t="security" type="button">安全检测</button>
+ </nav>
+ <div id="dBody"></div>
+ <div class="links" style="margin-top:20px">
+  <a href="https://bscscan.com/token/${esc(p.tokenAddr)}" target="_blank" rel="noopener">${icon('ext','ic ic-sm')}BscScan</a>
+  <a href="https://dexscreener.com/bsc/${esc(p.address)}" target="_blank" rel="noopener">${icon('ext','ic ic-sm')}DexScreener</a>
+  <a href="https://www.geckoterminal.com/bsc/pools/${esc(p.address)}" target="_blank" rel="noopener">${icon('ext','ic ic-sm')}GeckoTerminal</a>
+  <a href="https://pancakeswap.finance/swap?outputCurrency=${esc(p.tokenAddr)}" target="_blank" rel="noopener">${icon('ext','ic ic-sm')}PancakeSwap</a>
+ </div>
+ <p class="note">外部链接仅供查看，本页不提供交易与钱包连接。安全检测为第三方自动分析，不保证准确，不构成投资建议。</p>`;
+ showView('viewDetail');
+ $('#dBack').innerHTML=icon('chevL');$('#dBack').onclick=()=>showView('viewList');
+ $('#dAddr').onclick=async e=>{try{await navigator.clipboard.writeText(p.tokenAddr);e.target.innerHTML='<span class="mono">'+short(p.tokenAddr)+'</span>'+icon('check','ic ic-xs')+'<span>已复制</span>'}catch(err){e.target.textContent=p.tokenAddr}};
+ $('#dStar').onclick=e=>{const k=p.tokenAddr.toLowerCase();watch.has(k)?watch.delete(k):watch.add(k);saveWatch();
+  e.target.innerHTML=watch.has(k)?iconFill('star'):icon('star');e.target.classList.toggle('on',watch.has(k))};
+ $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#dTabs button').forEach(x=>x.classList.toggle('on',x===b));detailTab=b.dataset.t;renderDetailTab();});
+ renderDetailTab();
+}
+function renderDetailTab(){
+ const p=current;if(!p)return;
+ if(detailTab==='chart')renderChartTab(p);
+ else if(detailTab==='info')renderInfoTab(p);
+ else if(detailTab==='holders')renderHoldersTab(p);
+ else renderSecurityTab(p);
+}
+function renderChartTab(p){
+ $('#dBody').innerHTML=`
+ <div class="price-row">
+  <div><div class="price-big">${fmtPrice(p.price)}</div><div class="price-chg"><span class="chg-pill ${pctCls(p.chg.h24)}">${fmtPct(p.chg.h24)}</span> <span style="color:var(--muted);font-weight:400;font-size:12.5px">24h 涨跌</span></div></div>
+  <div class="kv-grid">
+   <span class="k">${icon('chart','ic ic-xs')}市值</span><span class="v">${fmtUsd(p.mcap)}</span>
+   <span class="k">${icon('drop','ic ic-xs')}流动性</span><span class="v">${fmtUsd(p.liq)}</span>
+   <span class="k">${icon('refresh','ic ic-xs')}24h 成交额</span><span class="v">${fmtUsd(p.vol24h)}</span>
+   <span class="k">${icon('users','ic ic-xs')}持币地址数</span><span class="v" id="dHolderCount">…</span>
+  </div>
+ </div>
+ <div class="periods" id="periods">${CHART_PERIODS.map((c,i)=>`<button data-i="${i}" class="${i===chartPeriod?'on':''}" type="button">${c[2]}</button>`).join('')}</div>
+ <div class="chart-wrap"><canvas class="chart" id="chart" width="1200" height="620"></canvas><div class="ohlc" id="ohlc" hidden></div></div>
+ <div class="ind-row"><span class="ma-leg"><i style="background:#f0a020"></i>MA7 <b id="ma7v">—</b></span><span class="ma-leg"><i style="background:#7b61c9"></i>MA25 <b id="ma25v">—</b></span><span><b>VOL</b> 成交量</span><span id="chartMeta"></span></div>
+ <div id="chartSummary"></div>`;
+ $('#periods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  chartPeriod=+b.dataset.i;document.querySelectorAll('#periods button').forEach(x=>x.classList.toggle('on',x===b));drawChart(p);});
+ drawChart(p);
+ getSecurity(p).then(s=>{const el=$('#dHolderCount');if(el)el.textContent=s?.holder_count?(+s.holder_count).toLocaleString():'—';
+  const sum=$('#chartSummary');if(sum&&s)sum.innerHTML=summaryHtml(s);}).catch(()=>{});
+}
+function summaryHtml(s){
+ const hs=s.holders||[];const top10=hs.slice(0,10).reduce((a,x)=>a+(+x.percent||0),0);
+ const lp=s.lp_holders||[];const lpLocked=lp.filter(x=>x.is_locked||+x.percent===0||/burn|dead/i.test(x.tag||'')).reduce((a,x)=>a+(+x.percent||0),0);
+ const cell=(k,v,ic)=>`<div><div class="k">${ic?icon(ic,'ic ic-xs'):''}${k}</div><div class="v">${v}</div></div>`;
+ const conc=top10>=.5?'高度集中':top10>=.3?'较集中':'相对分散';
+ return `<div class="sec-title">持有人概览</div>
+ <div class="conc"><div class="conc-head"><span>Top 10 集中度</span><b>${(top10*100).toFixed(1)}% · ${conc}</b></div>
+ <div class="conc-bar"><i style="width:${Math.min(100,top10*100)}%"></i></div></div>
+ <div class="summary-card">
+  ${cell('Top 10 持仓',(top10*100).toFixed(1)+'%','users')}
+  ${cell('开发者持仓',s.creator_percent!=null?(+s.creator_percent*100).toFixed(2)+'%':'—','warn')}
+  ${cell('LP 锁定/销毁',lp.length?(lpLocked*100).toFixed(1)+'%':'—','shield')}
+  ${cell('持币地址数',s.holder_count?(+s.holder_count).toLocaleString():'—','users')}
+  ${cell('买入税',s.buy_tax!=null?(+s.buy_tax*100).toFixed(1)+'%':'—')}
+  ${cell('卖出税',s.sell_tax!=null?(+s.sell_tax*100).toFixed(1)+'%':'—')}
+ </div>`;
+}
+async function drawChart(p){
+ const c=$('#chart');if(!c)return;const ctx=c.getContext('2d');
+ const[tf,agg]=CHART_PERIODS[chartPeriod];
+ ctx.clearRect(0,0,c.width,c.height);
+ try{
+  const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}/ohlcv/${tf}?aggregate=${agg}&limit=120`,{headers:{Accept:'application/json'}});
+  const list=((await r.json()).data?.attributes?.ohlcv_list||[]).slice().reverse();
+  if(list.length<2)throw new Error('no ohlcv');
+  const dark=document.documentElement.dataset.theme==='dark';
+  const upC=dark?'#30d158':'#1a9e4b',dnC=dark?'#ff453a':'#e5484d',mut=dark?'#8e8e93':'#8a8a8e';
+  const W=c.width,H=c.height,volH=90,padR=110,padT=26,priceH=H-volH-padT-30;
+  const hi=Math.max(...list.map(x=>x[2])),lo=Math.min(...list.map(x=>x[3])),rg=(hi-lo)||hi*0.01||1;
+  const vmax=Math.max(...list.map(x=>x[5]))||1;
+  const step=(W-padR)/list.length,bw=Math.max(2,step*0.62);
+  const Y=v=>padT+(hi-v)/rg*priceH;
+  ctx.strokeStyle=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.06)';ctx.lineWidth=1;
+  [0,.25,.5,.75,1].forEach(f=>{const gy=padT+priceH*f;ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W-padR,gy);ctx.stroke()});
+  ctx.font='21px sans-serif';ctx.fillStyle=mut;ctx.textAlign='left';
+  [hi,(hi+lo)/2,lo].forEach(v=>ctx.fillText(fmtPrice(v),W-padR+12,Y(v)+7));
+  list.forEach((x,i)=>{const[,o,h,l,cl,v]=x;const cx=i*step+step/2;const col=cl>=o?upC:dnC;
+   ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,Y(h));ctx.lineTo(cx,Y(l));ctx.stroke();
+   ctx.fillStyle=col;const y1=Y(Math.max(o,cl)),y2=Y(Math.min(o,cl));
+   ctx.fillRect(cx-bw/2,y1,bw,Math.max(2,y2-y1));
+   ctx.globalAlpha=.45;const vh=v/vmax*(volH-14);ctx.fillRect(cx-bw/2,H-26-vh,bw,vh);ctx.globalAlpha=1;});
+  const ma=n=>list.map((x,i)=>i<n-1?null:list.slice(i-n+1,i+1).reduce((a,y)=>a+y[4],0)/n);
+  [[7,'#f0a020'],[25,'#7b61c9']].forEach(([n,col])=>{const m=ma(n);ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.beginPath();let started=false;
+   m.forEach((v,i)=>{if(v==null)return;const cx=i*step+step/2;started?ctx.lineTo(cx,Y(v)):ctx.moveTo(cx,Y(v));started=true});ctx.stroke();});
+  const lastC=list[list.length-1][4];const ly=Y(lastC);
+  ctx.strokeStyle=mut;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(W-padR,ly);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=lastC>=list[list.length-1][1]?upC:dnC;
+  const tag=fmtPrice(lastC);ctx.font='bold 20px sans-serif';const tw=ctx.measureText(tag).width+16;
+  ctx.beginPath();ctx.roundRect(W-padR+4,ly-15,tw,30,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(tag,W-padR+12,ly+7);ctx.font='21px sans-serif';
+  const fmtT=t=>{const d=new Date(t*1000);return tf==='day'?`${d.getMonth()+1}/${d.getDate()}`:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  ctx.fillStyle=mut;ctx.textAlign='left';ctx.fillText(fmtT(list[0][0]),2,H-4);
+  ctx.textAlign='right';ctx.fillText(fmtT(list[list.length-1][0]),W-padR,H-4);ctx.textAlign='left';
+  const m7=ma(7),m25=ma(25);
+  const e7=$('#ma7v'),e25=$('#ma25v');
+  if(e7)e7.textContent=m7[m7.length-1]!=null?fmtPrice(m7[m7.length-1]):'—';
+  if(e25)e25.textContent=m25[m25.length-1]!=null?fmtPrice(m25[m25.length-1]):'—';
+  const meta=$('#chartMeta');if(meta)meta.textContent=`${list.length} 根 K 线 · GeckoTerminal`;
+  c.onpointermove=c.ontouchmove=e=>{
+   const r=c.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+   const i=Math.max(0,Math.min(list.length-1,Math.floor(x/r.width*c.width/step)));
+   const[t,o,hh,ll,cl,v]=list[i];const box=$('#ohlc');if(!box)return;
+   box.hidden=false;
+   box.innerHTML=`${fmtT(t)}<br>开 ${fmtPrice(o)} 高 ${fmtPrice(hh)}<br>低 ${fmtPrice(ll)} 收 <b class="${cl>=o?'up':'down'}">${fmtPrice(cl)}</b><br>量 ${fmtUsd(v)}`;};
+  c.onpointerleave=()=>{const box=$('#ohlc');if(box)box.hidden=true};
+ }catch(e){ctx.fillStyle='#8a8a8e';ctx.font='26px sans-serif';ctx.fillText('K 线数据暂不可用',16,60)}
+}
+async function renderInfoTab(p){
+ $('#dBody').innerHTML='<div class="state">加载中…</div>';
+ const[s,info]=await Promise.all([getSecurity(p).catch(()=>null),getDexInfo(p)]);
+ if(current!==p||detailTab!=='info')return;
+ const cell=(k,v)=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`;
+ const supply=s?.total_supply?fmtNum(s.total_supply):'—';
+ const socials=[...(info?.websites||[]).map(x=>[x.label||'Website',x.url]),...(info?.socials||[]).map(x=>[x.type==='twitter'?'Twitter / X':x.type,x.url])];
+ $('#dBody').innerHTML=`
+ <div class="sec-title">基础信息</div>
+ <div class="info-grid">
+  ${cell('市值',fmtUsd(p.mcap))}${cell('FDV',fmtUsd(p.fdv))}
+  ${cell('持币人数',s?.holder_count?(+s.holder_count).toLocaleString():'—')}${cell('流动性',fmtUsd(p.liq))}
+  ${cell('总供应量',supply)}${cell('24h 成交额',fmtUsd(p.vol24h))}
+  ${cell('24h 交易（买/卖）',`${p.buys??'—'} / ${p.sells??'—'}`)}${cell('池子创建时间',age(p.created)+'前')}
+  ${cell('合约地址',`<span style="font-family:ui-monospace,monospace;font-size:13px">${esc(short(p.tokenAddr))}</span> <button id="copyAddr" type="button" class="copy-btn">${icon('copy','ic ic-xs')}复制</button>`)}
+  ${cell('交易对',esc(p.name))}
+ </div>
+ <div class="sec-title">更多信息</div>
+ <div class="links">${socials.length?socials.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${icon(/twitter|x/i.test(l)?'xlogo':/telegram/i.test(l)?'send':'globe','ic ic-sm')}${esc(l)}</a>`).join(''):'<span style="color:var(--muted);font-size:13.5px">暂无官网/社交链接数据</span>'}</div>`;
+ const cb=$('#copyAddr');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(p.tokenAddr);cb.innerHTML=icon('check','ic ic-xs')+'已复制'}catch(e){cb.textContent=p.tokenAddr}};
+}
+async function renderHoldersTab(p){
+ $('#dBody').innerHTML='<div class="state">加载中…</div>';
+ const s=await getSecurity(p).catch(()=>null);
+ if(current!==p||detailTab!=='holders')return;
+ if(!s){$('#dBody').innerHTML='<div class="state">持有人数据暂不可用。</div>';return}
+ const hs=(s.holders||[]).slice(0,20);
+ $('#dBody').innerHTML=summaryHtml(s)+`
+ <div class="colhead"><span style="padding-left:32px">地址</span><span>持仓占比 / 持仓量</span></div>
+ ${hs.length?hs.map((x,i)=>`<div class="holder-row"><span class="h-rank">${i+1}</span><span class="addr">${esc(short(x.address))}${x.tag?` <span class="tag">${esc(x.tag)}</span>`:''}${x.is_contract?' <span class="tag">合约</span>':''}${x.is_locked?' <span class="tag lock">锁定</span>':''}<span class="h-bar"><i style="width:${Math.min(100,+x.percent*100)}%"></i></span></span>
+  <span style="text-align:right;flex:none"><b>${(+x.percent*100).toFixed(2)}%</b><br><span style="color:var(--muted);font-size:12px">${fmtNum(x.balance)}</span></span></div>`).join('')
+ :'<div class="state">暂无持有人明细</div>'}
+ <p class="note">持有人数据来自 GoPlus（Top 20）。总盈亏、聪明钱、老鼠仓等标签无免费数据源，未展示。</p>`;
+}
+async function renderSecurityTab(p){
+ $('#dBody').innerHTML='<div class="state">检测中…</div>';
+ const s=await getSecurity(p).catch(()=>null);
+ if(current!==p||detailTab!=='security')return;
+ if(!s){$('#dBody').innerHTML='<div class="state">安全检测暂不可用。</div>';return}
+ const F=(k)=>s[k]==='1'||s[k]===1;
+ const item=(bad,title,desc)=>`<div class="check ${bad?'warn':''}"><div class="ic">${icon(bad?'warn':'shield','ic ic-sm')}</div><div><div class="t">${title}</div><div class="d">${desc}</div></div></div>`;
+ const buyTax=+s.buy_tax||0,sellTax=+s.sell_tax||0;
+ const __flags=[F('is_honeypot'),F('cannot_sell_all'),F('cannot_buy'),F('is_proxy'),F('is_mintable'),!F('is_open_source'),F('is_whitelisted'),F('owner_change_balance'),F('hidden_owner'),F('can_take_back_ownership'),F('transfer_pausable'),F('is_blacklisted'),F('is_anti_whale'),F('anti_whale_modifiable'),F('trading_cooldown'),F('slippage_modifiable')||F('personal_slippage_modifiable'),F('selfdestruct'),F('external_call'),F('honeypot_with_same_creator')];
+ const __warn=__flags.filter(Boolean).length;
+ $('#dBody').innerHTML=`
+ <div class="sec-score ${__warn?'has-warn':''}">${icon(__warn?'warn':'shield')}<div><b>${__warn?__warn+' 项风险提示':'未发现明显风险项'}</b><span>19 项自动检测 · GoPlus</span></div></div>
+ <div class="tax-card">
+  <div><div class="k">买入税</div><div class="v ${buyTax>.05?'tax-high':''}">${(buyTax*100).toFixed(1)}%</div></div>
+  <div><div class="k">卖出税</div><div class="v ${sellTax>.05?'tax-high':''}">${(sellTax*100).toFixed(1)}%</div></div>
+  <div><div class="k">合约开源</div><div class="v">${F('is_open_source')?'是':'否'}</div></div>
+ </div>
+ <div class="checks">
+ ${item(F('is_honeypot'),F('is_honeypot')?'疑似貔貅币':'未发现貔貅币','貔貅币只能买入无法卖出，资金会被锁死。')}
+ ${item(F('cannot_sell_all'),'可全部卖出','若不能全部卖出，持仓可能被部分锁死。')}
+ ${item(F('cannot_buy'),'可以买入','若无法买入，代币交易功能受限。')}
+ ${item(F('is_proxy'),F('is_proxy')?'代理合约':'非代理合约','代理合约可被项目方升级更换逻辑，规则可能被改。')}
+ ${item(F('is_mintable'),F('is_mintable')?'可增发':'不可增发','可增发意味着供应量可能被稀释。')}
+ ${item(!F('is_open_source'),F('is_open_source')?'合约已开源':'合约未开源','未开源合约无法公开审查其真实逻辑。')}
+ ${item(F('is_whitelisted'),F('is_whitelisted')?'存在白名单':'无白名单限制','白名单可能让普通地址无法正常交易。')}
+ ${item(F('owner_change_balance'),F('owner_change_balance')?'所有者可改余额':'所有者不可改余额','可改余额意味着持仓可能被单方面修改。')}
+ ${item(F('hidden_owner'),F('hidden_owner')?'存在隐藏所有者':'无隐藏所有者','隐藏所有者可能保留未公开的控制权限。')}
+ ${item(F('can_take_back_ownership'),F('can_take_back_ownership')?'可收回所有权':'不可收回所有权','放弃所有权后若能收回，控制权并未真正放弃。')}
+ ${item(F('transfer_pausable'),F('transfer_pausable')?'可暂停转账':'不可暂停转账','暂停转账会让持仓无法卖出或转移。')}
+ ${item(F('is_blacklisted'),F('is_blacklisted')?'存在黑名单':'未发现黑名单','黑名单地址可能无法正常交易（貔貅风险）。')}
+ ${item(F('is_anti_whale'),F('is_anti_whale')?'存在交易数量限制':'交易数量不限','很多诈骗项目会限制买卖数量。')}
+ ${item(F('anti_whale_modifiable'),F('anti_whale_modifiable')?'最大持仓可改':'最大持仓不可改','交易最大额度或最大持仓量可被修改时风险更高。')}
+ ${item(F('trading_cooldown'),F('trading_cooldown')?'存在交易冷却':'未发现交易冷却','冷却功能会限制短时间内再次卖出。')}
+ ${item(F('slippage_modifiable')||F('personal_slippage_modifiable'),(F('slippage_modifiable')||F('personal_slippage_modifiable'))?'税率可改':'税率不可改','买卖税可被项目方事后调高。')}
+ ${item(F('selfdestruct'),F('selfdestruct')?'可自毁':'不可自毁','自毁会让合约失效，持仓可能归零。')}
+ ${item(F('external_call'),F('external_call')?'存在外部调用':'无外部调用','外部调用可能引入未公开的恶意逻辑。')}
+ ${item(F('honeypot_with_same_creator'),F('honeypot_with_same_creator')?'创建者有貔貅前科':'创建者无貔貅记录','同一创建者此前发行过貔貅币时需格外谨慎。')}
+ </div>
+ <p class="note">检测结果由 GoPlus Security 自动分析提供，仅供参考，不保证准确，不构成投资建议。</p>`;
+}
+
+/* theme / color */
+const syncThemeIcon=()=>{$('#themeBtn').innerHTML=icon(document.documentElement.dataset.theme==='dark'?'sun':'moon')};
+$('#themeBtn').onclick=()=>{const h=document.documentElement;const dark=h.dataset.theme!=='dark';
+ h.dataset.theme=dark?'dark':'light';localStorage.setItem('bsc-theme',h.dataset.theme);syncThemeIcon();if(current&&detailTab==='chart')drawChart(current);};
+if(localStorage.getItem('bsc-theme')==='dark'||new URLSearchParams(location.search).get('theme')==='dark'){
+ document.documentElement.dataset.theme='dark';}
+$('#colorBtn').onclick=()=>{const h=document.documentElement;const on=h.dataset.color!=='redup';
+ h.dataset.color=on?'redup':'';localStorage.setItem('bsc-color',h.dataset.color);};
+if(localStorage.getItem('bsc-color')==='redup')document.documentElement.dataset.color='redup';
+const wq=$('#wq');
+if(wq)wq.addEventListener('input',()=>{const v=wq.value;showView('viewSearch');
+ const q=$('#q');q.value=v;q.dispatchEvent(new Event('input'));q.focus();});
+let wasWeb=isWeb();
+addEventListener('resize',()=>{if(isWeb()!==wasWeb){wasWeb=isWeb();if($('#viewList').classList.contains('show'))render();}});
+$('#colorBtn').innerHTML=icon('swap');$('#searchBtn').innerHTML=icon('search');
+const __ws=$('#webSearchIc');if(__ws)__ws.innerHTML=icon('search','ic ic-sm');
+syncThemeIcon();document.querySelectorAll('.pill .car').forEach(c=>c.innerHTML=icon('chevD'));document.querySelector('.pill-ic').innerHTML=icon('filter');document.querySelector('.sb-ic').innerHTML=icon('search','ic ic-sm');$('#qClear').innerHTML=icon('close');
+loadTab();
+
+/* ===== MetaMask wallet (EIP-1193, sign-in only) ===== */
+const BSC_CHAIN='0x38'; // 56
+const shortAddr=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
+function walletBtnSync(){
+ const b=$('#walletBtn');if(!b)return;
+ b.innerHTML=walletAddr?('<span class="dot"></span>'+shortAddr(walletAddr)):'连接钱包';
+ b.title=walletAddr?('已连接 '+walletAddr+'（点击管理）'):'连接小狐狸钱包（只签名登录，不授权转账）';
+}
+function openWallet(html){$('#walletCard').innerHTML=html;$('#walletSheet').classList.add('show');}
+function closeWallet(){$('#walletSheet').classList.remove('show');}
+$('#walletMask').onclick=closeWallet;
+function walletNoProvider(){
+ const deeplink='https://metamask.app.link/dapp/'+location.host+location.pathname;
+ openWallet(`<h3>未检测到钱包</h3>
+ <p>当前浏览器没有小狐狸（MetaMask）等 EIP-1193 钱包。安装扩展后刷新，或在手机上用小狐狸内置浏览器打开本页。</p>
+ <div class="row"><a href="https://metamask.io/download/" target="_blank" rel="noopener" style="flex:1"><button class="wallet-primary" type="button" style="width:100%">安装 MetaMask</button></a>
+ <a href="${deeplink}" style="flex:1"><button class="wallet-ghost" type="button" style="width:100%">在小狐狸打开</button></a></div>
+ <p class="wallet-note">只签名登录，不授权转账、不花 Gas。不连接钱包也能正常看行情，自选保存在本机。</p>`);
+}
+function walletConnectedCard(chainId){
+ const wrongChain=chainId&&chainId.toLowerCase()!==BSC_CHAIN;
+ openWallet(`<h3>已连接钱包</h3>
+ <div class="addr">${walletAddr}</div>
+ <p>自选已按此地址保存在本机浏览器。${wrongChain?'当前钱包不在 BSC 网络（链 ID '+parseInt(chainId,16)+'），看行情不受影响；需要时可切换。':'当前为 BSC 网络。'}</p>
+ <div class="row">${wrongChain?'<button class="wallet-primary" id="wSwitch" type="button">切换到 BSC</button>':''}
+ <button class="wallet-ghost" id="wDisconnect" type="button">断开连接</button>
+ <button class="wallet-ghost" id="wClose" type="button">关闭</button></div>
+ <p class="wallet-note">只签名登录，不授权转账、不花 Gas。断开只清除本页记录，不影响钱包本身。</p>`);
+ const sw=$('#wSwitch');if(sw)sw.onclick=async()=>{try{await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:BSC_CHAIN}]});closeWallet();}catch(e){/* user rejected */}};
+ $('#wDisconnect').onclick=()=>{walletAddr=null;localStorage.removeItem('bsc-wallet');walletBtnSync();reloadWatch();closeWallet();};
+ $('#wClose').onclick=closeWallet;
+}
+async function connectWallet(){
+ if(!window.ethereum){walletNoProvider();return;}
+ try{
+  const accounts=await window.ethereum.request({method:'eth_requestAccounts'});
+  const addr=(accounts&&accounts[0]||'').toLowerCase();if(!addr)return;
+  const msg='ATLAS BSC 链上 · 登录签名\n\n地址：'+addr+'\n时间：'+new Date().toISOString()+'\n\n只签名登录，不授权转账、不花 Gas。';
+  await window.ethereum.request({method:'personal_sign',params:[msg,addr]});
+  const first=!localStorage.getItem('bsc-watch:'+addr);
+  walletAddr=addr;localStorage.setItem('bsc-wallet',addr);
+  if(first){const guest=JSON.parse(localStorage.getItem('bsc-watch')||'[]');if(guest.length)localStorage.setItem('bsc-watch:'+addr,JSON.stringify(guest));}
+  walletBtnSync();reloadWatch();
+  const chainId=await window.ethereum.request({method:'eth_chainId'}).catch(()=>null);
+  walletConnectedCard(chainId);
+ }catch(e){/* user rejected signature/connect: stay guest */}
+}
+$('#walletBtn').onclick=async()=>{
+ if(walletAddr&&window.ethereum){const c=await window.ethereum.request({method:'eth_chainId'}).catch(()=>null);walletConnectedCard(c);}
+ else if(walletAddr){walletConnectedCard(null);}
+ else connectWallet();
+};
+if(window.ethereum&&window.ethereum.on){
+ window.ethereum.on('accountsChanged',accs=>{
+  const a=(accs&&accs[0]||'').toLowerCase()||null;
+  walletAddr=a;if(a)localStorage.setItem('bsc-wallet',a);else localStorage.removeItem('bsc-wallet');
+  walletBtnSync();reloadWatch();
+ });
+ window.ethereum.on('chainChanged',()=>{walletBtnSync();});
+}
+walletBtnSync();
+</script>
+</body>
+</html>
