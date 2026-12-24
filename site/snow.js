@@ -3,7 +3,7 @@
    Santa popping up from the bottom edge + reindeer sleigh crossing
    right-to-left, modeled on the reference site's timing/scale with
    self-drawn SVG (no borrowed assets). Shown only Dec 24-26
-   Asia/Shanghai and only in dark mode (holiday default is dark;
+   Asia/Shanghai and only in dark mode (site default is light;
    switching to light removes every effect layer, switching back
    restores it). pointer-events none, disabled under
    prefers-reduced-motion. */
