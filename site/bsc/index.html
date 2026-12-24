@@ -753,11 +753,18 @@ $('#q').addEventListener('input',e=>{
  $('#searchBody').innerHTML='<div class="state">搜索中…</div>';
  searchTimer=setTimeout(async()=>{
   try{
-   const res=await fetchPools('https://api.geckoterminal.com/api/v2/search/pools?query='+encodeURIComponent(q)+'&network=bsc&include=base_token');
+   /* search all BSC tokens: GeckoTerminal + DexScreener merged, contract address direct lookup */
+   const isAddr=/^0x[0-9a-fA-F]{40}$/.test(q);
+   const jobs=[fetchPools('https://api.geckoterminal.com/api/v2/search/pools?query='+encodeURIComponent(q)+'&network=bsc&include=base_token').catch(()=>[]),
+    fetchJson('https://api.dexscreener.com/latest/dex/'+(isAddr?'tokens/'+q:'search?q='+encodeURIComponent(q)))
+     .then(j=>(j.pairs||[]).filter(x=>x.chainId==='bsc').map(dexNormalize)).catch(()=>[])];
+   const res=[...(await Promise.all(jobs)).flat()]
+    .filter((x,i,a)=>a.findIndex(y=>y.address.toLowerCase()===x.address.toLowerCase())===i)
+    .sort((a,b)=>(+b.liq||0)-(+a.liq||0));
    if($('#q').value.trim()!==q)return;
    if(!res.length){$('#searchBody').innerHTML='<div class="state"><div class="state-ic">'+icon('search')+'</div>没有找到「'+esc(q)+'」相关的 BSC 代币。<br>换个名称、符号或粘贴合约地址试试。</div>';return}
    const hl=s=>{const i=s.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
-   const dedup=[...new Map(res.map(p=>[p.tokenAddr.toLowerCase()+'|'+p.name,p])).values()];
+   const dedup=res.slice(0,30);
    $('#searchBody').innerHTML=dedup.map((p,i)=>`<div class="row" data-i="${i}">${iconHtml(p)}
      <div class="r-main"><div class="r-name"><span class="sym">${hl(p.tokenSym)}</span><span class="age">${icon('clock','ic ic-xs')}${age(p.created)}</span><span class="full">${p.tokenName!==p.tokenSym?hl(p.tokenName):''}</span></div>
      <div class="r-sub"><span class="m mono">${esc(short(p.tokenAddr))}</span><span class="hide-s m"><span class="dot">·</span>${icon('drop','ic ic-xs')}流动性 ${fmtUsd(p.liq)}</span></div></div>
