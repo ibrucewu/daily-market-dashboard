@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <title>ATLAS · BSC 链上（原型）</title>
 <style>
 :root{--bg:#fff;--text:#141414;--muted:#7a7f87;--line:#eef0f2;--surface:#f2f4f7;--up:#12a150;--down:#e5484d;--green:#6fbf0a;--warn:#d97706;--warn-bg:#fff7e6;--shield:#22a55b}
@@ -121,7 +122,9 @@ mark{background:rgba(121,194,14,.28);color:inherit;border-radius:3px;padding:0 1
 .star{color:var(--muted);width:44px;height:44px;display:grid;place-items:center}
 .star.on{color:var(--star-on)}.star .ic{width:23px;height:23px}
 .price-row{display:flex;justify-content:space-between;gap:20px;padding:18px 2px 6px;flex-wrap:wrap}
-.price-big{font-size:var(--price-fs);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.price-big{font-size:var(--price-fs);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;border-radius:8px;padding:0 6px;margin-left:-6px;transition:background .6s}
+.price-big.flash-up{background:rgba(26,158,75,.16)}
+.price-big.flash-down{background:rgba(229,72,77,.16)}
 .price-chg{font-size:14px;margin-top:7px;font-weight:600;display:flex;align-items:center;gap:7px}
 .kv-grid{display:grid;grid-template-columns:auto auto;gap:5px 20px;font-size:var(--kv-fs);align-content:start}
 .kv-grid .k{color:var(--muted);display:inline-flex;align-items:center;gap:4px} .kv-grid .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -450,7 +453,7 @@ mark{background:#ebf6ff;color:var(--brand)}
   <div class="colhead"><span>池龄 / 24h 交易量 / 交易笔数</span><span id="colRight">市值 / 1h 涨跌幅</span></div>
   <div id="listWrap"><div class="state">加载中…</div></div>
   <div class="meta" id="meta"></div>
-  <p class="note">数据来源：GeckoTerminal 公开接口（浏览器直连，60 秒自动刷新）。价格为 DEX 池子报价，与中心化交易所可能不同；新池子与低流动性代币波动和风险极高。本页仅作行情观察，不构成投资建议，不提供交易。连接钱包仅用于签名登录与自选归属，只签名、不授权转账、不花 Gas。</p>
+  <p class="note">数据来源：GeckoTerminal 公开接口（浏览器直连，列表 60 秒、详情 K 线 5 秒自动刷新）。价格为 DEX 池子报价，与中心化交易所可能不同；新池子与低流动性代币波动和风险极高。本页仅作行情观察，不构成投资建议，不提供交易。连接钱包仅用于签名登录与自选归属，只签名、不授权转账、不花 Gas。</p>
 </div>
 
 <!-- 搜索视图 -->
@@ -557,10 +560,13 @@ function normalize(json){
 }
 const FB_COLORS=['#2b2b2e','#7c4a12','#14532d','#1e3a5f','#5b21b6','#831843','#134e4a','#713f12'];
 const fbColor=s=>FB_COLORS[[...String(s||'?')].reduce((a,c)=>a+c.charCodeAt(0),0)%FB_COLORS.length];
-window.__fbHtml=s=>`<div class="ticon-fb" style="background:${fbColor(s)}">${esc((s||'?')[0].toUpperCase())}</div>`;
+const fbHtml=s=>`<div class="ticon-fb" style="background:${fbColor(s)}">${esc((s||'?')[0].toUpperCase())}</div>`;
 const iconHtml=(p,cls='ticon')=>p.icon&&!p.icon.includes('missing')
- ?`<img class="${cls}" src="${esc(p.icon)}" alt="" loading="lazy" onerror="this.outerHTML=window.__fbHtml('${esc(p.tokenSym||'?')}')">`
- :window.__fbHtml(p.tokenSym||'?');
+ ?`<img class="${cls}" src="${esc(p.icon)}" alt="" loading="lazy" data-fb="${esc(p.tokenSym||'?')}">`
+ :fbHtml(p.tokenSym||'?');
+/* icon fallback via delegation: no inline JS, token data never enters a script context */
+document.addEventListener('error',e=>{const t=e.target;
+ if(t&&t.tagName==='IMG'&&t.dataset&&t.dataset.fb!==undefined)t.outerHTML=fbHtml(t.dataset.fb);},true);
 
 
 const isWeb=()=>innerWidth>=1024;
@@ -728,6 +734,85 @@ async function getDexInfo(p){
   const j=await r.json();const pair=(j.pairs||[]).find(x=>x.chainId==='bsc')||(j.pairs||[])[0];
   return pair?.info||null;}catch(e){return null}
 }
+/* detail quasi-real-time: DexScreener price+last candle every 5s, GeckoTerminal OHLCV/metrics every ~15s.
+   Free GeckoTerminal has no public websocket; 5s polling is the honest free limit.
+   Backoff on 429/errors up to 60s; pause when hidden/detail closed; no overlap. */
+const DETAIL_REFRESH_MS=window.__DETAIL_REFRESH_MS||5000;
+const METRICS_EVERY=Math.max(1,Math.round(15000/DETAIL_REFRESH_MS));
+let detailTimer=null,detailInFlight=false,chartCache=null,drawSeq=0,detailTick=0,detailBackoff=0,lastPriceShown=null;
+function stopDetailRefresh(){if(detailTimer){clearTimeout(detailTimer);detailTimer=null}}
+function scheduleDetailRefresh(){
+ stopDetailRefresh();
+ const delay=DETAIL_REFRESH_MS*Math.pow(2,Math.min(detailBackoff,4)); /* 5s→10→20→40→60s cap-ish */
+ detailTimer=setTimeout(async()=>{
+  if(!document.hidden&&$('#viewDetail').classList.contains('show'))await refreshDetail();
+  if($('#viewDetail').classList.contains('show'))scheduleDetailRefresh();
+ },Math.min(delay,60000));
+}
+function startDetailRefresh(){detailBackoff=0;detailTick=0;scheduleDetailRefresh()}
+function showPrice(v){
+ const el=$('#dPrice');if(!el||v==null)return;
+ const num=+v;
+ if(lastPriceShown!=null&&num!==lastPriceShown){
+  el.classList.remove('flash-up','flash-down');void el.offsetWidth;
+  el.classList.add(num>lastPriceShown?'flash-up':'flash-down');
+  setTimeout(()=>el.classList.remove('flash-up','flash-down'),650);
+ }
+ lastPriceShown=num;el.textContent=fmtPrice(num);
+}
+async function refreshDetail(){
+ const p=current;
+ if(!p||detailInFlight||document.hidden||!$('#viewDetail').classList.contains('show'))return;
+ detailInFlight=true;detailTick++;
+ let failed=false;
+ const gtTick=(detailTick%METRICS_EVERY===1);
+ try{
+  /* every 5s: DexScreener pair price (300/min free) -> update last candle close/high/low for real */
+  if(detailTab==='chart'){
+   try{
+    const dr=await fetch('https://api.dexscreener.com/latest/dex/pairs/bsc/'+p.address);
+    if(dr.status===429)failed=true;
+    else if(dr.ok){
+     const dj=await dr.json();const pair=(dj.pairs||[])[0]||dj.pair;
+     const px=pair?+pair.priceUsd:NaN;
+     if(isFinite(px)&&px>0&&current===p){
+      p.price=px;showPrice(px);
+      const[tf,agg]=CHART_PERIODS[chartPeriod];
+      if(chartCache&&chartCache.key===p.address+'|'+tf+'|'+agg&&chartCache.list.length){
+       const last=chartCache.list[chartCache.list.length-1];
+       last[4]=px;last[2]=Math.max(last[2],px);last[3]=Math.min(last[3],px);
+       await drawChart(p,{useCache:true});
+       const meta=$('#chartMeta');
+       if(meta)meta.textContent=`● 实时 · ${chartCache.list.length} 根 K 线 · 更新于 ${nowBj()} · 5 秒刷新`;
+      }
+     }
+    }
+   }catch(e){failed=true}
+  }
+  /* every ~15s: GeckoTerminal pool metrics + full OHLCV reconcile (free ~10-30/min) */
+  if(gtTick||detailTab!=='chart'){
+   const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}?include=base_token`,{headers:{Accept:'application/json'}});
+   if(r.status===429)failed=true;
+   else if(r.ok){
+    const fresh=normalize({data:[(await r.json()).data],included:[]})[0];
+    if(fresh&&current===p){
+     ['chg','vol24h','liq','fdv','mcap','buys','sells','buyers','sellers'].forEach(k=>{if(fresh[k]!=null)p[k]=fresh[k]});
+     const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
+     set('#dMcap',fmtUsd(p.mcap));set('#dLiq',fmtUsd(p.liq));set('#dVol24',fmtUsd(p.vol24h));
+     const chg=$('#dChg24');if(chg){chg.textContent=fmtPct(p.chg.h24);chg.className='chg-pill '+pctCls(p.chg.h24)}
+    }
+   }else failed=true;
+   if(current===p&&detailTab==='chart'&&$('#viewDetail').classList.contains('show')){
+    const ok=await drawChart(p);if(ok===false)failed=true;
+   }
+  }
+ }catch(e){failed=true}
+ finally{
+  detailInFlight=false;
+  detailBackoff=failed?Math.min(detailBackoff+1,4):0;
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDetail()});
 function showDetail(p){
  current=p;detailTab='chart';
  const w=watch.has(p.tokenAddr.toLowerCase());
@@ -753,13 +838,14 @@ function showDetail(p){
  </div>
  <p class="note">外部链接仅供查看，本页不提供交易与钱包连接。安全检测为第三方自动分析，不保证准确，不构成投资建议。</p>`;
  showView('viewDetail');
- $('#dBack').innerHTML=icon('chevL');$('#dBack').onclick=()=>showView('viewList');
+ $('#dBack').innerHTML=icon('chevL');$('#dBack').onclick=()=>{stopDetailRefresh();showView('viewList')};
  $('#dAddr').onclick=async e=>{try{await navigator.clipboard.writeText(p.tokenAddr);e.target.innerHTML='<span class="mono">'+short(p.tokenAddr)+'</span>'+icon('check','ic ic-xs')+'<span>已复制</span>'}catch(err){e.target.textContent=p.tokenAddr}};
  $('#dStar').onclick=e=>{const k=p.tokenAddr.toLowerCase();watch.has(k)?watch.delete(k):watch.add(k);saveWatch();
   e.target.innerHTML=watch.has(k)?iconFill('star'):icon('star');e.target.classList.toggle('on',watch.has(k))};
  $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('#dTabs button').forEach(x=>x.classList.toggle('on',x===b));detailTab=b.dataset.t;renderDetailTab();});
  renderDetailTab();
+ startDetailRefresh();
 }
 function renderDetailTab(){
  const p=current;if(!p)return;
@@ -771,11 +857,11 @@ function renderDetailTab(){
 function renderChartTab(p){
  $('#dBody').innerHTML=`
  <div class="price-row">
-  <div><div class="price-big">${fmtPrice(p.price)}</div><div class="price-chg"><span class="chg-pill ${pctCls(p.chg.h24)}">${fmtPct(p.chg.h24)}</span> <span style="color:var(--muted);font-weight:400;font-size:12.5px">24h 涨跌</span></div></div>
+  <div><div class="price-big" id="dPrice">${fmtPrice(p.price)}</div><div class="price-chg"><span class="chg-pill ${pctCls(p.chg.h24)}" id="dChg24">${fmtPct(p.chg.h24)}</span> <span style="color:var(--muted);font-weight:400;font-size:12.5px">24h 涨跌</span></div></div>
   <div class="kv-grid">
-   <span class="k">${icon('chart','ic ic-xs')}市值</span><span class="v">${fmtUsd(p.mcap)}</span>
-   <span class="k">${icon('drop','ic ic-xs')}流动性</span><span class="v">${fmtUsd(p.liq)}</span>
-   <span class="k">${icon('refresh','ic ic-xs')}24h 成交额</span><span class="v">${fmtUsd(p.vol24h)}</span>
+   <span class="k">${icon('chart','ic ic-xs')}市值</span><span class="v" id="dMcap">${fmtUsd(p.mcap)}</span>
+   <span class="k">${icon('drop','ic ic-xs')}流动性</span><span class="v" id="dLiq">${fmtUsd(p.liq)}</span>
+   <span class="k">${icon('refresh','ic ic-xs')}24h 成交额</span><span class="v" id="dVol24">${fmtUsd(p.vol24h)}</span>
    <span class="k">${icon('users','ic ic-xs')}持币地址数</span><span class="v" id="dHolderCount">…</span>
   </div>
  </div>
@@ -806,14 +892,22 @@ function summaryHtml(s){
   ${cell('卖出税',s.sell_tax!=null?(+s.sell_tax*100).toFixed(1)+'%':'—')}
  </div>`;
 }
-async function drawChart(p){
+async function drawChart(p,opts={}){
  const c=$('#chart');if(!c)return;const ctx=c.getContext('2d');
  const[tf,agg]=CHART_PERIODS[chartPeriod];
- ctx.clearRect(0,0,c.width,c.height);
+ const cacheKey=p.address+'|'+tf+'|'+agg;const seq=++drawSeq;
  try{
-  const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}/ohlcv/${tf}?aggregate=${agg}&limit=120`,{headers:{Accept:'application/json'}});
-  const list=((await r.json()).data?.attributes?.ohlcv_list||[]).slice().reverse();
-  if(list.length<2)throw new Error('no ohlcv');
+  let list;
+  if(opts.useCache&&chartCache&&chartCache.key===cacheKey){list=chartCache.list}
+  else{
+   const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/bsc/pools/${p.address}/ohlcv/${tf}?aggregate=${agg}&limit=120`,{headers:{Accept:'application/json'}});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   list=((await r.json()).data?.attributes?.ohlcv_list||[]).slice().reverse();
+   if(list.length<2)throw new Error('no ohlcv');
+   chartCache={key:cacheKey,list};
+  }
+  if(seq!==drawSeq||current!==p||detailTab!=='chart'||!$('#chart'))return true;
+  ctx.clearRect(0,0,c.width,c.height);
   const dark=document.documentElement.dataset.theme==='dark';
   const upC=dark?'#30d158':'#1a9e4b',dnC=dark?'#ff453a':'#e5484d',mut=dark?'#8e8e93':'#8a8a8e';
   const W=c.width,H=c.height,volH=90,padR=110,padT=26,priceH=H-volH-padT-30;
@@ -846,7 +940,8 @@ async function drawChart(p){
   const e7=$('#ma7v'),e25=$('#ma25v');
   if(e7)e7.textContent=m7[m7.length-1]!=null?fmtPrice(m7[m7.length-1]):'—';
   if(e25)e25.textContent=m25[m25.length-1]!=null?fmtPrice(m25[m25.length-1]):'—';
-  const meta=$('#chartMeta');if(meta)meta.textContent=`${list.length} 根 K 线 · GeckoTerminal`;
+  const meta=$('#chartMeta');if(meta)meta.textContent=`● 实时 · ${list.length} 根 K 线 · 更新于 ${nowBj()} · 5 秒刷新`;
+  p.price=list[list.length-1][4];showPrice(p.price);
   c.onpointermove=c.ontouchmove=e=>{
    const r=c.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
    const i=Math.max(0,Math.min(list.length-1,Math.floor(x/r.width*c.width/step)));
@@ -854,7 +949,13 @@ async function drawChart(p){
    box.hidden=false;
    box.innerHTML=`${fmtT(t)}<br>开 ${fmtPrice(o)} 高 ${fmtPrice(hh)}<br>低 ${fmtPrice(ll)} 收 <b class="${cl>=o?'up':'down'}">${fmtPrice(cl)}</b><br>量 ${fmtUsd(v)}`;};
   c.onpointerleave=()=>{const box=$('#ohlc');if(box)box.hidden=true};
- }catch(e){ctx.fillStyle='#8a8a8e';ctx.font='26px sans-serif';ctx.fillText('K 线数据暂不可用',16,60)}
+  return true;
+ }catch(e){
+  const meta=$('#chartMeta');
+  if(chartCache&&chartCache.key===cacheKey){if(meta)meta.textContent='● 更新失败，保留上次数据 · 自动重试中';return false}
+  ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#8a8a8e';ctx.font='26px sans-serif';ctx.fillText('K 线数据暂不可用',16,60);
+  if(meta)meta.textContent='K 线数据暂不可用 · 自动重试中';
+ }
 }
 async function renderInfoTab(p){
  $('#dBody').innerHTML='<div class="state">加载中…</div>';
@@ -934,7 +1035,7 @@ async function renderSecurityTab(p){
 /* theme / color */
 const syncThemeIcon=()=>{$('#themeBtn').innerHTML=icon(document.documentElement.dataset.theme==='dark'?'sun':'moon')};
 $('#themeBtn').onclick=()=>{const h=document.documentElement;const dark=h.dataset.theme!=='dark';
- h.dataset.theme=dark?'dark':'light';localStorage.setItem('bsc-theme',h.dataset.theme);syncThemeIcon();if(current&&detailTab==='chart')drawChart(current);};
+ h.dataset.theme=dark?'dark':'light';localStorage.setItem('bsc-theme',h.dataset.theme);syncThemeIcon();if(current&&detailTab==='chart')drawChart(current,{useCache:true});};
 if(localStorage.getItem('bsc-theme')==='dark'||new URLSearchParams(location.search).get('theme')==='dark'){
  document.documentElement.dataset.theme='dark';}
 $('#colorBtn').onclick=()=>{const h=document.documentElement;const on=h.dataset.color!=='redup';
