@@ -230,7 +230,7 @@ function buildSheet(){
  sheet.innerHTML=`
  <div class="pw-grab" id="pwGrab"></div>
  <div id="pwMain">
-  <div class="pw-head"><div style="flex:1"><h3>订阅 ATLAS</h3><div class="pw-sub">解锁全球简报全文与 BSC 链上行情</div></div>
+  <div class="pw-head"><div style="flex:1"><h3>订阅 ATLAS</h3><div class="pw-sub">解锁全球简报全文，BSC 链上行情即将上线</div></div>
   <button class="pw-close" id="pwClose" type="button" aria-label="关闭">✕</button></div>
   <div class="pw-amount"><b id="pwAmtV">4.99</b><span>USDT</span><span class="per">首发价 · 一年 · BSC 网络</span></div>
   <div class="pw-coupon"><input id="pwCouponInput" type="text" placeholder="优惠码（选填）" autocomplete="off" autocapitalize="characters"><button id="pwCouponApply" type="button">应用</button></div>
@@ -336,7 +336,7 @@ function renderSheet(){
  $('#pwSuccess').classList.toggle('show',success);
  if(success){
   const exp=subState()?.expiry;
-  $('#pwSuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>全球简报全文与 BSC 链上行情已解锁。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>全球简报全文与 BSC 链上行情已解锁。';
+  $('#pwSuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>全球简报全文已解锁，BSC 链上行情即将上线。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>全球简报全文已解锁，BSC 链上行情即将上线。';
  }
 }
 async function recoverByTxHash(){
