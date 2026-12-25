@@ -252,5 +252,10 @@ if __name__ == '__main__':
         bsc_lists.main()
     except Exception as exc:  # BSC list snapshot must never break the main build
         print('BSC lists snapshot skipped:', exc)
+    try:
+        import subscribers
+        subscribers.main()
+    except Exception as exc:  # Subscriber index must never break the main build
+        print('Subscribers index skipped:', exc)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
 
