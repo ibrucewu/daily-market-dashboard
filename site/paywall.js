@@ -196,7 +196,12 @@ function ensureWrap(){
  report.parentNode.insertBefore(wrap,report);wrap.appendChild(report);
  prompt=document.createElement('div');prompt.className='pw-prompt';prompt.id='pwPrompt';prompt.hidden=true;
  prompt.innerHTML='<h3>订阅后查看完整简报</h3>'
-  +'<p>解锁全球简报全文与 BSC 链上行情。</p>'
+  +'<ul class="pw-values">'
+  +'<li>每日四期简报全文：早报、午报、晚报、夜报</li>'
+  +'<li>全部栏目：全球股票、加密货币、美元与美债、黄金能源、美联储利率、宏观日历</li>'
+  +'<li>全球市场联动解读</li>'
+  +'<li>BSC 链上行情（即将上线）</li>'
+  +'</ul>'
   +'<div class="pw-price">首发价 4.99 <small>USDT / 年</small></div>'
   +'<button type="button" id="pwOpenBtn">订阅 · 4.99 USDT/年</button>'
   +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>'
