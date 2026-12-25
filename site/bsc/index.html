@@ -1728,8 +1728,9 @@ async function checkOnChainPayment(){
 function syncGate(){
  const active=!!walletAddr&&subActive();
  const inSub=$('#viewSubscribe').classList.contains('show');
- $('#gate').classList.toggle('show',!active&&!inSub);
- document.querySelector('.sub-bar').style.display=(!active&&!inSub)?'none':'';
+ /* BW 2026-12-25: BSC 页默认免费访问，不再付款门槛；订阅按钮保留 */
+ $('#gate').classList.remove('show');
+ document.querySelector('.sub-bar').style.display='';
  const bar=$('#subBarBtn');
  bar.textContent=isWhitelisted()?'白名单 · 免费访问':active?('已订阅 · 到期 '+new Date(subState().expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})):'订阅 · 首发价 4.99 USDT/年';
  bar.classList.toggle('active',active);
