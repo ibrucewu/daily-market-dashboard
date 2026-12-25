@@ -929,10 +929,11 @@ async function fetchPoolsRetry(url,tries=3){
  for(let i=0;i<tries;i++){
   try{return await fetchPools(url)}catch(e){
    if(i===tries-1)throw e;
-   await sleep(e&&e.status===429?3000*(i+1):800*(i+1));}}
+   await sleep(e&&e.status===429?1500*(i+1):600*(i+1));}}
 }
-async function dexTopUp(seen,list,target=120){
+async function dexTopUp(seen,list,target=120,seq){
  for(const q of['BNB','USDT','CAKE','BSC','ETH','DOGE','PEPE','SHIB','XRP','SOL','ADA','LINK','MEME','AI']){
+  if(seq!==undefined&&seq!==loadSeq)return list;
   if(list.length>=target)break;
   try{const j=await fetchJson('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q));
    (j.pairs||[]).filter(x=>x.chainId==='bsc').map(dexNormalize).forEach(x=>{
@@ -991,15 +992,19 @@ async function fetchWatchPools(){
   return watchInfo[a]||null; /* stored snapshot fallback, never silently drop a favorite */
  }).filter(Boolean);
 }
-let loadSeq=0,retryTimer=null,retryN=0;
+let loadSeq=0,retryTimer=null,retryN=0,loadingSeq=0;const tabCache={};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function loadTab(manual){
- const seq=++loadSeq,m=mode;
+ const seq=++loadSeq,m=mode,t0=Date.now(),deadline=t0+12000;
+ loadingSeq=seq;
  if(manual)retryN=0;
  clearTimeout(retryTimer);
- if(!pools.length)$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');
  const label={trending:'BSC 热门',new:'BSC 新池子',gainers:'BSC 涨幅榜（热门+成交量样本，流动性≥$10K）',volume:'BSC 成交量',watch:'自选'}[m];
- const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=m==='watch'?list:dedupeByToken(list,{bySymbol:true});
+ const cached=tabCache[m];
+ if(cached&&Date.now()-cached.ts<30000&&!manual){pools=cached.pools;page=1;render();
+  $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(cached.label+' · '+pools.length+' 个代币 · 更新于 '+cached.time+'（北京时间）· 来源 '+cached.src)+'</span>';return;}
+ else if(!manual||!pools.length){pools=[];$('#pager').innerHTML='';$('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">加载中…</span>';$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');}
+ const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=m==='watch'?list:dedupeByToken(list,{bySymbol:true});tabCache[m]={pools:pools.slice(),ts:Date.now(),src,label,time:nowBj()};
   if(m==='gainers'){sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序'}
   render();
   /* migrate/enrich stored favorite info from any list we see */
@@ -1019,32 +1024,33 @@ async function loadTab(manual){
   if(m==='gainers'){
    const all=[];let shown=false;
    for(const u of[epPages('trending',6),epPages('volume',6),epPages('txns',3)].flat()){
-    all.push(...await fetchPoolsRetry(u,3).catch(()=>[]));await sleep(650);
+    if(seq!==loadSeq)return;if(Date.now()>deadline&&dedupeByToken(all,{bySymbol:true}).length>=40)break;
+    all.push(...await fetchPoolsRetry(u,2).catch(()=>[]));await sleep(300);if(seq!==loadSeq)return;
     const part=dedupeByToken(all.filter(x=>+x.liq>=10000&&!absurdChg(x)),{bySymbol:true});
     if(part.length>=20){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
     if(part.length>=130)break}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=dedupeByToken([...seen.values()].filter(x=>+x.liq>=10000&&!absurdChg(x)),{bySymbol:true});
-   if(list.length<110){const extra=[];await dexTopUp(seen,extra,130);
+   if(list.length<110){const extra=[];await dexTopUp(seen,extra,130,seq);
     extra.filter(x=>+x.liq>=10000).forEach(x=>list.push(x));}
    if(list.length<40)throw new Error('涨幅榜样本不足 40 条');
   }else{
    const all=[];const SECOND={trending:'volume',volume:'txns',new:'trending'};
    let shown=false;
-   for(const u of epPages(m,10)){let got=null;try{got=await fetchPoolsRetry(u,3)}catch(e){got=null}
-    if(got)all.push(...got);await sleep(650);
+   for(const u of epPages(m,10)){if(seq!==loadSeq)return;if(Date.now()>deadline&&dedupeByToken(all,{bySymbol:true}).length>=40)break;let got=null;try{got=await fetchPoolsRetry(u,2)}catch(e){got=null}
+    if(got)all.push(...got);await sleep(300);if(seq!==loadSeq)return;
     const part=dedupeByToken(all,{bySymbol:true});
     if(part.length>=15){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
     if(part.length>=125)break;
     if(got&&got.length<20&&part.length>=100)break}
    if(dedupeByToken(all,{bySymbol:true}).length<110&&SECOND[m]){
-    for(const u of epPages(SECOND[m],5)){all.push(...await fetchPoolsRetry(u,3).catch(()=>[]));await sleep(650);
+    for(const u of epPages(SECOND[m],5)){if(seq!==loadSeq)return;if(Date.now()>deadline)break;all.push(...await fetchPoolsRetry(u,2).catch(()=>[]));await sleep(300);if(seq!==loadSeq)return;
      const part=dedupeByToken(all,{bySymbol:true});
      if(part.length>=15)show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`);
      if(part.length>=125)break}}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=dedupeByToken([...seen.values()],{bySymbol:true});
-   if(list.length<110)list=await dexTopUp(seen,list,120); /* multi-page + multi-list merge, target 100+ deduped */
+   if(list.length<110)list=await dexTopUp(seen,list,120,seq); /* multi-page + multi-list merge, target 100+ deduped */
    if(!list.length)throw new Error('GeckoTerminal 无数据');
   }
   if(seq!==loadSeq)return;
@@ -1063,7 +1069,7 @@ async function loadTab(manual){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.view==='brief'){showView('viewBrief');renderBrief();return}
  if(b.dataset.view==='subscribe'){showView('viewSubscribe');renderSubscribe();return}
- document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;page=1;loadTab();});
+ if(b.dataset.tab===mode&&pools.length)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;page=1;loadTab();});
 $('#periodPill').onclick=()=>openSheet();
 $('#sortPill').onclick=()=>openSheet();
 $('#mcapPill').onclick=()=>openSheet();
@@ -1084,7 +1090,7 @@ $('#sheetApply').onclick=()=>{filters={mcap:sheetSel.mcap,liq:sheetSel.liq,age:s
  $('#sortPill .pill-label').textContent=SORTS.find(x=>x[0]===sortMode)[1];
  $('#mcapPill .pill-label').textContent=(filters.mcap?'市值 ≥'+fmtUsd(filters.mcap):'市值');
  const n=Object.values(filters).filter(v=>v>0).length;const bd=$('#filterBadge');bd.hidden=!n;bd.textContent=n;render();};
-setInterval(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},60000);
+setInterval(()=>{if(!document.hidden&&$('#viewList').classList.contains('show')&&Date.now()-(tabCache[mode]?.ts||0)>55000)loadTab()},60000);
 
 /* search */
 function showView(id){['viewList','viewSearch','viewDetail','viewBrief','viewSubscribe'].forEach(v=>$('#'+v).classList.toggle('show',v===id));window.scrollTo(0,0);if(typeof syncGate==='function')syncGate()}
