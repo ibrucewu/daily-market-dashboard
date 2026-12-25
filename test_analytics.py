@@ -22,6 +22,7 @@ EVENTS = [
     "coupon_applied",
     "pay_success",
     "wallet_connected",
+    "brief_scroll_depth",
 ]
 
 
@@ -67,6 +68,18 @@ class AnalyticsInstallTest(unittest.TestCase):
         # still no wallet address / tx hash collection
         self.assertNotIn("txHash", SCRIPT)
         self.assertNotIn("walletAddr", SCRIPT)
+
+    def test_brief_scroll_depth_milestones(self):
+        self.assertIn("brief_scroll_depth", SCRIPT)
+        self.assertIn("depth_percent:m", SCRIPT)
+        self.assertIn("milestones=[25,50,75,100]", SCRIPT)
+        # brief page only: depth block sits inside the page==='brief' branch
+        brief_branch = SCRIPT.index("if(page==='brief')")
+        depth_block = SCRIPT.index("brief_scroll_depth")
+        self.assertGreater(depth_block, brief_branch)
+        # edition carried with unknown fallback, rAF throttled
+        self.assertIn("edition:editionName()||'unknown'", SCRIPT)
+        self.assertIn("requestAnimationFrame(depthCheck)", SCRIPT)
 
     def test_version_bumped(self):
         self.assertIn("iteration:'V0.5.33'", BRAND)
