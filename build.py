@@ -247,5 +247,10 @@ if __name__ == '__main__':
         bsc_brief.main([])
     except Exception as exc:  # BSC brief must never break the main build
         print('BSC brief snapshot skipped:', exc)
+    try:
+        import bsc_lists
+        bsc_lists.main()
+    except Exception as exc:  # BSC list snapshot must never break the main build
+        print('BSC lists snapshot skipped:', exc)
     Path('site/snapshot.json').write_text(json.dumps(data, allow_nan=False))
 

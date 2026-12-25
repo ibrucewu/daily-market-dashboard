@@ -993,6 +993,12 @@ async function fetchWatchPools(){
  }).filter(Boolean);
 }
 let loadSeq=0,retryTimer=null,retryN=0,loadingSeq=0;const tabCache={};
+/* V0.5.28: repo-build snapshot (lists.json, hourly) renders tab switches instantly;
+   live GeckoTerminal refresh continues in background and overwrites. ?v= busts CDN. */
+const BSC_VER='V0.5.28';let snapPromise=null;
+function fetchListsSnap(){if(!snapPromise)snapPromise=fetch('lists.json?v='+BSC_VER,{cache:'no-cache'})
+ .then(r=>r.ok?r.json():null).catch(()=>null);return snapPromise}
+fetchListsSnap();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function loadTab(manual){
  const seq=++loadSeq,m=mode,t0=Date.now(),deadline=t0+12000;
@@ -1003,7 +1009,7 @@ async function loadTab(manual){
  const cached=tabCache[m];
  if(cached&&Date.now()-cached.ts<30000&&!manual){pools=cached.pools;page=1;render();
   $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(cached.label+' · '+pools.length+' 个代币 · 更新于 '+cached.time+'（北京时间）· 来源 '+cached.src)+'</span>';return;}
- else if(!manual||!pools.length){pools=[];$('#pager').innerHTML='';$('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">加载中…</span>';$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');}
+ if(!manual||!pools.length){pools=[];$('#pager').innerHTML='';$('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">加载中…</span>';$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');}
  const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=m==='watch'?list:dedupeByToken(list,{bySymbol:true});tabCache[m]={pools:pools.slice(),ts:Date.now(),src,label,time:nowBj()};
   if(m==='gainers'){sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序'}
   render();
@@ -1014,6 +1020,12 @@ async function loadTab(manual){
   const rb=$('#retryBtn');if(rb)rb.onclick=()=>loadTab(true);};
  const scheduleRetry=()=>{if(retryN>=3)return;const wait=[10000,20000,40000][retryN++];
   retryTimer=setTimeout(()=>{if(!document.hidden&&$('#viewList').classList.contains('show'))loadTab()},wait);};
+ let snapShown=false;
+ if(!manual&&m!=='watch'){const snap=await fetchListsSnap();
+  if(seq!==loadSeq)return;
+  const sl=snap&&snap.lists&&snap.lists[m];
+  if(sl&&sl.length>=20){snapShown=true;$('#pager').innerHTML='';
+   show(sl,'仓库快照',`快照生成于 ${snap.generatedAtBj||''}（北京时间）· 实时刷新中…`);}}
  try{
   let list;
   if(m==='watch'){
@@ -1056,6 +1068,7 @@ async function loadTab(manual){
   if(seq!==loadSeq)return;
   retryN=0;saveCache(m,list);show(list,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）`);if(list.length<100)scheduleRetry();
  }catch(e1){
+  if(snapShown){scheduleRetry();return}
   try{const list=await fetchDexFallback(m);if(seq!==loadSeq)return;
    saveCache(m,list);show(list,'DexScreener（备用）',`主源${errKind(e1)}，已切换备用 · 更新于 ${nowBj()}（北京时间）`);scheduleRetry();
   }catch(e2){
