@@ -67,6 +67,25 @@ def row(quotes, key, label, market=None):
     return result
 
 
+def label_holidays(rows, day):
+    """Idempotently (re)apply holiday labels; fixes archived same-day reports."""
+    cal = calendar_facts(day)
+    for r in rows:
+        market = "EU" if r.get("market") == "DE" else r.get("market")
+        if market not in cal["markets"]:
+            continue
+        r["market"] = market
+        st = market_status(market, day)
+        r.pop("marketStatus", None); r.pop("closeDate", None); r.pop("holiday", None)
+        if st["status"] == "closed" and r.get("value") is not None:
+            prev = cal["markets"][market]["previousTradingDay"]
+            raw = str(r.get("date") or "")[:10]
+            close = raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) and raw <= prev else prev
+            r.update(marketStatus="closed", holiday=st["holiday"], closeDate=close)
+        elif st["status"] == "early":
+            r.update(marketStatus="early", earlyClose=st["earlyClose"])
+
+
 def make_facts(data, now, archive):
     q = data.get("quotes", {})
     stocks = [row(q, key, label, market) for market, key, label in STOCKS]
@@ -74,15 +93,7 @@ def make_facts(data, now, archive):
     # Holiday display: only a listed trading-calendar closure may label a
     # row 休市; missing/stale data keeps its own status (上期/隐藏).
     cal = calendar_facts(now.date())
-    for r in stocks + supplemental:
-        st = market_status(r["market"], now.date())
-        if st["status"] == "closed" and r["value"] is not None:
-            prev = cal["markets"][r["market"]]["previousTradingDay"]
-            raw = str(r["date"] or "")[:10]
-            close = raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) and raw <= prev else prev
-            r.update(marketStatus="closed", holiday=st["holiday"], closeDate=close)
-        elif st["status"] == "early":
-            r.update(marketStatus="early", earlyClose=st["earlyClose"])
+    label_holidays(stocks + supplemental, now.date())
     fx = [row(q, key, label) for key, label in FX]
     commodities = [row(q, key, label) for key, label in COMMODITIES]
     crypto = [row(q, key, label) for key, label in (("BTC", "Bitcoin · BTC/USDT"), ("ETH", "Ethereum · ETH/USDT"))]
@@ -332,6 +343,8 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
                 print("Daily Brief: previous valid report retained;",type(exc).__name__)
                 if not archive:
                     archive[today]={**facts,"analysis":rule_analysis(facts),"model":None,"analysisMode":"rules"}
+    if today in archive:
+        label_holidays(archive[today].get("stocks", []) + archive[today].get("supplementalStocks", []), now.date())
     dates=sorted(archive,reverse=True)[:365]
     archive={d:archive[d] for d in dates}
     data["dailyBriefArchive"]=archive
