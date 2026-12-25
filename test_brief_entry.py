@@ -11,7 +11,7 @@ BRAND = (ROOT / "site/brand.js").read_text(encoding="utf-8")
 
 class BriefEntryTest(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertIn("V0.5.34", BRAND)
+        self.assertIn("V0.5.35", BRAND)
 
     def test_first_screen_entry_card(self):
         self.assertIn('id="briefEntry"', INDEX)
@@ -41,6 +41,11 @@ class BriefEntryTest(unittest.TestCase):
         self.assertIn("pw-values", PAYWALL_JS)
         self.assertIn("每日四期简报全文", PAYWALL_JS)
         self.assertIn("BSC 链上行情（即将上线）", PAYWALL_JS)
+        # V0.5.35: sheet subtitle + success page use coming-soon wording too
+        self.assertIn("解锁全球简报全文，BSC 链上行情即将上线", PAYWALL_JS)
+        self.assertIn("全球简报全文已解锁，BSC 链上行情即将上线", PAYWALL_JS)
+        self.assertNotIn("解锁全球简报全文与 BSC 链上行情", PAYWALL_JS)
+        self.assertNotIn("BSC 链上行情已解锁", PAYWALL_JS)
         # price wording unchanged
         self.assertIn("首发价 4.99", PAYWALL_JS)
         self.assertIn("ATLAS3", PAYWALL_JS)

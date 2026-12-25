@@ -82,7 +82,7 @@ class AnalyticsInstallTest(unittest.TestCase):
         self.assertIn("requestAnimationFrame(depthCheck)", SCRIPT)
 
     def test_version_bumped(self):
-        self.assertIn("iteration:'V0.5.34'", BRAND)
+        self.assertIn("iteration:'V0.5.35'", BRAND)
 
 
 if __name__ == "__main__":
