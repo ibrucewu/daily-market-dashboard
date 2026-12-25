@@ -28,7 +28,7 @@ EVENTS = [
 class AnalyticsInstallTest(unittest.TestCase):
     def test_home_and_brief_load_analytics(self):
         for page in (HOME, BRIEF):
-            self.assertIn('src="analytics.js?v=1"', page)
+            self.assertIn('src="analytics.js?v=2"', page)
             self.assertIn("gtm.js?id=GTM-5QM4V4M3", page)
             self.assertIn("gtag/js?id=G-47YGED109T", page)
             # pageview stays with the GTM container; gtag config must not double it
@@ -53,8 +53,23 @@ class AnalyticsInstallTest(unittest.TestCase):
         # hex-address-like values are redacted before sending
         self.assertIn("[redacted]", SCRIPT)
 
+    def test_pay_success_carries_amount(self):
+        # amount read from the paywall amount element, coupon state as fallback
+        self.assertIn("#pwAmtV,#payAmtV", SCRIPT)
+        self.assertIn("value:value", SCRIPT)
+        self.assertIn("coupon_used:coupon", SCRIPT)
+        self.assertIn("coupon?1.99:4.99", SCRIPT)
+        # USDT is not an ISO currency code: USD for GA value reports (USDT is
+        # USD-pegged) plus truthful custom param currency_code
+        self.assertIn("currency:'USD'", SCRIPT)
+        self.assertIn("currency_code:'USDT'", SCRIPT)
+        self.assertIn("once('pay','pay_success',payParams())", SCRIPT)
+        # still no wallet address / tx hash collection
+        self.assertNotIn("txHash", SCRIPT)
+        self.assertNotIn("walletAddr", SCRIPT)
+
     def test_version_bumped(self):
-        self.assertIn("iteration:'V0.5.32'", BRAND)
+        self.assertIn("iteration:'V0.5.33'", BRAND)
 
 
 if __name__ == "__main__":
