@@ -1058,3 +1058,27 @@ html[data-mode=dark] #settingsDialog .ios-switch{background:#39393d}
 .v5 main section,.v5 main .insights section,.v5 main:not(.editing) #daily-brief #report section{border-top:0!important}
 .v5 .regional-brief,.v5 .components,.v5 #briefing-meta,.v5 .sentiment-hist,.v5 .sentiment-foot{border-top:0!important}
 .v5 hr{background:transparent!important}
+
+/* V0.5.34 brief conversion: slogan, first-screen brief entry, briefing guide, nav edition badge. */
+.v5 .mast-slogan{margin:0;color:var(--muted);font-size:15px;letter-spacing:.02em}
+.v5 .brief-entry{display:flex;align-items:center;gap:16px;margin-top:20px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}
+.v5 .brief-entry[hidden]{display:none}
+.v5 .brief-entry:hover{text-decoration:none;background:var(--soft)}
+.v5 .brief-entry-meta{flex:none;color:var(--muted);font-size:13px;white-space:nowrap}
+.v5 .brief-entry-headline{flex:1;min-width:0;font-size:17px;line-height:1.45;font-weight:650}
+.v5 .brief-entry-cta{flex:none;color:var(--accent);font-weight:650;white-space:nowrap}
+.v5 .briefing-more{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:16px;color:var(--muted);text-decoration:none;line-height:1.6}
+.v5 .briefing-more span{flex:1;min-width:0}
+.v5 .briefing-more strong{flex:none;color:var(--accent);white-space:nowrap}
+.v5 .briefing-more:hover{text-decoration:none}
+.v5 .briefing-more:hover strong{text-decoration:underline}
+.v5-nav .nav-edition{margin-left:auto;flex:none;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:11px;font-weight:650;line-height:1.5}
+.v5-nav .nav-edition[hidden]{display:none}
+@media(max-width:767px){
+ .v5 .mast-slogan{font-size:14px}
+ .v5 .brief-entry{flex-wrap:wrap;gap:6px 12px;margin:16px 16px 0;padding:14px 16px}
+ .v5 .brief-entry-headline{flex-basis:100%;order:3;font-size:16px}
+ .v5 .brief-entry-cta{margin-left:auto}
+ .v5 .briefing-more{flex-wrap:wrap;gap:4px 12px}
+ .v5-nav .nav-edition{position:absolute;top:3px;right:calc(50% - 36px);margin:0;padding:0 5px;font-size:9px;line-height:1.6}
+}

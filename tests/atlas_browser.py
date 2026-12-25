@@ -17,7 +17,8 @@ def check_mobile(page, width, height, errors):
     box=nav.bounding_box()
     assert box and 0<=height-(box["y"]+box["height"])<=50,box
     entries=nav.locator('a')
-    assert entries.all_inner_texts()==["首页","全球","亚盘","简报","搜索"]
+    texts=entries.all_inner_texts()
+    assert texts[:3]==["首页","全球","亚盘"] and texts[3].startswith("简报") and texts[4]=="搜索",texts
     assert all(e.is_visible() for e in entries.all())
     assert nav.evaluate('el=>el.scrollWidth<=el.clientWidth')
     nav.locator('[href="#asia"]').click()
@@ -193,7 +194,8 @@ with sync_playwright() as pw:
         assert page.locator('#contents').count()==0
         top=page.locator('nav.v5-nav')
         entries=top.locator('a')
-        assert entries.all_inner_texts()==["首页","全球","亚盘","简报","搜索"]
+        texts=entries.all_inner_texts()
+        assert texts[:3]==["首页","全球","亚盘"] and texts[3].startswith("简报") and texts[4]=="搜索",texts
         assert all(e.is_visible() for e in entries.all())
         assert page.locator('header').count()==0
         assert page.locator('.daily-brief-entry,#readBrief').count()==0

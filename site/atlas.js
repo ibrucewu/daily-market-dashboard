@@ -1149,6 +1149,21 @@ document.addEventListener('click',e=>{
   navigate(k?'#'+id+'/'+k:b.hash,true)
 })
 window.onpopstate=e=>navigate(location.hash||'#home',false,e.state)
+/* Brief edition by Beijing slot: 01:30 夜报 / 07:30 早报 / 13:30 午报 / 19:30 晚报. */
+function briefEdition(at){
+  const parts=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(at)
+  const v=t=>+parts.find(p=>p.type===t).value
+  const mins=(v('hour')%24)*60+v('minute')
+  const name=mins>=19*60+30||mins<90?'晚报':mins>=13*60+30?'午报':mins>=7*60+30?'早报':'夜报'
+  return {name,label:v('month')+'月'+v('day')+'日'+name}
+}
+function syncNavEdition(at){
+  const badge=document.querySelector('#navEdition')
+  if(!badge)return
+  badge.textContent=briefEdition(at||new Date()).name
+  badge.hidden=false
+}
+syncNavEdition()
 function render(data){
   const initialLoad=!snapshot
   if(snapshot?.updated===data.updated)return
@@ -1183,6 +1198,15 @@ function render(data){
     && Number.isFinite(Date.parse(b.generatedAt)) && now - Date.parse(b.generatedAt) < 25 * 3600 * 1000
   $('#briefing').hidden = !bValid
   all('nav a[href="#briefing"]').forEach(a=>a.hidden=!bValid)
+  const entry=$('#briefEntry')
+  if(entry){
+    entry.hidden=!bValid
+    if(bValid){
+      const ed=briefEdition(new Date(b.generatedAt))
+      $('#briefEntryMeta').textContent='今日简报 · '+ed.label
+      syncNavEdition(new Date(b.generatedAt))
+    }
+  }
   if (bValid) {
     const sent = $('#briefing-sentiment')
     sent.textContent = b.sentiment || ''
@@ -1190,6 +1214,8 @@ function render(data){
     sent.className = 'badge badge-' + statusTone(b.sentiment || '')
     const cleanBrief=v=>String(v??'').split(/(?<=[。；\n])/).filter(p=>!/买入|卖出|加仓|减仓|增持|减持|建仓|清仓|抄底|逃顶|看多|看空|做多|做空|止损|止盈|逢低|追高|抛售|布局|建议|推荐|值得关注|可以关注|谨慎参与|积极参与/.test(p)).join('').trim()
     $('#briefing-headline').textContent = cleanBrief(b.headline)
+    const entryHeadline=$('#briefEntryHeadline')
+    if(entryHeadline)entryHeadline.textContent=cleanBrief(b.headline)
     $('#briefing-summary').textContent = cleanBrief(b.summary)
     $('#briefing-highlights').innerHTML = b.highlights.map(h=>
       `<div class="briefing-card"><strong>${escapeText(cleanBrief(h.topic))}</strong><p>${escapeText(cleanBrief(h.text))}</p></div>`
