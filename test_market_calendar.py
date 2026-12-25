@@ -43,6 +43,9 @@ class CalendarTest(unittest.TestCase):
         data = {"quotes": {
             "SP500": {"price": 7378.44, "changePercent": 0.82, "asOf": "2026-12-24", "dataStatus": "closed"},
             "NASDAQ": {"price": None, "changePercent": None, "asOf": None, "dataStatus": "missing"},
+            "HSTECH": {"price": 3621.78, "changePercent": 0.1, "asOf": "2026-12-24T12:09:14+08:00", "dataStatus": "closed"},
+            "DAX": {"price": 26305.62, "changePercent": 0.1, "asOf": "2026-12-23T18:00:00+01:00", "dataStatus": "closed"},
+            "STOXX50": {"price": 6257.19, "changePercent": 0.1, "asOf": "2026-12-24T18:00:00+01:00", "dataStatus": "closed"},
             "SHANGHAI": {"price": 3900.0, "changePercent": 0.14, "asOf": "2026-12-25", "dataStatus": "intraday"},
         }}
         facts = make_facts(data, now, {})
@@ -51,6 +54,12 @@ class CalendarTest(unittest.TestCase):
         self.assertEqual(spx["closeDate"], "2026-12-24")
         nasdaq = next(r for r in facts["stocks"] if r["id"] == "NASDAQ")
         self.assertNotIn("marketStatus", nasdaq)  # missing stays missing
+        hstech = next(r for r in facts["stocks"] if r["id"] == "HSTECH")
+        self.assertEqual(hstech["closeDate"], "2026-12-24")  # timestamp normalized, no NaN
+        dax = next(r for r in facts["supplementalStocks"] if r["id"] == "DAX")
+        stoxx = next(r for r in facts["supplementalStocks"] if r["id"] == "STOXX50")
+        self.assertEqual((dax["marketStatus"], dax["closeDate"]), ("closed", "2026-12-23"))
+        self.assertEqual((stoxx["marketStatus"], stoxx["closeDate"]), ("closed", "2026-12-23"))
         self.assertEqual(facts["marketCalendar"]["summary"], summary("2026-12-25"))
         self.assertIn("美股 / 欧股 / 港股休市", rule_analysis(facts)["overview"])
 

@@ -24,7 +24,7 @@ STOCKS = [
     ("CN","CSI300","沪深 300"), ("HK","HSI","恒生指数"), ("HK","HSTECH","恒生科技"),
     ("JP","NIKKEI","日经 225"), ("KR","KOSPI","KOSPI"),
 ]
-SUPPLEMENTAL = [("TW","TAIEX","台湾加权指数"),("DE","DAX","德国 DAX"),("EU","STOXX50","欧洲斯托克 50")]
+SUPPLEMENTAL = [("TW","TAIEX","台湾加权指数"),("EU","DAX","德国 DAX"),("EU","STOXX50","欧洲斯托克 50")]
 FX = [("DXY","美元指数 DXY"),("CNH","美元 / 离岸人民币"),("DEXJPUS","美元 / 日元"),("DEXUSEU","欧元 / 美元"),
       *((f"DGS{n}", f"美国{n}年期国债") for n in (2,5,10,30)),
       *((f"CGB{n}", f"中国{n}年期国债") for n in (1,2,3,5,10,30))]
@@ -77,8 +77,10 @@ def make_facts(data, now, archive):
     for r in stocks + supplemental:
         st = market_status(r["market"], now.date())
         if st["status"] == "closed" and r["value"] is not None:
-            r.update(marketStatus="closed", holiday=st["holiday"],
-                     closeDate=(r["date"] or cal["markets"][r["market"]]["previousTradingDay"]))
+            prev = cal["markets"][r["market"]]["previousTradingDay"]
+            raw = str(r["date"] or "")[:10]
+            close = raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) and raw <= prev else prev
+            r.update(marketStatus="closed", holiday=st["holiday"], closeDate=close)
         elif st["status"] == "early":
             r.update(marketStatus="early", earlyClose=st["earlyClose"])
     fx = [row(q, key, label) for key, label in FX]

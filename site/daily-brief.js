@@ -40,7 +40,7 @@ const card=(title,body)=>`<div class="card">${title?`<div class="card-title">${e
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
 const section=(n,title,body)=>`<section id="section-${Number(n)}"><h2>${n} ${esc(title)}</h2>${body}</section>`;
 const status=r=>r.status==='stale'||r.status==='fallback'?'上期':r.status==='intraday'||r.status==='live'?'盘中':r.status==='closed'?'休市':'';
-const marketTag=r=>{if(r.marketStatus==='closed'){const d=String(r.closeDate||'').slice(5).split('-');return '休市'+(d.length===2?' · '+Number(d[0])+'月'+Number(d[1])+'日收盘':'')}if(r.marketStatus==='early')return '提前收盘'+(r.earlyClose?.time?'（'+r.earlyClose.time+'）':'');return ''};
+const marketTag=r=>{if(r.marketStatus==='closed'){const m=String(r.closeDate||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return '休市'+(m?' · '+Number(m[2])+'月'+Number(m[3])+'日收盘':'')}if(r.marketStatus==='early')return '提前收盘'+(r.earlyClose?.time?'（'+r.earlyClose.time+'）':'');return ''};
 const selectRows=(rows,ids)=>ids.map(id=>rows.find(r=>r.id===id)).filter(Boolean);
 const stockIds=['SP500','NASDAQ','DOW','SOX','SHANGHAI','CSI300','CHINEXT','STAR50','HSI','HSTECH','NIKKEI','KOSPI','TAIEX','DAX'];
 const chartIds=['TAIEX','KOSPI','NIKKEI','HSI','DAX','SP500','DOW','NASDAQ','SHANGHAI','SOX'];
