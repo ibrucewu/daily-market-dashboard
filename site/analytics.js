@@ -17,6 +17,10 @@ function sectionView(){
   track('section_view',{section:s});
 }
 window.addEventListener('hashchange',sectionView);
+function editionName(){
+  var t=document.body?document.body.innerText||'':'';
+  return /夜报/.test(t)?'night':/早报/.test(t)?'morning':/午报/.test(t)?'noon':/晚报/.test(t)?'evening':null;
+}
 document.addEventListener('DOMContentLoaded',function(){
   sectionView();
   /* brief edition view (content loads async: wait for the edition label) */
@@ -24,8 +28,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var sent=false;
     var check=function(){
       if(sent)return true;
-      var t=document.body.innerText||'';
-      var ed=/夜报/.test(t)?'night':/早报/.test(t)?'morning':/午报/.test(t)?'noon':/晚报/.test(t)?'evening':null;
+      var ed=editionName();
       if(ed){sent=true;track('brief_edition_view',{edition:ed});return true}
       return false;
     };
@@ -34,6 +37,28 @@ document.addEventListener('DOMContentLoaded',function(){
       mo.observe(document.body,{subtree:true,childList:true,characterData:true});
       setTimeout(function(){mo.disconnect();if(!sent){sent=true;track('brief_edition_view',{edition:'unknown'})}},20000);
     }
+    /* brief read depth: 25/50/75/100% milestones, once each per page view.
+       Basis: whole document height (brief body has no single stable container).
+       rAF-throttled scroll listener, passive. */
+    var milestones=[25,50,75,100],fired={},ticking=false;
+    var depthCheck=function(){
+      ticking=false;
+      var doc=document.documentElement;
+      var total=Math.max(doc.scrollHeight,document.body?document.body.scrollHeight:0);
+      if(!total)return;
+      var pct=(window.scrollY+window.innerHeight)/total*100;
+      for(var i=0;i<milestones.length;i++){
+        var m=milestones[i];
+        if(!fired[m]&&pct>=(m===100?99.5:m)){
+          fired[m]=1;
+          track('brief_scroll_depth',{depth_percent:m,edition:editionName()||'unknown'});
+        }
+      }
+    };
+    var onScroll=function(){if(!ticking){ticking=true;requestAnimationFrame(depthCheck)}};
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('resize',onScroll);
+    depthCheck();
   }
 });
 /* click delegation: BSC tabs, token rows, stars, wallet, subscription, share */
