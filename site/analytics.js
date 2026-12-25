@@ -69,11 +69,25 @@ document.addEventListener('input',function(e){
 /* success states via DOM observation (coupon ok / pay success / wallet connected) */
 var seen={};
 function once(key,event,params){if(seen[key])return;seen[key]=1;track(event,params||{})}
+/* paid amount: read the paywall amount element (reflects coupon state at pay time);
+   fall back to deriving from coupon state. No wallet address, no tx hash. */
+function payParams(){
+  var ok=document.querySelector('.coupon-msg.ok,.pw-coupon-msg.ok');
+  var coupon=!!(ok&&/优惠码已应用/.test(ok.textContent));
+  var el=document.querySelector('#pwAmtV,#payAmtV');
+  var value=el?parseFloat(el.textContent):NaN;
+  if(!(value>0&&value<1000))value=coupon?1.99:4.99;
+  if(value<4.99)coupon=true;
+  /* GA4 currency expects an ISO code and USDT is not one: send currency:'USD'
+     (USDT is USD-pegged, enables GA value/revenue reports at ~1:1) plus the
+     truthful custom param currency_code:'USDT'. */
+  return{value:value,currency:'USD',currency_code:'USDT',coupon_used:coupon};
+}
 new MutationObserver(function(){
   var ok=document.querySelector('.coupon-msg.ok,.pw-coupon-msg.ok');
   if(ok&&/优惠码已应用/.test(ok.textContent))once('coupon','coupon_applied');
   var succ=document.querySelector('#paySuccessTitle,.pw-success h3');
-  if(succ&&/支付成功/.test(succ.textContent)&&succ.offsetParent!==null)once('pay','pay_success');
+  if(succ&&/支付成功/.test(succ.textContent)&&succ.offsetParent!==null)once('pay','pay_success',payParams());
   if(/已连接|签名登录成功/.test(document.body.innerText||'')&&page==='bsc')once('wallet','wallet_connected');
 }).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 })();
