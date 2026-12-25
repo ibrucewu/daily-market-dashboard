@@ -494,6 +494,15 @@ html,body{overflow-x:clip;max-width:100%}
 .coupon input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:0 14px;font-size:16px;text-transform:uppercase}
 .coupon button{height:44px;padding:0 18px;border-radius:12px;background:var(--surface);color:var(--text);font-weight:700;font-size:14px}
 .coupon-msg{font-size:13px;margin:6px 0 0;color:var(--muted)} .coupon-msg.ok{color:#0a9d68;font-weight:700} .coupon-msg.err{color:#d92d20;font-weight:700}
+.pay-recover{margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.pay-recover summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:600;color:var(--muted);min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;user-select:none}
+.pay-recover summary::-webkit-details-marker{display:none}
+.pay-recover summary::after{content:'▾';font-size:11px;transition:transform .2s}
+.pay-recover[open] summary{color:var(--text);border-bottom:1px solid var(--line)}
+.pay-recover[open] summary::after{transform:rotate(180deg)}
+.pay-recover-body{padding:2px 12px 12px}
+.pay-recover-body .coupon{margin:10px 0 2px}
+.pay-recover-body .coupon button:disabled{opacity:.45;cursor:not-allowed}
 .pay-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pay-row .k{color:var(--muted);width:76px;flex:none}
 .pay-row .v{flex:1;min-width:0;word-break:break-all;font-weight:600}
@@ -696,6 +705,13 @@ button.d-chip{cursor:pointer}
   <div class="pay-status" id="payStatus" role="status" aria-live="polite"></div>
   <button class="pay-main" id="payMainBtn" type="button">连接钱包</button>
   <button class="pay-cancel" id="payCancelBtn" type="button">暂不订阅</button>
+  <details class="pay-recover" id="payRecover">
+   <summary>换设备或清缓存了？用交易哈希恢复订阅</summary>
+   <div class="pay-recover-body">
+    <div class="coupon"><input id="payTxInput" type="text" placeholder="粘贴 BSC 付款交易哈希 0x…" autocomplete="off" spellcheck="false"><button id="payTxBtn" type="button">验证恢复</button></div>
+    <p class="coupon-msg" id="payTxMsg"></p>
+   </div>
+  </details>
   <p class="pay-note">连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 4.99 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。</p>
  </div>
  <div class="pay-success" id="paySuccess">
@@ -1792,32 +1808,144 @@ function verifyReceipt(receipt){
   &&(l.topics[2]||'').toLowerCase()===pad(PAY_ADDRESS)
   &&BigInt(l.data)>=effWei());
 }
-/* best-effort: find an existing on-chain payment from this wallet (recent blocks via wallet RPC) */
+const SUB_INDEX_URL='../api/v1/subscribers.json';
+const TRANSFER_TOPIC='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const BSC_RPCS=['https://bsc-rpc.publicnode.com','https://bsc-dataseed.binance.org'];
+const RPC_RECENT_BLOCKS=5000;
+function addOneYear(date){
+ const d=new Date(date.getTime());
+ const m=d.getUTCMonth();
+ d.setUTCFullYear(d.getUTCFullYear()+1);
+ if(d.getUTCMonth()!==m)d.setUTCDate(0);
+ return d;
+}
+async function bscRpc(method,params){
+ if(window.ethereum&&typeof payFlow!=='undefined'&&payFlow.chainId===BSC_CHAIN){
+  try{return await window.ethereum.request({method,params})}catch(e){}
+ }
+ let lastErr=null;
+ for(const url of BSC_RPCS){
+  try{
+   const resp=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})
+   });
+   if(!resp.ok)throw new Error('HTTP '+resp.status);
+   const data=await resp.json();
+   if(!data||data.error)throw new Error((data&&data.error&&data.error.message)||'RPC error');
+   return data.result;
+  }catch(e){lastErr=e}
+ }
+ throw lastErr||new Error('BSC RPC unavailable');
+}
+let subIndexPromise=null;
+function loadSubIndex(){
+ if(!subIndexPromise){
+  subIndexPromise=(async()=>{
+   try{
+    const resp=await fetch(SUB_INDEX_URL,{cache:'no-cache'});
+    if(!resp.ok)return null;
+    const data=await resp.json();
+    return (data&&typeof data.subscribers==='object'&&data.subscribers)||null;
+   }catch(e){return null}
+  })();
+ }
+ return subIndexPromise;
+}
+function verifyHistoricalReceipt(receipt,paidAtMs){
+ if(!receipt||receipt.status!=='0x1')return{ok:false,reason:'not_pay_tx'};
+ if((receipt.to||'').toLowerCase()!==SUB_CONFIG.usdtBsc.toLowerCase())return{ok:false,reason:'not_pay_tx'};
+ const pad=a=>'0x'+a.toLowerCase().replace('0x','').padStart(64,'0');
+ const toPay=(receipt.logs||[]).filter(l=>(l.address||'').toLowerCase()===SUB_CONFIG.usdtBsc.toLowerCase()
+  &&l.topics&&l.topics[0]===TRANSFER_TOPIC
+  &&(l.topics[2]||'').toLowerCase()===pad(PAY_ADDRESS));
+ if(!toPay.length)return{ok:false,reason:'not_pay_tx'};
+ const fromMe=toPay.filter(l=>(l.topics[1]||'').toLowerCase()===pad(walletAddr));
+ if(!fromMe.length)return{ok:false,reason:'wrong_wallet'};
+ const eligible=fromMe.find(l=>{
+  const amt=BigInt(l.data);
+  return amt>=COUPON.wei||(amt>=LEGACY_WEI&&paidAtMs<PRICE_CHANGE_AT);
+ });
+ if(!eligible)return{ok:false,reason:'insufficient'};
+ const paidAt=new Date(paidAtMs);
+ const expiry=addOneYear(paidAt);
+ if(expiry<=new Date())return{ok:false,reason:'expired',expiry};
+ return{ok:true,amountUsdt:Number(BigInt(eligible.data))/1e18,paidAt,expiry};
+}
+/* check static subscriber index first, then a bounded recent BSC RPC scan */
 let chainCheckFor=null;
 async function checkOnChainPayment(){
- if(!walletAddr||subActive()||chainCheckFor===walletAddr||!window.ethereum)return;
+ if(!walletAddr||subActive()||chainCheckFor===walletAddr)return;
  chainCheckFor=walletAddr;
+ const checkingFor=walletAddr;
  try{
-  const topic='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const subs=await loadSubIndex();
+  if(walletAddr!==checkingFor||subActive())return;
+  if(subs){
+   const hash=sha256Sync(walletAddr.toLowerCase());
+   const rec=subs[hash];
+   if(rec&&rec.expiry&&new Date(rec.expiry)>new Date()){
+    localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',expiry:rec.expiry,paidAt:rec.paidAt||null,verifiedOnChain:true,source:'index'}));
+    syncGate();if($('#viewSubscribe').classList.contains('show'))renderSubscribe();
+    if(typeof payRender==='function')payRender();return;
+   }
+  }
+ }catch(e){}
+ try{
+  if(walletAddr!==checkingFor||subActive())return;
   const pad=a=>'0x'+a.toLowerCase().replace('0x','').padStart(64,'0');
-  const latest=parseInt(await window.ethereum.request({method:'eth_blockNumber'}),16);
-  const from=Math.max(0,latest-1000000); /* ~35 days at 3s/block; provider may cap range */
-  const logs=await window.ethereum.request({method:'eth_getLogs',params:[{
+  const latestHex=await bscRpc('eth_blockNumber',[]);
+  const latest=parseInt(latestHex,16);
+  const from=Math.max(0,latest-RPC_RECENT_BLOCKS);
+  const logs=await bscRpc('eth_getLogs',[{
    address:SUB_CONFIG.usdtBsc,fromBlock:'0x'+from.toString(16),toBlock:'latest',
-   topics:[topic,pad(walletAddr),pad(PAY_ADDRESS)]}]});
+   topics:[TRANSFER_TOPIC,pad(walletAddr),pad(PAY_ADDRESS)]}]);
   let hit=null,paidAt=null;
   for(const l of (logs||[]).filter(x=>BigInt(x.data)>=LEGACY_WEI).reverse()){
-   const blk=await window.ethereum.request({method:'eth_getBlockByNumber',params:[l.blockNumber,false]});
+   const blk=await bscRpc('eth_getBlockByNumber',[l.blockNumber,false]);
+   if(!blk||!blk.timestamp)continue;
    const at=new Date(parseInt(blk.timestamp,16)*1000);
    if(BigInt(l.data)>=COUPON.wei||at.getTime()<PRICE_CHANGE_AT){hit=l;paidAt=at;break} /* 历史 1 USDT 祖父保留 */
   }
-  if(!hit)return;
-  const expiry=new Date(paidAt);expiry.setFullYear(expiry.getFullYear()+1);
+  if(!hit||walletAddr!==checkingFor)return;
+  const expiry=addOneYear(paidAt);
   if(expiry>new Date()){
-   localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:Number(BigInt(hit.data))/1e18,txHash:hit.transactionHash,expiry:expiry.toISOString(),verifiedOnChain:true}));
+   localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:Number(BigInt(hit.data))/1e18,txHash:hit.transactionHash,paidAt:paidAt.toISOString(),expiry:expiry.toISOString(),verifiedOnChain:true,source:'rpc'}));
    syncGate();if($('#viewSubscribe').classList.contains('show'))renderSubscribe();
+   if(typeof payRender==='function')payRender();
   }
- }catch(e){/* RPC range limits etc: local record + fresh payment still work */}
+ }catch(e){/* RPC range limits etc: index + txhash recovery + fresh payment still work */}
+}
+async function recoverByTxHash(){
+ const msg=$('#payTxMsg'),btn=$('#payTxBtn'),input=$('#payTxInput');
+ if(!msg||!btn||!input)return;
+ if(!walletAddr){msg.className='coupon-msg err';msg.textContent='请先点击上方「连接钱包」，连接付款时使用的钱包地址后再验证。';return}
+ const tx=(input.value||'').trim();
+ if(!/^0x[0-9a-fA-F]{64}$/.test(tx)){msg.className='coupon-msg err';msg.textContent='交易哈希格式不正确，请输入 0x 开头的 66 位 BSC 交易哈希。';return}
+ btn.disabled=true;msg.className='coupon-msg';msg.textContent='正在 BSC 链上验证该笔交易…';
+ try{
+  const receipt=await bscRpc('eth_getTransactionReceipt',[tx]);
+  if(!receipt||!receipt.blockNumber){msg.className='coupon-msg err';msg.textContent='未在 BSC 链上查到该交易，请确认哈希无误且已上链确认。';return}
+  const blk=await bscRpc('eth_getBlockByNumber',[receipt.blockNumber,false]);
+  if(!blk||!blk.timestamp){msg.className='coupon-msg err';msg.textContent='暂时无法读取该交易所在区块时间，请稍后重试。';return}
+  const paidAtMs=parseInt(blk.timestamp,16)*1000;
+  const res=verifyHistoricalReceipt(receipt,paidAtMs);
+  if(!res.ok){
+   const errs={
+    wrong_wallet:'该笔交易的付款地址与当前已连接钱包不一致，请切换回付款钱包后再试。',
+    insufficient:'该笔交易的 USDT 转账金额未达到订阅要求，无法恢复。',
+    expired:'该笔付款已于 '+(res.expiry?new Date(res.expiry).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}):'')+' 到期，请重新订阅。',
+    not_pay_tx:'该交易不是向 ATLAS 收款地址支付 BSC USDT 的成功交易，请检查哈希。'
+   };
+   msg.className='coupon-msg err';msg.textContent=errs[res.reason]||'交易核验未通过，请确认后重试。';return;
+  }
+  localStorage.setItem(subStateKey(),JSON.stringify({plan:'annual',priceUsdt:res.amountUsdt,txHash:tx,paidAt:res.paidAt.toISOString(),expiry:res.expiry.toISOString(),verifiedOnChain:true,source:'txhash'}));
+  msg.className='coupon-msg ok';msg.textContent='验证通过，年度订阅已恢复。';
+  payFlow.phase='success';syncGate();if($('#viewSubscribe').classList.contains('show'))renderSubscribe();payRender();
+ }catch(e){
+  msg.className='coupon-msg err';msg.textContent='BSC 链上查询失败，请检查网络或稍后重试。';
+ }finally{btn.disabled=false}
 }
 function syncGate(){
  const active=!!walletAddr&&subActive();
@@ -2071,6 +2199,7 @@ async function payMainAction(){
 }
 $('#payMainBtn').onclick=payMainAction;
 const _ca=$('#couponApply');if(_ca)_ca.onclick=applyCoupon;
+const _ptb=$('#payTxBtn');if(_ptb)_ptb.onclick=recoverByTxHash;
 $('#payClose').onclick=closePaySheet;
 $('#payCancelBtn').onclick=closePaySheet;
 $('#payMask').onclick=closePaySheet;

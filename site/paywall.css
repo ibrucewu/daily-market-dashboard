@@ -84,3 +84,12 @@ html[data-mode="dark"]{--pw-bg:#0b0d10;--pw-text:#f5f5f7;--pw-muted:#8b9099;--pw
 .pw-coupon button{height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--pw-surface);color:var(--pw-text);font-weight:700;font-size:14px;cursor:pointer}
 .pw-coupon-msg{font-size:13px;margin:6px 0 0;color:var(--pw-muted)}
 .pw-coupon-msg.ok{color:#0a9d68;font-weight:700}.pw-coupon-msg.err{color:#d92d20;font-weight:700}
+.pw-recover{margin:10px 0 4px;border:1px solid var(--pw-line);border-radius:12px;background:var(--pw-bg)}
+.pw-recover summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:600;color:var(--pw-muted);min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;user-select:none}
+.pw-recover summary::-webkit-details-marker{display:none}
+.pw-recover summary::after{content:'▾';font-size:11px;transition:transform .2s}
+.pw-recover[open] summary{color:var(--pw-text);border-bottom:1px solid var(--pw-line)}
+.pw-recover[open] summary::after{transform:rotate(180deg)}
+.pw-recover-body{padding:2px 12px 12px}
+.pw-recover-body .pw-coupon{margin:10px 0 2px}
+.pw-recover-body .pw-coupon button:disabled{opacity:.45;cursor:not-allowed}
