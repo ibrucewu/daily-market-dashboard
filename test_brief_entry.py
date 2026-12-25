@@ -40,6 +40,7 @@ class BriefEntryTest(unittest.TestCase):
     def test_paywall_value_list(self):
         self.assertIn("pw-values", PAYWALL_JS)
         self.assertIn("每日四期简报全文", PAYWALL_JS)
+        self.assertIn("BSC 链上行情（即将上线）", PAYWALL_JS)
         # price wording unchanged
         self.assertIn("首发价 4.99", PAYWALL_JS)
         self.assertIn("ATLAS3", PAYWALL_JS)
