@@ -929,7 +929,7 @@ async function fetchPoolsRetry(url,tries=3){
  for(let i=0;i<tries;i++){
   try{return await fetchPools(url)}catch(e){
    if(i===tries-1)throw e;
-   await sleep(e&&e.status===429?2500*(i+1):800*(i+1));}}
+   await sleep(e&&e.status===429?3000*(i+1):800*(i+1));}}
 }
 async function dexTopUp(seen,list,target=120){
  for(const q of['BNB','USDT','CAKE','BSC','ETH','DOGE','PEPE','SHIB','XRP','SOL','ADA','LINK','MEME','AI']){
@@ -940,6 +940,7 @@ async function dexTopUp(seen,list,target=120){
     const dup=list.some(y=>(y.tokenAddr||'').toLowerCase()===tk||(sym&&(y.tokenSym||'').replace(/^\$/,'').toUpperCase()===sym));
     if(x.address&&tk&&+x.liq>=1000&&!dup){seen.set(x.address.toLowerCase(),x);list.push(x)}});
   }catch(e){}
+  await sleep(350);
  }
  return list;
 }
@@ -1018,9 +1019,9 @@ async function loadTab(manual){
   if(m==='gainers'){
    const all=[];let shown=false;
    for(const u of[epPages('trending',6),epPages('volume',6),epPages('txns',3)].flat()){
-    all.push(...await fetchPoolsRetry(u,all.length?1:3).catch(()=>[]));await sleep(200);
+    all.push(...await fetchPoolsRetry(u,3).catch(()=>[]));await sleep(650);
     const part=dedupeByToken(all.filter(x=>+x.liq>=10000&&!absurdChg(x)),{bySymbol:true});
-    if(!shown&&part.length>=60){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
+    if(part.length>=20){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
     if(part.length>=130)break}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=dedupeByToken([...seen.values()].filter(x=>+x.liq>=10000&&!absurdChg(x)),{bySymbol:true});
@@ -1030,20 +1031,24 @@ async function loadTab(manual){
   }else{
    const all=[];const SECOND={trending:'volume',volume:'txns',new:'trending'};
    let shown=false;
-   for(const u of epPages(m,10)){const got=await fetchPoolsRetry(u,all.length?1:3).catch(()=>[]);all.push(...got);await sleep(200);
+   for(const u of epPages(m,10)){let got=null;try{got=await fetchPoolsRetry(u,3)}catch(e){got=null}
+    if(got)all.push(...got);await sleep(650);
     const part=dedupeByToken(all,{bySymbol:true});
-    if(!shown&&part.length>=60){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
-    if(part.length>=125||got.length<20)break}
+    if(part.length>=15){shown=true;show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`)}
+    if(part.length>=125)break;
+    if(got&&got.length<20&&part.length>=100)break}
    if(dedupeByToken(all,{bySymbol:true}).length<110&&SECOND[m]){
-    for(const u of epPages(SECOND[m],5)){all.push(...await fetchPoolsRetry(u,1).catch(()=>[]));await sleep(200);
-     if(dedupeByToken(all,{bySymbol:true}).length>=125)break}}
+    for(const u of epPages(SECOND[m],5)){all.push(...await fetchPoolsRetry(u,3).catch(()=>[]));await sleep(650);
+     const part=dedupeByToken(all,{bySymbol:true});
+     if(part.length>=15)show(part,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）· 加载更多中…`);
+     if(part.length>=125)break}}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=dedupeByToken([...seen.values()],{bySymbol:true});
    if(list.length<110)list=await dexTopUp(seen,list,120); /* multi-page + multi-list merge, target 100+ deduped */
    if(!list.length)throw new Error('GeckoTerminal 无数据');
   }
   if(seq!==loadSeq)return;
-  retryN=0;saveCache(m,list);show(list,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）`);
+  retryN=0;saveCache(m,list);show(list,'GeckoTerminal',`更新于 ${nowBj()}（北京时间）`);if(list.length<100)scheduleRetry();
  }catch(e1){
   try{const list=await fetchDexFallback(m);if(seq!==loadSeq)return;
    saveCache(m,list);show(list,'DexScreener（备用）',`主源${errKind(e1)}，已切换备用 · 更新于 ${nowBj()}（北京时间）`);scheduleRetry();
