@@ -993,9 +993,9 @@ async function fetchWatchPools(){
  }).filter(Boolean);
 }
 let loadSeq=0,retryTimer=null,retryN=0,loadingSeq=0;const tabCache={};
-/* V0.5.28: repo-build snapshot (lists.json, hourly) renders tab switches instantly;
+/* V0.5.29: repo-build snapshot (lists.json, hourly) renders tab switches instantly;
    live GeckoTerminal refresh continues in background and overwrites. ?v= busts CDN. */
-const BSC_VER='V0.5.28';let snapPromise=null;
+const BSC_VER='V0.5.29';let snapPromise=null;
 function fetchListsSnap(){if(!snapPromise)snapPromise=fetch('lists.json?v='+BSC_VER,{cache:'no-cache'})
  .then(r=>r.ok?r.json():null).catch(()=>null);return snapPromise}
 fetchListsSnap();
