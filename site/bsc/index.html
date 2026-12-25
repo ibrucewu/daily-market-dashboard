@@ -1009,9 +1009,9 @@ async function fetchWatchPools(){
  }).filter(Boolean);
 }
 let loadSeq=0,retryTimer=null,retryN=0,loadingSeq=0;const tabCache={};
-/* V0.5.28: repo-build snapshot (lists.json, hourly) renders tab switches instantly;
+/* V0.5.29: repo-build snapshot (lists.json, hourly) renders tab switches instantly;
    live GeckoTerminal refresh continues in background and overwrites. ?v= busts CDN. */
-const BSC_VER='V0.5.28';let snapPromise=null;
+const BSC_VER='V0.5.30';let snapPromise=null;
 function fetchListsSnap(){if(!snapPromise)snapPromise=fetch('lists.json?v='+BSC_VER,{cache:'no-cache'})
  .then(r=>r.ok?r.json():null).catch(()=>null);return snapPromise}
 fetchListsSnap();
@@ -1026,7 +1026,10 @@ async function loadTab(manual){
  if(cached&&Date.now()-cached.ts<30000&&!manual){pools=cached.pools;page=1;render();
   $('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">'+esc(cached.label+' · '+pools.length+' 个代币 · 更新于 '+cached.time+'（北京时间）· 来源 '+cached.src)+'</span>';return;}
  if(!manual||!pools.length){pools=[];$('#pager').innerHTML='';$('#meta').innerHTML='<span class="live-dot"></span><span class="meta-text">加载中…</span>';$('#listWrap').innerHTML=Array.from({length:8},()=>'<div class="skel-row"><div class="skel" style="width:44px;height:44px;border-radius:13px;flex:none"></div><div style="flex:1"><div class="skel" style="width:42%;height:15px"></div><div class="skel" style="width:64%;height:12px;margin-top:8px"></div></div><div><div class="skel" style="width:64px;height:15px;margin-left:auto"></div><div class="skel" style="width:48px;height:12px;margin:8px 0 0 auto"></div></div></div>').join('');}
- const show=(list,src,note)=>{if(seq!==loadSeq)return;pools=m==='watch'?list:dedupeByToken(list,{bySymbol:true});tabCache[m]={pools:pools.slice(),ts:Date.now(),src,label,time:nowBj()};
+ const show=(list,src,note)=>{if(seq!==loadSeq)return;let next=m==='watch'?list:dedupeByToken(list,{bySymbol:true});
+  /* V0.5.30 never shrink visibly: partial live (<80% of shown snapshot) merges into it, live rows first */
+  if(m!=='watch'&&pools.length>=60&&next.length<pools.length*0.8)next=dedupeByToken([...next,...pools],{bySymbol:true});
+  pools=next;tabCache[m]={pools:pools.slice(),ts:Date.now(),src,label,time:nowBj()};
   if(m==='gainers'){sortMode='chg';$('#sortPill .pill-label').textContent='涨幅排序'}
   render();
   /* migrate/enrich stored favorite info from any list we see */
@@ -1063,7 +1066,7 @@ async function loadTab(manual){
     extra.filter(x=>+x.liq>=10000).forEach(x=>list.push(x));}
    if(list.length<40)throw new Error('涨幅榜样本不足 40 条');
   }else{
-   const all=[];const SECOND={trending:'volume',volume:'txns',new:'trending'};
+   const all=[];const SECOND={trending:'volume',volume:'txns'}; /* new: new_pools only, never trending (old BNB/CAKE pools) */
    let shown=false;
    for(const u of epPages(m,10)){if(seq!==loadSeq)return;if(Date.now()>deadline&&dedupeByToken(all,{bySymbol:true}).length>=40)break;let got=null;try{got=await fetchPoolsRetry(u,2)}catch(e){got=null}
     if(got)all.push(...got);await sleep(300);if(seq!==loadSeq)return;
@@ -1078,7 +1081,7 @@ async function loadTab(manual){
      if(part.length>=125)break}}
    const seen=new Map();all.forEach(x=>{if(x.address&&!seen.has(x.address.toLowerCase()))seen.set(x.address.toLowerCase(),x)});
    list=dedupeByToken([...seen.values()],{bySymbol:true});
-   if(list.length<110)list=await dexTopUp(seen,list,120,seq); /* multi-page + multi-list merge, target 100+ deduped */
+   if(list.length<110&&m!=='new')list=await dexTopUp(seen,list,120,seq); /* multi-page + multi-list merge, target 100+ deduped */
    if(!list.length)throw new Error('GeckoTerminal 无数据');
   }
   if(seq!==loadSeq)return;
@@ -1098,7 +1101,10 @@ async function loadTab(manual){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.view==='brief'){showView('viewBrief');renderBrief();return}
  if(b.dataset.view==='subscribe'){showView('viewSubscribe');renderSubscribe();return}
- if(b.dataset.tab===mode&&pools.length)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;page=1;loadTab();});
+ if(b.dataset.tab===mode&&pools.length)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.tab;page=1;
+ sortMode={trending:'hot',new:'new',gainers:'chg',volume:'vol',watch:'hot'}[mode]||'hot';
+ const sl=$('#sortPill .pill-label');if(sl)sl.textContent=SORTS.find(x=>x[0]===sortMode)[1];
+ loadTab();});
 $('#periodPill').onclick=()=>openSheet();
 $('#sortPill').onclick=()=>openSheet();
 $('#mcapPill').onclick=()=>openSheet();

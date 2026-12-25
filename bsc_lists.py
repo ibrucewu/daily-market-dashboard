@@ -20,10 +20,10 @@ OUT = Path(__file__).parent / "site" / "bsc" / "lists.json"
 PREV_URL = "https://ibrucewu.github.io/daily-market-dashboard/bsc/lists.json"
 API = "https://api.geckoterminal.com/api/v2/networks/bsc/{}?page={}&include=base_token"
 ENDPOINTS = {
-    "trending": ("trending_pools", 8),
-    "new": ("new_pools", 8),
-    "volume": ("pools?sort=h24_volume_usd_desc", 8),
-    "txns": ("pools?sort=h24_tx_count_desc", 4),
+    "trending": ("trending_pools", 10),
+    "new": ("new_pools", 10),
+    "volume": ("pools?sort=h24_volume_usd_desc", 10),
+    "txns": ("pools?sort=h24_tx_count_desc", 6),
 }
 
 
@@ -119,7 +119,7 @@ def collect(path, pages):
             rows.extend(normalize(payload))
         if len(dedupe(rows)) >= 130:
             break
-        time.sleep(0.65)
+        time.sleep(1.0)
     return rows
 
 
@@ -141,13 +141,21 @@ def main():
     }
     gain_pool = dedupe(raw["trending"] + raw["volume"] + raw["txns"])
     lists["gainers"] = sorted(
-        [p for p in gain_pool if fnum(p.get("liq")) >= 10000 and not absurd(p)],
+        [p for p in gain_pool if fnum(p.get("liq")) >= 10000 and abs(fnum((p.get("chg") or {}).get("h24"))) <= 1000],
         key=lambda p: fnum((p.get("chg") or {}).get("h24")), reverse=True)
     prev = previous_lists()
     for k in list(lists):
-        if len(lists[k]) < 100 and len(prev.get(k) or []) > len(lists[k]):
-            print(f"bsc_lists {k}: {len(lists[k])} fresh <100, keeping previous {len(prev[k])}")
-            lists[k] = prev[k]
+        if len(lists[k]) < 120 and prev.get(k):
+            merged = dedupe(lists[k] + prev[k])
+            if k == "gainers":
+                merged = [p for p in merged if abs(fnum((p.get("chg") or {}).get("h24"))) <= 1000]
+                merged.sort(key=lambda p: fnum((p.get("chg") or {}).get("h24")), reverse=True)
+            print(f"bsc_lists {k}: {len(lists[k])} fresh, merged with previous -> {len(merged)}")
+            lists[k] = merged
+        if k == "new":  # pool-age order must survive prev-merge
+            lists[k].sort(key=lambda p: p.get("created") or "", reverse=True)
+        if k == "volume":
+            lists[k].sort(key=lambda p: fnum(p.get("vol24h")), reverse=True)
         lists[k] = lists[k][:160]
     if not any(lists.values()):
         print("bsc_lists: no data, snapshot not written")
