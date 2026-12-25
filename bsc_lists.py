@@ -152,6 +152,10 @@ def main():
                 merged.sort(key=lambda p: fnum((p.get("chg") or {}).get("h24")), reverse=True)
             print(f"bsc_lists {k}: {len(lists[k])} fresh, merged with previous -> {len(merged)}")
             lists[k] = merged
+        if k == "new":  # pool-age order must survive prev-merge
+            lists[k].sort(key=lambda p: p.get("created") or "", reverse=True)
+        if k == "volume":
+            lists[k].sort(key=lambda p: fnum(p.get("vol24h")), reverse=True)
         lists[k] = lists[k][:160]
     if not any(lists.values()):
         print("bsc_lists: no data, snapshot not written")
