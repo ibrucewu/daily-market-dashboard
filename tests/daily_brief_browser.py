@@ -154,6 +154,20 @@ try:
             assert not errors,errors
             page.screenshot(path=out/f"v5-brief-{w}-{mode}.png")
             page.close()
+        # V0.5.38 QA P0: English brief fully translated; historical
+        # fixture has no analysisEn -> unavailable notice, no Chinese body.
+        page=browser.new_page(viewport={"width":390,"height":844},locale="en-US")
+        page.route("https://ibrucewu.github.io/**",official_fixture)
+        page.goto(url+"?preview=1")
+        page.locator("#report").wait_for(state="visible")
+        text=page.locator("#report").inner_text()
+        assert "Morning Brief" in text and "Beijing time (UTC+8)" in text,text[:300]
+        assert "English version unavailable" in text
+        assert "Market summary" in text and "USDT" in text
+        import re
+        assert not re.search(r"[\u4e00-\u9fff]",text),[c for c in text if '\u4e00'<=c<='\u9fff'][:20]
+        page.screenshot(path=out/"daily-brief-en-390.png",full_page=True)
+        page.close()
         browser.close()
 finally:
     server.shutdown()

@@ -1149,21 +1149,34 @@ document.addEventListener('click',e=>{
   navigate(k?'#'+id+'/'+k:b.hash,true)
 })
 window.onpopstate=e=>navigate(location.hash||'#home',false,e.state)
-/* Brief edition by Beijing slot: 01:30 夜报 / 07:30 早报 / 13:30 午报 / 19:30 晚报. */
+/* Brief edition by Beijing slot: 01:30 夜报 / 07:30 早报 / 13:30 午报 / 19:30 晚报.
+   Badge/entry always show the edition actually published (latest brief
+   generatedAt), never the current clock slot before it exists. */
 function briefEdition(at){
-  const parts=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(at)
+  const parts=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(at)
   const v=t=>+parts.find(p=>p.type===t).value
   const mins=(v('hour')%24)*60+v('minute')
-  const name=mins>=19*60+30||mins<90?'晚报':mins>=13*60+30?'午报':mins>=7*60+30?'早报':'夜报'
-  return {name,label:v('month')+'月'+v('day')+'日'+name}
+  let name,dayOffset=0
+  if(mins>=19*60+30)name='晚报'
+  else if(mins>=13*60+30)name='午报'
+  else if(mins>=7*60+30)name='早报'
+  else if(mins>=90)name='夜报'
+  else{name='晚报';dayOffset=-1}
+  const d=new Date(Date.UTC(v('year'),v('month')-1,v('day')+dayOffset))
+  const en={早报:'Morning Brief',午报:'Midday Brief',晚报:'Evening Brief',夜报:'Night Brief'}[name]
+  return {name,en,label:(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'+name,
+    labelEn:d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+' '+en}
 }
 function syncNavEdition(at){
   const badge=document.querySelector('#navEdition')
-  if(!badge)return
-  badge.textContent=briefEdition(at||new Date()).name
+  if(!badge||!at)return
+  const ed=briefEdition(at)
+  badge.textContent=(typeof english!=='undefined'&&english)?ed.en.replace(' Brief',''):ed.name
   badge.hidden=false
 }
-syncNavEdition()
+fetch('api/v1/daily-brief/latest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+  if(d?.generatedAt)syncNavEdition(new Date(d.generatedAt))
+}).catch(()=>{})
 function render(data){
   const initialLoad=!snapshot
   if(snapshot?.updated===data.updated)return
@@ -1203,8 +1216,7 @@ function render(data){
     entry.hidden=!bValid
     if(bValid){
       const ed=briefEdition(new Date(b.generatedAt))
-      $('#briefEntryMeta').textContent=(typeof english!=='undefined'&&english?'Today\'s brief · '+ed.label.replace(/(\d+)月(\d+)日/,'$1/$2 '):'今日简报 · '+ed.label)
-      syncNavEdition(new Date(b.generatedAt))
+      $('#briefEntryMeta').textContent=(typeof english!=='undefined'&&english?'Latest brief · '+ed.labelEn:'最新简报 · '+ed.label)
     }
   }
   if (bValid) {

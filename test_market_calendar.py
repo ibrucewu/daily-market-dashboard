@@ -63,6 +63,15 @@ class CalendarTest(unittest.TestCase):
         self.assertEqual(facts["marketCalendar"]["summary"], summary("2026-12-25"))
         self.assertIn("美股 / 欧股 / 港股休市", rule_analysis(facts)["overview"])
 
+    def test_weekend_rows_closed_with_previous_trading_day(self):
+        now = datetime(2026, 12, 26, 10, 56, tzinfo=ZoneInfo("Asia/Shanghai"))  # Saturday
+        data = {"quotes": {"SP500": {"price": 7430.93, "changePercent": 0.71,
+                                     "asOf": "2026-12-24", "dataStatus": "closed"}}}
+        facts = make_facts(data, now, {})
+        spx = next(r for r in facts["stocks"] if r["id"] == "SP500")
+        self.assertEqual(spx["marketStatus"], "closed")
+        self.assertEqual(spx["closeDate"], "2026-12-24")
+
 
 if __name__ == "__main__":
     unittest.main()
