@@ -15,7 +15,7 @@ const RPC_RECENT_BLOCKS=5000;
 const PRICE_USDT=4.99,PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,COUPON=Object.freeze({code:'ATLAS3',offUsdt:3,wei:199n*10n**16n});let couponApplied=false;const effUsdt=()=>couponApplied?1.99:4.99,effWei=()=>couponApplied?COUPON.wei:PRICE_WEI,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
 const CHAIN_NAMES={'0x38':'BSC（BNB Chain）','0x1':'以太坊 Ethereum','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa':'Optimism'};
 const $=s=>document.querySelector(s);
-const PW_EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
+const PW_EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v==='en')return true;if(v==='zh')return false}catch{}return !/^zh/i.test(navigator.language||'zh')})();
 const T=(zh,en)=>PW_EN?en:zh;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
