@@ -31,7 +31,7 @@ EVENTS = [
 class AnalyticsInstallTest(unittest.TestCase):
     def test_home_and_brief_load_analytics(self):
         for page in (HOME, BRIEF):
-            self.assertIn('src="analytics.js?v=3"', page)
+            self.assertIn('src="analytics.js?v=4"', page)
             self.assertIn('src="paywall.js?v=14"', page)
             self.assertIn("gtm.js?id=GTM-5QM4V4M3", page)
             self.assertIn("gtag/js?id=G-47YGED109T", page)
@@ -109,7 +109,7 @@ class AnalyticsInstallTest(unittest.TestCase):
         self.assertIn("requestAnimationFrame(depthCheck)", SCRIPT)
 
     def test_version_bumped(self):
-        self.assertIn("iteration:'V0.5.38'", BRAND)
+        self.assertIn("iteration:'V0.5.39'", BRAND)
 
 
 if __name__ == "__main__":

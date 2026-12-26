@@ -11,7 +11,7 @@ BRAND = (ROOT / "site/brand.js").read_text(encoding="utf-8")
 
 class BriefEntryTest(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertIn("V0.5.38", BRAND)
+        self.assertIn("V0.5.39", BRAND)
 
     def test_first_screen_entry_card(self):
         self.assertIn('id="briefEntry"', INDEX)
@@ -49,6 +49,18 @@ class BriefEntryTest(unittest.TestCase):
         # price wording unchanged
         self.assertIn("T('首发价','Launch price')+' 4.99", PAYWALL_JS)
         self.assertIn("ATLAS3", PAYWALL_JS)
+
+    def test_qa_p0_v0538(self):
+        brief=(ROOT/"site/daily-brief.js").read_text(encoding="utf-8")
+        gear=(ROOT/"site/settings.svg").read_text(encoding="utf-8")
+        feedback=(ROOT/"site/feedback.js").read_text(encoding="utf-8")
+        for text in ("Morning Brief","Midday Brief","Evening Brief","Night Brief",
+                     "Market summary","English version unavailable",
+                     "Beijing time (UTC+8)","last close","'USDT'"):
+            self.assertIn(text,brief)
+        self.assertIn("19.4 15",gear)  # toothed cog, not a sun
+        self.assertIn("formsubmit.co/ajax/bwdesign@muse.ai",feedback)
+        self.assertIn("api/v1/daily-brief/latest.json",ATLAS_JS)  # actual edition
 
     def test_no_banned_copy_in_new_surfaces(self):
         for text in (INDEX, PAYWALL_JS):
