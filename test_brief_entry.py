@@ -11,7 +11,7 @@ BRAND = (ROOT / "site/brand.js").read_text(encoding="utf-8")
 
 class BriefEntryTest(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertIn("V0.5.40", BRAND)
+        self.assertIn("V0.5.41", BRAND)
 
     def test_first_screen_entry_card(self):
         self.assertIn('id="briefEntry"', INDEX)
@@ -69,3 +69,9 @@ class BriefEntryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BriefEditionConsistencyTest(unittest.TestCase):
+    def test_entry_edition_from_archive_not_summary(self):
+        self.assertIn("dailyBriefArchive", ATLAS_JS)
+        self.assertIn("briefEdition(new Date(briefAt))", ATLAS_JS)
+        self.assertNotIn("briefEdition(new Date(b.generatedAt))", ATLAS_JS)

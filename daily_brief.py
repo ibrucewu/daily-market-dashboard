@@ -373,8 +373,9 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
     old_today=archive.get(today,{})
     # Legacy date-only attempts are migrated conservatively; no repeat on deployment day.
     legacy_attempt=attempt==today
-    paid=enabled and key and due and allow_paid and not legacy_attempt and attempt!=slot and not (
-        old_today.get("model")==MODEL and report_slot(old_today)==slot)
+    force=env.get("DAILY_BRIEF_FORCE")=="true"  # manual one-click re-issue
+    paid=enabled and key and due and allow_paid and (force or (not legacy_attempt and attempt!=slot and not (
+        old_today.get("model")==MODEL and report_slot(old_today)==slot)))
     provisional=enabled and (not archive or (due and not key and (
         not old_today or (old_today.get("analysisMode")=="rules" and report_slot(old_today)!=slot))))
     if paid or provisional:
@@ -401,6 +402,12 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
         label_holidays(archive[today].get("stocks", []) + archive[today].get("supplementalStocks", []), now.date())
     dates=sorted(archive,reverse=True)[:365]
     archive={d:archive[d] for d in dates}
+    # Stale-edition alarm: latest brief must match the current Beijing slot.
+    if slot and dates:
+        latest_slot=report_slot(archive[dates[0]])
+        if latest_slot!=slot:
+            print(f"::warning title=ATLAS brief stale::latest={latest_slot} expected={slot}; "
+                  "re-run Market daily workflow (workflow_dispatch) to re-issue")
     data["dailyBriefArchive"]=archive
     data["dailyBriefAttempt"]=attempt
     def write(path,obj):
