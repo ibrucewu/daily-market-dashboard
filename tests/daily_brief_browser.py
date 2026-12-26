@@ -83,7 +83,7 @@ try:
             assert page.locator('#report .field').count()>=1
             assert page.evaluate("getComputedStyle(document.querySelector('#report .field-name')).fontWeight")=='700'
             assert page.evaluate("document.querySelector('#report .field .metric').className.trim()")=='metric'
-            assert page.locator("#section-5 h2").inner_text()=="05 美联储利率"
+            assert page.locator("#section-5 h2").inner_text()=="美联储利率"
             # V0.5.3: sticky brief title has opaque background cover.
             assert page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('#section-5 h2'));return c.position==='sticky'&&c.backgroundColor!=='rgba(0, 0, 0, 0)'})()")
             assert page.locator("#section-8 .card").count()==0

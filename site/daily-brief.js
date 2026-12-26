@@ -40,7 +40,7 @@ const cap=t=>`<p class="caption">${esc(t)}</p>`;
 const para=t=>t?String(t).split('\n').filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join(''):'';
 const card=(title,body)=>`<div class="card">${title?`<div class="card-title">${esc(title)}</div>`:''}${body}</div>`;
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
-const section=(n,title,body)=>`<section id="section-${Number(n)}"><h2>${n} ${esc(title)}</h2>${body}</section>`;
+const section=(n,title,body)=>`<section id="section-${Number(n)}"><h2>${esc(title)}</h2>${body}</section>`;
 const status=r=>r.status==='stale'||r.status==='fallback'?'上期':r.status==='intraday'||r.status==='live'?'盘中':r.status==='closed'?'休市':'';
 const marketTag=r=>{if(r.marketStatus==='closed'){const m=String(r.closeDate||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return '休市'+(m?' · '+Number(m[2])+'月'+Number(m[3])+'日收盘':'')}if(r.marketStatus==='early')return '提前收盘'+(r.earlyClose?.time?'（'+r.earlyClose.time+'）':'');return ''};
 const selectRows=(rows,ids)=>ids.map(id=>rows.find(r=>r.id===id)).filter(Boolean);

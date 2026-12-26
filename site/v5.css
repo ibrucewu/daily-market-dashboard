@@ -1092,3 +1092,20 @@ html[data-mode=dark] #settingsDialog .ios-switch{background:#39393d}
  .v5 #page-heading{padding-right:64px}
  .v5 .mast{padding-right:56px}
 }
+
+/* V0.5.37 feedback entry bottom-right */
+#feedbackBtn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:59;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--v5-edge,rgba(0,0,0,.08));background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+#feedbackBtn:active{transform:scale(.96)}
+@media(min-width:768px){#feedbackBtn{bottom:24px}}
+#feedbackDialog{width:min(440px,92vw);border:0;border-radius:20px;padding:22px;background:#f2f2f7;color:#000}
+#feedbackDialog::backdrop{background:rgba(0,0,0,.45)}
+#feedbackDialog h3{margin:0 0 14px;font-size:18px}
+#feedbackDialog label{display:block;font-size:13px;color:#666;margin-bottom:12px}
+#feedbackDialog textarea,#feedbackDialog input[type=text]{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid rgba(0,0,0,.1);border-radius:12px;background:#fff;color:#000;font-size:15px;box-sizing:border-box}
+#fbMsg{font-size:13px;color:#007aff;min-height:18px}
+.fb-actions{display:flex;justify-content:flex-end;gap:10px}
+.fb-actions button{padding:9px 20px;border-radius:999px;border:0;font-size:14px;font-weight:600;cursor:pointer}
+#fbCancel{background:rgba(0,0,0,.06);color:#000}
+#fbSubmit{background:#007aff;color:#fff}
+html[data-mode=dark] #feedbackDialog{background:#1c1c1e;color:#fff}
+html[data-mode=dark] #feedbackDialog textarea,html[data-mode=dark] #feedbackDialog input[type=text]{background:#2c2c2e;color:#fff;border-color:rgba(255,255,255,.12)}
