@@ -1109,3 +1109,18 @@ html[data-mode=dark] #settingsDialog .ios-switch{background:#39393d}
 #fbSubmit{background:#007aff;color:#fff}
 html[data-mode=dark] #feedbackDialog{background:#1c1c1e;color:#fff}
 html[data-mode=dark] #feedbackDialog textarea,html[data-mode=dark] #feedbackDialog input[type=text]{background:#2c2c2e;color:#fff;border-color:rgba(255,255,255,.12)}
+
+/* V0.5.42: theme-aware gear/feedback, H5 full-width feedback sheet, toast */
+#settingsGear,#feedbackBtn{background:color-mix(in srgb,var(--card-bg,#fff) 88%,transparent);color:var(--ink,inherit)}
+html[data-mode=dark] #settingsGear,html[data-mode=dark] #feedbackBtn{background:rgba(44,44,46,.88);color:#fff;border-color:rgba(255,255,255,.16)}
+@media(prefers-color-scheme:dark){html[data-mode=auto] #settingsGear,html[data-mode=auto] #feedbackBtn{background:rgba(44,44,46,.88);color:#fff;border-color:rgba(255,255,255,.16)}
+html[data-mode=auto] #feedbackDialog{background:#1c1c1e;color:#fff}
+html[data-mode=auto] #feedbackDialog textarea,html[data-mode=auto] #feedbackDialog input[type=text]{background:#2c2c2e;color:#fff;border-color:rgba(255,255,255,.12)}
+html[data-mode=auto] #feedbackDialog label{color:#ebebf599}
+html[data-mode=auto] #fbCancel{background:rgba(255,255,255,.12);color:#fff}}
+html[data-mode=dark] #feedbackDialog label{color:#ebebf599}
+html[data-mode=dark] #fbCancel{background:rgba(255,255,255,.12);color:#fff}
+#fbSubmit:disabled{opacity:.55;cursor:wait}
+#feedbackToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translate(-50%,16px);z-index:80;padding:11px 18px;border-radius:999px;background:#1c1c1e;color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#feedbackToast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:767px){#feedbackDialog{inset:auto 0 0;width:100%;max-width:none;margin:0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-sizing:border-box}}

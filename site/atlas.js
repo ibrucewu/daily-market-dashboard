@@ -1009,11 +1009,11 @@ function other(p){
   if(id==='news'){
     const source=p.linked?matchingNews(newsData,p.linked.keys):newsData
     const news=source.filter(n=>n.url?.startsWith('https://')&&(p.linked?beijing(n.published)>=p.linked.start&&beijing(n.published)<=p.linked.end:inRange(beijing(n.published))))
-    p.el.querySelector('h2').textContent=p.linked?'相关快讯':'今日快讯'
+    p.el.querySelector('h2').textContent=english?(p.linked?'Related news':"Today's news"):(p.linked?'相关快讯':'今日快讯')
     if(p.linked)p.coverage.innerHTML=esc(p.linked.keys.map(k=>assets[k].name).join('、')+' · '+p.linked.start+' — '+p.linked.end)+' <button data-unlink>查看全部</button>'
     const seenTitles=new Set(),uniqueNews=news.filter(n=>{const keys=[n.title,n.titleZh].filter(Boolean).map(t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''));if(keys.some(k=>seenTitles.has(k)))return false;keys.forEach(k=>seenTitles.add(k));return true})
     const items=uniqueNews.sort((a,b)=>(b.importance==='high')-(a.importance==='high')||Date.parse(b.published)-Date.parse(a.published))
-    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>{const m=time(n.published).match(/(AM|PM) (\d+):(\d+)/);const clock=m?`<span>${m[1]}</span><span>${m[2].padStart(2,'0')}:${m[3]}</span>`:'';return `<article><time>${clock}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span>${n.status==='fallback'?' · 上期':''}</small></div></article>`}).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
+    body.innerHTML=items.length?'<div class="feed">'+items.map(n=>{const m=time(n.published).match(/(AM|PM) (\d+):(\d+)/);const clock=m?`<span>${m[1]}</span><span>${m[2].padStart(2,'0')}:${m[3]}</span>`:'';return `<article><time>${clock}</time><div><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(english?n.title:n.titleZh||n.title)} ↗</a>${n.summary&&!english?'<p>'+esc(n.summary)+'</p>':''}<small>${n.importance==='high'?'<b class="news-tag important">重磅</b>':''}<span class="news-tag">${esc(topicName(n.category))}</span>${n.status==='fallback'?' · 上期':''}</small></div></article>`}).join('')+'</div>':p.linked?'暂无相关快讯':'今日暂无快讯'
   }
   if(id==='calendar'){
     const seenEvents=new Set();body.innerHTML=(snapshot.calendar||[]).filter(e=>{const k=e.title+'|'+e.start;return !seenEvents.has(k)&&seenEvents.add(k)}).filter(e=>inRange(beijing(e.start))).map(e=>`<details><summary>${time(e.start)} · ${esc(e.title)}</summary>来源未提供历史、实际与预期对比</details>`).join('')||'所选日期暂无已核实日程　<button data-week>本周 →</button>'
@@ -1224,20 +1224,25 @@ function render(data){
   }
   if (bValid) {
     const sent = $('#briefing-sentiment')
-    sent.textContent = b.sentiment || ''
+    sent.textContent = (typeof english!=='undefined'&&english)?({'风险偏好回暖':'Risk-on','避险情绪升温':'Risk-off','通胀担忧抬头':'Inflation worries','震荡分化':'Mixed','观望等待':'Wait-and-see'}[b.sentiment]||'Market mood'):(b.sentiment || '')
     sent.hidden = !b.sentiment
     sent.className = 'badge badge-' + statusTone(b.sentiment || '')
     const cleanBrief=v=>String(v??'').split(/(?<=[。；\n])/).filter(p=>!/买入|卖出|加仓|减仓|增持|减持|建仓|清仓|抄底|逃顶|看多|看空|做多|做空|止损|止盈|逢低|追高|抛售|布局|建议|推荐|值得关注|可以关注|谨慎参与|积极参与/.test(p)).join('').trim()
-    $('#briefing-headline').textContent = (typeof english!=='undefined'&&english&&b.headlineEn)?b.headlineEn:cleanBrief(b.headline)
+    $('#briefing-headline').textContent = (typeof english!=='undefined'&&english)?(b.headlineEn||'Global market summary'):cleanBrief(b.headline)
     const entryHeadline=$('#briefEntryHeadline')
-    if(entryHeadline)entryHeadline.textContent=(typeof english!=='undefined'&&english&&b.headlineEn)?b.headlineEn:cleanBrief(b.headline)
-    $('#briefing-summary').textContent = (typeof english!=='undefined'&&english&&b.summaryEn)?b.summaryEn:cleanBrief(b.summary)
-    $('#briefing-highlights').innerHTML = b.highlights.map(h=>
-      `<div class="briefing-card"><strong>${escapeText(cleanBrief(h.topic))}</strong><p>${escapeText(cleanBrief(h.text))}</p></div>`
-    ).join('')
-    const wp = (b.watchpoints || []).map(cleanBrief).filter(Boolean)
+    if(entryHeadline)entryHeadline.textContent=(typeof english!=='undefined'&&english)?(b.headlineEn||'Global market summary'):cleanBrief(b.headline)
+    $('#briefing-summary').textContent = (typeof english!=='undefined'&&english)?(b.summaryEn||'English summary updating — market data below is shown in English.'):cleanBrief(b.summary)
+    const topicEn={'美股':'US equities','半导体':'Semiconductors','加密':'Crypto','加密货币':'Crypto','外汇':'FX','美债':'US bonds','黄金':'Gold','原油':'Oil','宏观':'Macro','亚太':'Asia Pacific','欧洲':'Europe','A股':'China A-shares','港股':'Hong Kong'}
+    $('#briefing-highlights').innerHTML = b.highlights.map(h=>{
+      const en=typeof english!=='undefined'&&english
+      const topic=en?(h.topicEn||topicEn[h.topic]||'Markets'):cleanBrief(h.topic)
+      const text=en?(h.textEn||''):cleanBrief(h.text)
+      return `<div class="briefing-card"><strong>${escapeText(topic)}</strong>${text?`<p>${escapeText(text)}</p>`:''}</div>`
+    }).join('')
+    const enMode=typeof english!=='undefined'&&english
+    const wp = (enMode?(b.watchpointsEn||[]):(b.watchpoints || []).map(cleanBrief)).filter(Boolean)
     $('#briefing-watch').innerHTML = wp.length
-      ? '<h4>数据小结</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
+      ? '<h4>'+(enMode?'Data summary':'数据小结')+'</h4><ul>' + wp.map(w=>'<li>'+escapeText(w)+'</li>').join('') + '</ul>'
       : ''
   }
   if($('#crypto-history'))observer.unobserve($('#crypto-history'))
@@ -1245,14 +1250,14 @@ function render(data){
   const sentCards = [['us', data?.sentiment?.us], ['cn', data?.sentiment?.cn], ['crypto', data?.sentiment?.crypto]]
     .filter(([, item]) => item && Number.isFinite(item.score) && item.ratingLabel)
   if (!sentCards.length) {
-    sentHost.innerHTML = '<p class="sentiment-empty">暂无可核实恐贪数据</p>'
+    sentHost.innerHTML = '<p class="sentiment-empty">'+(english?'No verified sentiment data':'暂无可核实恐贪数据')+'</p>'
   } else {
     sentHost.innerHTML = sentCards.map(([key, item]) => {
       const comps = [
-        [key==='crypto'?'前一天':'前收盘', item.previousClose],
-        ['1 周前', item.previous1Week],
-        ['1 月前', item.previous1Month],
-        ['1 年前', item.previous1Year],
+        [english?(key==='crypto'?'Yesterday':'Prev close'):(key==='crypto'?'前一天':'前收盘'), item.previousClose],
+        [english?'1W ago':'1 周前', item.previous1Week],
+        [english?'1M ago':'1 月前', item.previous1Month],
+        [english?'1Y ago':'1 年前', item.previous1Year],
       ].map(([lbl, val]) => {
         const txt = Number.isFinite(val) ? val.toFixed(1) : '—'
         const diff = Number.isFinite(val) ? item.score - val : null
@@ -1270,7 +1275,7 @@ function render(data){
       return `<div class="sentiment-card">
         <div class="sentiment-head">
           <h3>${esc(item.name)}</h3>
-          <small>满分 100</small>
+          <small>${english?'out of 100':'满分 100'}</small>
         </div>
         ${sentimentGauge(item.score, item.ratingLabel)}
         <div class="sentiment-hist">${comps}</div>
@@ -1281,7 +1286,7 @@ ${key==='crypto'?'<div class="plot" id="crypto-history"></div>':`<div class="com
   renderMap()
   const history=$('#crypto-history')
   if(history){
-    plot(history,[{name:'',points:data.sentiment.crypto.history}],'近30日分数')
+    plot(history,[{name:'',points:data.sentiment.crypto.history}],english?'30-day score':'近30日分数')
     observer.observe(history)
   }
   const loads=[]
