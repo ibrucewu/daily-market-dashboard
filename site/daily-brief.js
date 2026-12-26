@@ -6,7 +6,7 @@ const embedded=document.getElementById('daily-brief');
 const officialRoot='/daily-market-dashboard/';
 const validPath=embedded?[officialRoot,officialRoot+'index.html'].includes(location.pathname):location.pathname===officialPath;
 const host=embedded||document;
-const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
+const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v==='en')return true;if(v==='zh')return false}catch{}return !/^zh/i.test(navigator.language||'zh')})();
 if(EN)document.documentElement.lang='en';
 const T=(zh,en)=>EN?en:zh;
 const $=s=>host.querySelector(embedded&&['#status','#archive'].includes(s)?s.replace('#','#brief-'):s);
