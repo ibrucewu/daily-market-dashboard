@@ -71,7 +71,8 @@ try:
             assert page.locator("main").bounding_box()["width"]<=1120
             assert page.locator("#section-1 thead").inner_text().split()==["市场","/","指数","最新点位","涨跌幅"]
             # V0.1.8: dynamic edition title, no emoji/flags, no data-date lines, missing hidden.
-            assert "早报" in page.locator("#report .brief-stamp").inner_text() and page.locator("#report h1").count()==0
+            stamp=page.locator("#report .brief-stamp").inner_text()
+            assert any(e in stamp for e in ("早报","午报","晚报","夜报")) and page.locator("#report h1").count()==0
             # V0.3.1: no toolbar row; stamp carries date select + chevron;
             # section 5 retitled, section 8 inner cycle card gone.
             assert page.locator(".toolbar").count()==0
