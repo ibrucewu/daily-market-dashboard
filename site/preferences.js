@@ -1,5 +1,6 @@
 let currency='CNY'
 let english=false
+let languagePreference='auto'
 let gainColors='intl'
 
 function referencePrice(key){
@@ -92,11 +93,13 @@ function translateNode(node){
 }
 
 function initPreferences(){
-  english=read('atlas-language',null)?read('atlas-language')==='en':!/^zh/i.test(navigator.language||'zh')
+  const savedLanguage=read('atlas-language',null)
+  languagePreference=['auto','zh','en'].includes(savedLanguage)?savedLanguage:'auto'
+  english=languagePreference==='auto'?!/^zh/i.test(navigator.language||'zh'):languagePreference==='en'
   currency=read('atlas-currency','CNY')==='USD'?'USD':'CNY'
   gainColors=read('atlas-colors','intl')==='cn'?'cn':'intl'
   document.documentElement.dataset.colors=gainColors
-  $('#language').value=english?'en':'zh'
+  $('#language').value=languagePreference
   $('#currency').value=currency
   const colors=$('#gainColors');if(colors)colors.value=gainColors
   // Language/currency are staged in the dialog and applied only on 确认;
@@ -116,19 +119,21 @@ function initPreferences(){
 
 function resetSettingsPreferences(){
   const language=$('#language'),currencySelect=$('#currency'),colors=$('#gainColors')
-  if(language)language.value=english?'en':'zh'
+  if(language)language.value=languagePreference
   if(currencySelect)currencySelect.value=currency
   if(colors)colors.value=gainColors
 }
 function applySettingsPreferences(){
-  const nextLanguage=$('#language')?.value||(english?'en':'zh')
+  const selectedLanguage=$('#language')?.value
+  const nextLanguage=['auto','zh','en'].includes(selectedLanguage)?selectedLanguage:languagePreference
   const nextCurrency=$('#currency')?.value==='USD'?'USD':'CNY'
   const nextColors=$('#gainColors')?.value==='cn'?'cn':'intl'
-  const languageChanged=nextLanguage!==(english?'en':'zh')
+  const languageChanged=nextLanguage!==languagePreference
+  const nextEnglish=nextLanguage==='auto'?!/^zh/i.test(navigator.language||'zh'):nextLanguage==='en'
   const currencyChanged=nextCurrency!==currency
   if(nextColors!==gainColors){gainColors=nextColors;save('atlas-colors',gainColors);document.documentElement.dataset.colors=gainColors}
   if(currencyChanged){currency=nextCurrency;save('atlas-currency',currency)}
-  if(languageChanged){save('atlas-language',nextLanguage);location.reload();return}
+  if(languageChanged){save('atlas-language',nextLanguage);languagePreference=nextLanguage;if(nextEnglish!==english){location.reload();return}}
   if(currencyChanged&&snapshot){
     masthead()
     for(const id of ['oil','crypto'])if(panels[id])update(panels[id])

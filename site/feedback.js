@@ -1,7 +1,7 @@
 'use strict';
 /* ATLAS feedback: bottom-right entry, bilingual, mailto to bwdesign@muse.ai */
 (() => {
-const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
+const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v==='en')return true;if(v==='zh')return false}catch{}return !/^zh/i.test(navigator.language||'zh')})();
 const T=(zh,en)=>EN?en:zh;
 const btn=document.createElement('button');btn.id='feedbackBtn';btn.type='button';
 btn.setAttribute('aria-label',T('客服反馈','Feedback'));
