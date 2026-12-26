@@ -19,6 +19,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let walletAddr=(localStorage.getItem('bsc-wallet')||'').toLowerCase()||null;
+let lastPayment=null; /* fresh verified payment only, for analytics; never whitelist/recovery */
 const subKey=()=>walletAddr?('bsc-sub:'+walletAddr):null;
 function subState(){try{const k=subKey();return k?JSON.parse(localStorage.getItem(k)||'null'):null}catch(e){return null}}
 function subActive(){if(isWhitelisted())return true;const st=subState();return !!(st&&st.expiry&&new Date(st.expiry)>new Date())}
@@ -448,6 +449,10 @@ async function mainAction(){
     if(!receipt)await sleep(2000);
    }
    if(verifyReceipt(receipt)){
+    /* Analytics payload: amount + coupon + truncated SHA-256 of the payer
+       address (first 16 hex chars). Raw address / tx hash never leave here. */
+    lastPayment={amountUsdt:effUsdt(),couponUsed:couponApplied?1:0,
+     payerHash:walletAddr?sha256Sync(walletAddr.toLowerCase()).slice(0,16):null,at:Date.now()};
     const expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
     localStorage.setItem(subKey(),JSON.stringify({plan:'annual',priceUsdt:effUsdt(),coupon:couponApplied?COUPON.code:null,txHash:hash,expiry:expiry.toISOString(),verifiedOnChain:true}));
     flow.phase='success';applyGate();renderSheet();
@@ -485,5 +490,7 @@ if(report){
  if(a&&a!==walletAddr){walletAddr=a;localStorage.setItem('bsc-wallet',a)}
  verifyWhitelist();applyGate();
 }catch(e){}})();
-window.ATLAS_PAYWALL={open:openSheet,applyGate,subActive:()=>!!walletAddr&&subActive()};
+window.ATLAS_PAYWALL={open:openSheet,applyGate,subActive:()=>!!walletAddr&&subActive(),
+ /* Consume-once fresh-payment payload for analytics (hash only, no address). */
+ paymentEvent:()=>{const p=lastPayment;lastPayment=null;return p}};
 })();
