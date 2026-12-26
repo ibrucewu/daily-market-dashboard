@@ -387,15 +387,16 @@ def run(data, previous, now, env=None, requester=request_analysis, root=Path("si
         if provisional:
             archive[today]={**facts,"analysis":rule_analysis(facts),"analysisEn":rule_analysis_en(facts),"model":None,"analysisMode":"rules"}
         if paid:
-            attempt=slot
             try:
                 analysis,analysis_en=validate_bilingual(requester(facts,key))
                 archive[today]={**facts,"analysis":analysis,"analysisEn":analysis_en,"model":MODEL,"analysisMode":"ai"}
+                attempt=slot
                 print("Daily Brief: generated",slot)
             except Exception as exc:
-                print("Daily Brief: previous valid report retained;",type(exc).__name__)
-                if not archive:
-                    archive[today]={**facts,"analysis":rule_analysis(facts),"analysisEn":rule_analysis_en(facts),"model":None,"analysisMode":"rules"}
+                # Bilingual rules edition for this slot; attempt stays
+                # unconsumed so the next run retries the AI edition.
+                print("Daily Brief: rules fallback for",slot,type(exc).__name__)
+                archive[today]={**facts,"analysis":rule_analysis(facts),"analysisEn":rule_analysis_en(facts),"model":None,"analysisMode":"rules"}
     if today in archive:
         label_holidays(archive[today].get("stocks", []) + archive[today].get("supplementalStocks", []), now.date())
     dates=sorted(archive,reverse=True)[:365]
