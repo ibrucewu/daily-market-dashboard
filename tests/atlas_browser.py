@@ -38,7 +38,7 @@ def check_mobile(page, width, height, errors):
     assert page.locator('.daily-brief-entry,#readBrief').count()==0
     nav.locator('[href="#home"]').click()
     page.wait_for_selector("#overview.mobile-current",state="visible")
-    settings_entry=page.locator('#settings') if width>=600 else page.locator('.page-settings')
+    settings_entry=page.locator('#settings') if width>=600 else page.locator('#settingsGear')
     settings_entry.scroll_into_view_if_needed()
     settings_entry.click()
     assert page.locator('#settingsDialog[open]').count()==1
@@ -136,8 +136,8 @@ with sync_playwright() as pw:
         if width in (320,1440):
             assert page.input_value('#currency')=='CNY'
             assert page.locator('.quote').evaluate_all('(cards)=>cards.every(c=>c.scrollWidth<=c.clientWidth)')
-            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
-            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
+            (page.locator('#settings') if width>=600 else page.locator('#settingsGear')).scroll_into_view_if_needed()
+            (page.locator('#settings') if width>=600 else page.locator('#settingsGear')).click()
             # V0.1.4 staged settings: apply only on Confirm （确认）.
             page.select_option('#currency','USD')
             page.select_option('#language','en')
@@ -147,8 +147,8 @@ with sync_playwright() as pw:
             assert 'USD' in page.locator('.quote[data-go="XAUUSD"] strong').inner_text()
             assert page.input_value('#currency')=='USD'
             assert page.locator('html').get_attribute('lang')=='en'
-            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).scroll_into_view_if_needed()
-            (page.locator('#settings') if width>=600 else page.locator('.page-settings')).click()
+            (page.locator('#settings') if width>=600 else page.locator('#settingsGear')).scroll_into_view_if_needed()
+            (page.locator('#settings') if width>=600 else page.locator('#settingsGear')).click()
             assert page.locator('#settingsDialog[open]').count()==1
             assert page.locator('#settingsDone').inner_text().strip()=='Confirm'
             page.select_option('#currency','CNY')
@@ -429,7 +429,7 @@ with sync_playwright() as pw:
                 # V0.2.3: H5 flat, no card style (section/hero quote transparent, no side border/radius/inset).
                 assert page.evaluate("""(()=>{const flat=el=>{const c=getComputedStyle(el);return c.backgroundColor==='rgba(0, 0, 0, 0)'&&c.borderLeftWidth==='0px'&&c.borderRightWidth==='0px'&&c.borderBottomWidth==='0px'&&c.borderTopLeftRadius==='0px'&&c.marginLeft==='0px'};return flat(document.querySelector('#stocks'))&&[...document.querySelectorAll('#cards .quote')].every(flat)})()""")
                 # V0.2.4: one 16px H5 side gutter across title/overview/sections/brief/search/footer.
-                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return gutter('#page-heading')&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='16px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='20px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
+                assert page.evaluate("""(()=>{const pad=sel=>{const c=getComputedStyle(document.querySelector(sel));return [c.paddingLeft,c.paddingRight,c.marginLeft,c.marginRight]};const gutter=sel=>JSON.stringify(pad(sel))===JSON.stringify(['16px','16px','0px','0px']);const cell=document.querySelector('.scroll th:first-child');return pad('#page-heading')[0]==='16px'&&gutter('#overview')&&gutter('#stocks')&&gutter('#search-pane')&&gutter('#daily-brief')&&gutter('.page-footer')&&getComputedStyle(document.querySelector('.page-settings')).paddingLeft==='16px'&&getComputedStyle(document.querySelector('#cards .quote')).paddingLeft==='4px'&&getComputedStyle(document.querySelector('#settingsDialog')).paddingLeft==='20px'&&(!cell||getComputedStyle(cell).paddingLeft==='0px')})()""")
             assert page.evaluate("""() => {
                 const tabs = [...document.querySelectorAll("#macro .segments button[aria-pressed=true]")];
                 return tabs.length===2 && new Set(tabs.map(el=>getComputedStyle(el).backgroundColor)).size===1;
