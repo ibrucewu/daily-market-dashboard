@@ -94,25 +94,55 @@ document.addEventListener('input',function(e){
 /* success states via DOM observation (coupon ok / pay success / wallet connected) */
 var seen={};
 function once(key,event,params){if(seen[key])return;seen[key]=1;track(event,params||{})}
-/* paid amount: read the paywall amount element (reflects coupon state at pay time);
-   fall back to deriving from coupon state. No wallet address, no tx hash. */
+/* Fresh-payment params come from the paywall's consume-once paymentEvent()
+   payload (actual amount, coupon flag, payer_hash = first 16 hex chars of
+   SHA-256(payer address)). Raw wallet address / tx hash never reach here.
+   Whitelist unlocks and tx-hash recovery produce no payload, so they never
+   count as revenue. Fallback (older paywall): read the amount element. */
 function payParams(){
+  var hasPaywall=!!(window.ATLAS_PAYWALL&&window.ATLAS_PAYWALL.paymentEvent);
+  var pay=hasPaywall?window.ATLAS_PAYWALL.paymentEvent():null;
+  if(hasPaywall&&!pay)return null; /* whitelist / recovery / already subscribed */
+  if(pay&&pay.amountUsdt>0){
+    return{value:pay.amountUsdt,currency:'USD',currency_code:'USDT',
+      coupon_used:pay.couponUsed?1:0,payer_hash:pay.payerHash||'unknown',
+      _at:pay.at||Date.now()};
+  }
+  var info=document.querySelector('#pwSuccessInfo');
+  if(info&&/白名单/.test(info.textContent))return null;
   var ok=document.querySelector('.coupon-msg.ok,.pw-coupon-msg.ok');
   var coupon=!!(ok&&/优惠码已应用/.test(ok.textContent));
   var el=document.querySelector('#pwAmtV,#payAmtV');
   var value=el?parseFloat(el.textContent):NaN;
   if(!(value>0&&value<1000))value=coupon?1.99:4.99;
   if(value<4.99)coupon=true;
-  /* GA4 currency expects an ISO code and USDT is not one: send currency:'USD'
-     (USDT is USD-pegged, enables GA value/revenue reports at ~1:1) plus the
-     truthful custom param currency_code:'USDT'. */
-  return{value:value,currency:'USD',currency_code:'USDT',coupon_used:coupon};
+  return{value:value,currency:'USD',currency_code:'USDT',
+    coupon_used:coupon?1:0,payer_hash:'unknown',_at:Date.now()};
+}
+function firePaySuccess(){
+  if(seen.pay)return;
+  var p=payParams();
+  if(!p)return;
+  seen.pay=1;
+  var at=p._at;delete p._at;
+  /* GA4 revenue/currency dimensions are computed only from the recommended
+     'purchase' event; a custom pay_success carrying currency:'USD' shows
+     currency=(not set) and revenue 0. Send both: pay_success for the funnel,
+     purchase (value + ISO currency + items) for revenue reporting. USDT is
+     USD-pegged (~1:1); currency_code keeps the truthful unit. */
+  track('pay_success',p);
+  var purchase={transaction_id:(p.payer_hash||'atlas')+'-'+at,
+    value:p.value,currency:'USD',currency_code:'USDT',
+    coupon_used:p.coupon_used,payer_hash:p.payer_hash,
+    items:[{item_id:'atlas-annual',item_name:'ATLAS annual subscription',
+      price:p.value,quantity:1}]};
+  track('purchase',purchase);
 }
 new MutationObserver(function(){
   var ok=document.querySelector('.coupon-msg.ok,.pw-coupon-msg.ok');
   if(ok&&/优惠码已应用/.test(ok.textContent))once('coupon','coupon_applied');
   var succ=document.querySelector('#paySuccessTitle,.pw-success h3');
-  if(succ&&/支付成功/.test(succ.textContent)&&succ.offsetParent!==null)once('pay','pay_success',payParams());
+  if(succ&&/支付成功/.test(succ.textContent)&&succ.offsetParent!==null)firePaySuccess();
   if(/已连接|签名登录成功/.test(document.body.innerText||'')&&page==='bsc')once('wallet','wallet_connected');
 }).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 })();
