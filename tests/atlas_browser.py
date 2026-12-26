@@ -129,7 +129,7 @@ def check_mobile(page, width, height, errors):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'))
     for width, height in [(1440,900), (1280,800), (390,844), (320,760)]:
-        page = browser.new_page(viewport=dict(width=width, height=height), has_touch=width<600)
+        page = browser.new_page(viewport=dict(width=width, height=height), has_touch=width<600, locale='zh-CN')
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='networkidle')

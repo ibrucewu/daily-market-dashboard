@@ -32,7 +32,7 @@ try:
         browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--no-sandbox"])
         # Use the exact production URL with locally served fixtures, keeping
         # the production whitelist strict (no localhost or query bypass).
-        context=browser.new_context()
+        context=browser.new_context(locale="zh-CN")
         context.route("https://ibrucewu.github.io/**",official_fixture)
         blocked=context.new_page()
         requests=[]
@@ -51,7 +51,7 @@ try:
         assert frame.locator("#report").is_hidden()
         context.close()
         for w,h,mode in [(1440,1000,"light"),(390,844,"dark"),(320,700,"light")]:
-            page=browser.new_page(viewport={"width":w,"height":h},color_scheme=mode)
+            page=browser.new_page(viewport={"width":w,"height":h},color_scheme=mode,locale="zh-CN")
             page.route("https://ibrucewu.github.io/**",official_fixture)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
