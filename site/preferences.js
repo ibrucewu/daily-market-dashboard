@@ -106,7 +106,8 @@ function initPreferences(){
   // closing via X or scrim discards them (openSettings resets the selects).
   if(!english)return
   document.documentElement.lang='en'
-  document.title='ATLAS · Global markets'
+  document.title='ATLAS Market Brief – Global Market Dashboard'
+  for(const [sel,val] of [['meta[name="description"]','Global markets in one brief. Follow stocks, crypto, currencies, bonds, commodities and macro events with four bilingual market briefs a day.'],['meta[property="og:title"]','ATLAS Market Brief – Global Market Dashboard'],['meta[property="og:description"]','Global markets in one brief. Follow stocks, crypto, currencies, bonds, commodities and macro events with four bilingual market briefs a day.'],['meta[name="twitter:title"]','ATLAS Market Brief – Global Market Dashboard'],['meta[name="twitter:description"]','Global markets in one brief. Follow stocks, crypto, currencies, bonds, commodities and macro events with four bilingual market briefs a day.']])document.querySelector(sel)?.setAttribute('content',val)
   translateNode(document.body)
   new MutationObserver(records=>{
     for(const record of records){
