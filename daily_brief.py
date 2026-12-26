@@ -83,11 +83,11 @@ def label_holidays(rows, day):
         r["market"] = market
         st = market_status(market, day)
         r.pop("marketStatus", None); r.pop("closeDate", None); r.pop("holiday", None)
-        if st["status"] == "closed" and r.get("value") is not None:
+        if st["status"] in ("closed", "weekend") and r.get("value") is not None:
             prev = cal["markets"][market]["previousTradingDay"]
             raw = str(r.get("date") or "")[:10]
             close = raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) and raw <= prev else prev
-            r.update(marketStatus="closed", holiday=st["holiday"], closeDate=close)
+            r.update(marketStatus="closed", holiday=st["holiday"] or "周末", closeDate=close)
         elif st["status"] == "early":
             r.update(marketStatus="early", earlyClose=st["earlyClose"])
 

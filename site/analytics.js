@@ -20,7 +20,7 @@ function sectionView(){
 window.addEventListener('hashchange',sectionView);
 function editionName(){
   var t=document.body?document.body.innerText||'':'';
-  return /夜报/.test(t)?'night':/早报/.test(t)?'morning':/午报/.test(t)?'noon':/晚报/.test(t)?'evening':null;
+  return /夜报|Night Brief/.test(t)?'night':/早报|Morning Brief/.test(t)?'morning':/午报|Midday Brief/.test(t)?'noon':/晚报|Evening Brief/.test(t)?'evening':null;
 }
 document.addEventListener('DOMContentLoaded',function(){
   sectionView();

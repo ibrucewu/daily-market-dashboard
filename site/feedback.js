@@ -1,5 +1,5 @@
 'use strict';
-/* ATLAS feedback: bottom-right entry, bilingual, mailto to bwdesign@muse.ai */
+/* ATLAS feedback: bottom-right entry, bilingual, FormSubmit to bwdesign@muse.ai (activated), mailto fallback */
 (() => {
 const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
 const T=(zh,en)=>EN?en:zh;
@@ -33,8 +33,10 @@ document.getElementById('feedbackForm').addEventListener('submit',e=>{
  const subject='ATLAS '+T('客服反馈','Feedback');
  try{window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'feedback_submit',language:EN?'en':'zh',has_contact:contact?1:0});
  if(typeof window.gtag==='function')window.gtag('event','feedback_submit',{language:EN?'en':'zh',has_contact:contact?1:0});}catch(_){}
- msg.textContent=T('感谢反馈！正在打开邮件发送…','Thanks! Opening your mail app…');
- location.href='mailto:bwdesign@muse.ai?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- setTimeout(()=>{msg.textContent=T('已打开邮件，发送后我们会收到。谢谢！','Mail opened — send it and we will receive it. Thanks!')},600);
+ msg.textContent=T('感谢反馈！正在发送…','Thanks! Sending…');
+ const done=()=>{msg.textContent=T('已收到，谢谢反馈！','Received — thanks for your feedback!');document.getElementById('fbText').value=''};
+ fetch('https://formsubmit.co/ajax/bwdesign@muse.ai',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:'ATLAS Feedback',message:body,_subject:subject,_captcha:'false'})})
+  .then(r=>r.json()).then(j=>{if(String(j.success)==='true')done();else throw Error('form')})
+  .catch(()=>{msg.textContent=T('直达发送失败，正在打开邮件发送…','Direct send failed — opening your mail app…');location.href='mailto:bwdesign@muse.ai?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)});
 });
 })();
