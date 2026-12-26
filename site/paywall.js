@@ -15,6 +15,8 @@ const RPC_RECENT_BLOCKS=5000;
 const PRICE_USDT=4.99,PRICE_WEI=499n*10n**16n,LEGACY_WEI=10n**18n,COUPON=Object.freeze({code:'ATLAS3',offUsdt:3,wei:199n*10n**16n});let couponApplied=false;const effUsdt=()=>couponApplied?1.99:4.99,effWei=()=>couponApplied?COUPON.wei:PRICE_WEI,PRICE_CHANGE_AT=Date.parse('2026-12-25T02:55:00+08:00'); /* 改价前 >=1 USDT 历史付款祖父保留 */
 const CHAIN_NAMES={'0x38':'BSC（BNB Chain）','0x1':'以太坊 Ethereum','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa':'Optimism'};
 const $=s=>document.querySelector(s);
+const PW_EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
+const T=(zh,en)=>PW_EN?en:zh;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -196,17 +198,17 @@ function ensureWrap(){
  wrap=document.createElement('div');wrap.className='pw-wrap';wrap.id='pwWrap';
  report.parentNode.insertBefore(wrap,report);wrap.appendChild(report);
  prompt=document.createElement('div');prompt.className='pw-prompt';prompt.id='pwPrompt';prompt.hidden=true;
- prompt.innerHTML='<h3>订阅后查看完整简报</h3>'
+ prompt.innerHTML='<h3>'+T('订阅后查看完整简报','Subscribe to read the full brief')+'</h3>'
   +'<ul class="pw-values">'
-  +'<li>每日四期简报全文：早报、午报、晚报、夜报</li>'
-  +'<li>全部栏目：全球股票、加密货币、美元与美债、黄金能源、美联储利率、宏观日历</li>'
-  +'<li>全球市场联动解读</li>'
-  +'<li>BSC 链上行情（即将上线）</li>'
+  +'<li>'+T('每日四期简报全文：早报、午报、晚报、夜报','Four editions daily: morning, midday, evening, night')+'</li>'
+  +'<li>'+T('全部栏目：全球股票、加密货币、美元与美债、黄金能源、美联储利率、宏观日历','All sections: global equities, crypto, dollar & Treasuries, gold & energy, Fed rates, macro calendar')+'</li>'
+  +'<li>'+T('全球市场联动解读','Cross-market linkage read')+'</li>'
+  +'<li>'+T('BSC 链上行情（即将上线）','BSC on-chain markets (coming soon)')+'</li>'
   +'</ul>'
-  +'<div class="pw-price">首发价 4.99 <small>USDT / 年</small></div>'
-  +'<button type="button" id="pwOpenBtn">订阅 · 4.99 USDT/年</button>'
-  +'<button type="button" class="pw-alt" id="pwConnectBtn">已订阅？连接钱包解锁</button>'
-  +'<p class="pw-note">老用户续费保价 · 支付前请核对 BSC 网络与金额</p>';
+  +'<div class="pw-price">'+T('首发价','Launch price')+' 4.99 <small>USDT / '+T('年','year')+'</small></div>'
+  +'<button type="button" id="pwOpenBtn">'+T('订阅','Subscribe')+' · 4.99 USDT/'+T('年','year')+'</button>'
+  +'<button type="button" class="pw-alt" id="pwConnectBtn">'+T('已订阅？连接钱包解锁','Already subscribed? Connect wallet')+'</button>'
+  +'<p class="pw-note">'+T('老用户续费保价 · 支付前请核对 BSC 网络与金额','Renewal price locked for existing users · Check BSC network and amount before paying')+'</p>';
  wrap.after(prompt);
  $('#pwOpenBtn').onclick=()=>openSheet();
  $('#pwConnectBtn').onclick=()=>openSheet();
@@ -223,6 +225,13 @@ function applyGate(){
 
 /* ---- payment sheet ---- */
 const flow={phase:'idle',chainId:null,balance:null,busy:false,error:'',txHash:null};
+const PW_DICT={'订阅 ATLAS':'Subscribe to ATLAS','解锁全球简报全文，BSC 链上行情即将上线':'Unlock the full global brief. BSC on-chain markets coming soon.','首发价 · 一年 · BSC 网络':'Launch price · 1 year · BSC','应用':'Apply','钱包':'Wallet','未连接':'Not connected','待连接':'Not connected','网络':'Network','待检测':'Pending','收款地址':'Pay to','复制':'Copy','USDT 余额':'USDT balance','连接钱包':'Connect wallet','BSC 网络':'BSC network','支付 4.99 USDT':'Pay 4.99 USDT','链上确认':'On-chain confirmation','暂不订阅':'Not now','换设备或清缓存了？用交易哈希恢复订阅':'New device or cleared cache? Restore with tx hash','验证恢复':'Verify & restore','支付成功 · 已开通':'Payment successful · Active','年度订阅已生效':'Annual subscription active','查看行情简报':'Read the brief','已连接':'Connected','连接后检测':'After connecting','✓ 正确网络':'✓ Correct network','需切换到 BSC':'Switch to BSC','检测中':'Checking','连接后显示':'After connecting','读取中…':'Loading…','已复制':'Copied','复制失败':'Copy failed','白名单 · 免费访问':'Whitelist · Free access','已开通':'Active','链上确认中…':'Confirming on-chain…','等待钱包确认…':'Waiting for wallet…','切换网络中…':'Switching network…','连接钱包中…':'Connecting…','安装 / 打开小狐狸钱包':'Install / open MetaMask','切换到 BSC 网络':'Switch to BSC'};
+function translatePw(root){if(!PW_EN||!root)return;const walk=n=>{if(n.nodeType===3){const k=n.data.trim();if(PW_DICT[k])n.data=n.data.replace(k,PW_DICT[k]);
+ n.data=n.data.replace(/请核对后再在钱包确认 · USDT 合约/,'Verify before confirming in wallet · USDT contract')
+ .replace(/连接时的签名只证明地址归属，不授权转账、不花 Gas；点「支付」后才会在钱包里发起一笔真实的 4.99 USDT 转账，不可逆。本页不会索取私钥或助记词。订阅为行情信息服务，不构成投资建议。首发价：老用户续费保价，后续涨价不影响已开通用户续费。/,'The connection signature only proves address ownership; it does not authorize transfers or spend gas. Tapping Pay starts a real, irreversible 4.99 USDT transfer in your wallet. This page never asks for private keys or seed phrases. Market information service, not investment advice. Renewal price is locked for existing users.')
+ .replace(/优惠码（选填）/,'Coupon (optional)').replace(/粘贴 BSC 付款交易哈希 0x…/,'Paste BSC payment tx hash 0x…');return}
+ if(n.nodeType===1){for(const a of ['placeholder','aria-label']){const v=n.getAttribute(a);if(v&&PW_DICT[v])n.setAttribute(a,PW_DICT[v]);if(v==='优惠码（选填）')n.setAttribute(a,'Coupon (optional)');if(v&&v.startsWith('粘贴 BSC'))n.setAttribute(a,'Paste BSC payment tx hash 0x…')}}
+ n.childNodes.forEach(walk)};walk(root)}
 function buildSheet(){
  if($('#pwSheet'))return;
  const mask=document.createElement('div');mask.className='pw-mask';mask.id='pwMask';
@@ -264,7 +273,7 @@ function buildSheet(){
    <button class="b1" id="pwGoBrief" type="button">查看行情简报</button>
   </div>
  </div>`;
- document.body.append(mask,sheet);
+ document.body.append(mask,sheet);translatePw(sheet);
  $('#pwClose').onclick=closeSheet;$('#pwCancelBtn').onclick=closeSheet;mask.onclick=closeSheet;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('show'))closeSheet()});
  $('#pwMainBtn').onclick=mainAction;
@@ -335,6 +344,7 @@ function renderSheet(){
  const success=flow.phase==='success'||isWhitelisted();
  $('#pwMain').style.display=success?'none':'';
  $('#pwSuccess').classList.toggle('show',success);
+ translatePw($('#pwSheet'));
  if(success){
   const exp=subState()?.expiry;
   $('#pwSuccessInfo').innerHTML=isWhitelisted()?'白名单地址 · 免费访问，无需付费。<br>全球简报全文已解锁，BSC 链上行情即将上线。':'年度订阅已生效'+(exp?('，到期 '+esc(new Date(exp).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}))):'')+'<br>全球简报全文已解锁，BSC 链上行情即将上线。';

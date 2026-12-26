@@ -39,6 +39,8 @@ SYSTEM_PROMPT = (
     '6. 必须严格输出合法 JSON 对象，不得包含多余说明文字，字段结构如下：\n'
     '{\n'
     '  "headline": "一句话概括当前全球市场主线（15-36字）",\n'
+    '  "headlineEn": "English version of headline, same data, plain description only",\n'
+    '  "summaryEn": "English version of summary, same data",\n'
     '  "sentiment": "风险偏好回暖 | 避险情绪升温 | 通胀担忧抬头 | 震荡分化 | 观望等待（五选一）",\n'
     '  "summary": "2-3句跨资产联动总览（60-140字），点出股、债、汇、商品/加密之间的核心主线",\n'
     '  "highlights": [\n'
@@ -337,6 +339,8 @@ def parse_ai_response(raw):
     modules = {k: v for k, v in modules.items() if v}
     return dict(
         headline=clean_copy(parsed.get('headline'))[:80],
+        headlineEn=str(parsed.get('headlineEn') or '').strip()[:160],
+        summaryEn=str(parsed.get('summaryEn') or '').strip()[:600],
         sentiment=str(parsed.get('sentiment') or '').strip()[:20],
         summary=clean_copy(parsed.get('summary'))[:400],
         highlights=highlights,

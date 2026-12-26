@@ -1203,7 +1203,7 @@ function render(data){
     entry.hidden=!bValid
     if(bValid){
       const ed=briefEdition(new Date(b.generatedAt))
-      $('#briefEntryMeta').textContent='今日简报 · '+ed.label
+      $('#briefEntryMeta').textContent=(typeof english!=='undefined'&&english?'Today\'s brief · '+ed.label.replace(/(\d+)月(\d+)日/,'$1/$2 '):'今日简报 · '+ed.label)
       syncNavEdition(new Date(b.generatedAt))
     }
   }
@@ -1213,10 +1213,10 @@ function render(data){
     sent.hidden = !b.sentiment
     sent.className = 'badge badge-' + statusTone(b.sentiment || '')
     const cleanBrief=v=>String(v??'').split(/(?<=[。；\n])/).filter(p=>!/买入|卖出|加仓|减仓|增持|减持|建仓|清仓|抄底|逃顶|看多|看空|做多|做空|止损|止盈|逢低|追高|抛售|布局|建议|推荐|值得关注|可以关注|谨慎参与|积极参与/.test(p)).join('').trim()
-    $('#briefing-headline').textContent = cleanBrief(b.headline)
+    $('#briefing-headline').textContent = (typeof english!=='undefined'&&english&&b.headlineEn)?b.headlineEn:cleanBrief(b.headline)
     const entryHeadline=$('#briefEntryHeadline')
-    if(entryHeadline)entryHeadline.textContent=cleanBrief(b.headline)
-    $('#briefing-summary').textContent = cleanBrief(b.summary)
+    if(entryHeadline)entryHeadline.textContent=(typeof english!=='undefined'&&english&&b.headlineEn)?b.headlineEn:cleanBrief(b.headline)
+    $('#briefing-summary').textContent = (typeof english!=='undefined'&&english&&b.summaryEn)?b.summaryEn:cleanBrief(b.summary)
     $('#briefing-highlights').innerHTML = b.highlights.map(h=>
       `<div class="briefing-card"><strong>${escapeText(cleanBrief(h.topic))}</strong><p>${escapeText(cleanBrief(h.text))}</p></div>`
     ).join('')
