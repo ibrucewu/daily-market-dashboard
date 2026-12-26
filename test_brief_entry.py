@@ -11,7 +11,7 @@ BRAND = (ROOT / "site/brand.js").read_text(encoding="utf-8")
 
 class BriefEntryTest(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertIn("V0.5.36", BRAND)
+        self.assertIn("V0.5.37", BRAND)
 
     def test_first_screen_entry_card(self):
         self.assertIn('id="briefEntry"', INDEX)
@@ -47,7 +47,7 @@ class BriefEntryTest(unittest.TestCase):
         self.assertNotIn("解锁全球简报全文与 BSC 链上行情", PAYWALL_JS)
         self.assertNotIn("BSC 链上行情已解锁", PAYWALL_JS)
         # price wording unchanged
-        self.assertIn("首发价 4.99", PAYWALL_JS)
+        self.assertIn("T('首发价','Launch price')+' 4.99", PAYWALL_JS)
         self.assertIn("ATLAS3", PAYWALL_JS)
 
     def test_no_banned_copy_in_new_surfaces(self):

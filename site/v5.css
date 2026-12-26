@@ -1080,5 +1080,15 @@ html[data-mode=dark] #settingsDialog .ios-switch{background:#39393d}
  .v5 .brief-entry-headline{flex-basis:100%;order:3;font-size:16px}
  .v5 .brief-entry-cta{margin-left:auto}
  .v5 .briefing-more{flex-wrap:wrap;gap:4px 12px}
- .v5-nav .nav-edition{position:absolute;top:3px;right:calc(50% - 36px);margin:0;padding:0 5px;font-size:9px;line-height:1.6}
+ .v5-nav .nav-edition{position:absolute;top:3px;right:calc(50% - 40px);margin:0;padding:0 5px;font-size:9px;line-height:1.6}
+}
+
+/* V0.5.37: mobile settings gear, top-right (BW request) */
+#settingsGear{display:none}
+@media(max-width:767px){
+ #settingsGear{display:grid;place-items:center;position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid var(--v5-edge,rgba(0,0,0,.08));background:color-mix(in srgb,var(--surface,#fff) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--muted);cursor:pointer}
+ #settingsGear .ui-icon{width:22px;height:22px}
+ #settingsGear:active{transform:scale(.94)}
+ .v5 #page-heading{padding-right:64px}
+ .v5 .mast{padding-right:56px}
 }

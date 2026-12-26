@@ -7,7 +7,7 @@ from daily_brief import BJ, FIELDS, DIMENSIONS, clean_copy, make_facts, run, val
 
 NOW=datetime(2026,12,22,7,43,tzinfo=BJ)
 ENV={"DAILY_BRIEF_ENABLED":"true","DAILY_BRIEF_API_KEY":"test-only"}
-ANALYSIS={**dict.fromkeys(FIELDS,"测试内容"),"regime":dict.fromkeys(DIMENSIONS,"待核实")}
+ANALYSIS={**dict.fromkeys(FIELDS,"测试内容"),"regime":dict.fromkeys(DIMENSIONS,"待核实"),"en":{**dict.fromkeys(FIELDS,"Test copy"),"regime":dict.fromkeys(DIMENSIONS,"Mixed")}}
 
 class DailyBriefTest(unittest.TestCase):
     def test_missing_data_and_no_invented_signals(self):
@@ -122,7 +122,7 @@ class DailyBriefTest(unittest.TestCase):
         self.assertEqual(clean_copy("半导体领跌；行情数据存在延迟，需以最近有效观测为准。"),"半导体领跌。")
         self.assertEqual(clean_copy("缺少足够证据，待核实。"),"缺少足够证据。")
         self.assertNotIn("延迟",clean_copy("报价为延迟数据，当前走势待核实"))
-        dirty={**ANALYSIS,"theme":"主题延迟，待核实。"}
+        dirty={**{k:v for k,v in ANALYSIS.items() if k!="en"},"theme":"主题延迟，待核实。"}
         self.assertNotIn("延迟",validate_analysis(dirty)["theme"])
 
     def test_clean_copy_strips_advisory_sentences(self):
@@ -131,11 +131,11 @@ class DailyBriefTest(unittest.TestCase):
         self.assertEqual(clean_copy("当前看多半导体；费城半导体上涨1.20%。"),"费城半导体上涨1.20%。")
         for w in ("加仓","减仓","抄底","逃顶","看空","推荐"):
             self.assertNotIn(w,clean_copy(f"黄金上涨0.10%。{w}需谨慎。"))
-        dirty={**ANALYSIS,"conclusion":"三大信号确认0项。建议加仓抄底。"}
+        dirty={**{k:v for k,v in ANALYSIS.items() if k!="en"},"conclusion":"三大信号确认0项。建议加仓抄底。"}
         self.assertEqual(validate_analysis(dirty)["conclusion"],"三大信号确认0项。")
 
     def test_validate_and_preview(self):
-        cleaned=validate_analysis(ANALYSIS);self.assertTrue(all("待核实" not in v and "延迟" not in v for v in cleaned["regime"].values()))
+        cleaned=validate_analysis({k:v for k,v in ANALYSIS.items() if k!="en"});self.assertTrue(all("待核实" not in v and "延迟" not in v for v in cleaned["regime"].values()))
         with self.assertRaises(ValueError):validate_analysis({})
         fixture=json.loads(Path("site/daily-brief-preview.json").read_text())
         self.assertTrue(fixture["preview"])
@@ -143,3 +143,21 @@ class DailyBriefTest(unittest.TestCase):
         validate_analysis(fixture["analysis"])
 
 if __name__=="__main__":unittest.main()
+
+
+class BilingualBriefTest(unittest.TestCase):
+    def test_validate_bilingual_and_rules_en(self):
+        from daily_brief import FIELDS, DIMENSIONS, validate_bilingual, rule_analysis_en, make_facts
+        zh = {k: "数据描述。" for k in FIELDS}
+        zh["regime"] = {k: "震荡" for k in DIMENSIONS}
+        en = {k: "Data description. You should buy now." for k in FIELDS}
+        en["regime"] = {k: "Mixed" for k in DIMENSIONS}
+        z, e = validate_bilingual({**zh, "en": en})
+        self.assertTrue(all(z[k] for k in FIELDS))
+        self.assertNotIn("buy", e["theme"].lower())
+        with self.assertRaises(ValueError):
+            validate_bilingual(zh)
+        facts = make_facts({"quotes": {}}, datetime(2026, 12, 26, 10, tzinfo=BJ), {})
+        rules_en = rule_analysis_en(facts)
+        self.assertTrue(all(rules_en[k] for k in FIELDS))
+        self.assertEqual(set(rules_en["regime"]), set(DIMENSIONS))

@@ -6,6 +6,8 @@ const embedded=document.getElementById('daily-brief');
 const officialRoot='/daily-market-dashboard/';
 const validPath=embedded?[officialRoot,officialRoot+'index.html'].includes(location.pathname):location.pathname===officialPath;
 const host=embedded||document;
+const EN=(()=>{try{const v=JSON.parse(localStorage.getItem('atlas-language'));if(v)return v==='en'}catch{}return !/^zh/i.test(navigator.language||'zh')})();
+if(EN)document.documentElement.lang='en';
 const $=s=>host.querySelector(embedded&&['#status','#archive'].includes(s)?s.replace('#','#brief-'):s);
 if(location.origin!==officialOrigin||!validPath||window.self!==window.top){
     const tb=$('.toolbar');if(tb)tb.hidden=true;
@@ -85,8 +87,26 @@ function comparison(d){
  const note=[t.usDate?'美国 '+t.usDate:'',t.cnDate?'中国 '+t.cnDate:''].filter(Boolean).join(' · ');
  return card('中美国债收益率对比',cap('%')+svg+'<div class="legend"><span>美国国债</span><span>中国国债</span></div><hr>'+cap('中美 '+t.term+' 年期国债利差（参考）')+metric(((t.us-t.cn)*100).toFixed(1)+' BP')+(note?cap(note):''));
 }
+const BRIEF_EN={'全球股票市场':'Global equities','半导体板块':'Semiconductors','加密货币':'Crypto','加密货币市场':'Crypto market','美元指数':'US dollar index','美债收益率':'US Treasury yields','国际原油':'Crude oil','美联储政策':'Fed policy','全球流动性':'Global liquidity','市场底部':'Market bottom','美元、外汇、美债和国债':'Dollar, FX and bonds','黄金及大宗商品':'Gold & commodities','美联储利率':'Fed rates','全球流动性转向预警':'Liquidity turn watch','重要宏观事件日历':'Macro calendar','AI 数据小结':'AI data summary','数据小结':'Data summary','数据描述':'Data description','标普 500':'S&P 500','纳斯达克':'Nasdaq','道琼斯':'Dow Jones','罗素 2000':'Russell 2000','费城半导体':'PHLX Semiconductor','费城半导体指数':'PHLX Semiconductor','上证指数':'Shanghai Composite','深证成指':'Shenzhen Component','创业板指':'ChiNext','沪深 300':'CSI 300','恒生指数':'Hang Seng','恒生科技':'Hang Seng Tech','日经 225':'Nikkei 225','台湾加权指数':'Taiwan Weighted','德国 DAX':'DAX','欧洲斯托克 50':'Euro Stoxx 50','美元指数 DXY':'Dollar index DXY','美元 / 离岸人民币':'USD / CNH','美元 / 日元':'USD / JPY','欧元 / 美元':'EUR / USD','美国 10 年期国债收益率':'US 10Y Treasury yield','布伦特原油':'Brent crude','布伦特原油（期货）':'Brent futures','布伦特原油（现货）':'Brent spot','WTI 原油（期货）':'WTI futures','黄金':'Gold','白银':'Silver','国际铜（COMEX 期货）':'Copper (COMEX)','加密总市值':'Total crypto market cap','加密市场总市值':'Total crypto market cap','市场 / 指数':'Market / index','最新点位':'Level','涨跌幅':'Change','资产':'Asset','最新价格':'Price','涨跌':'Change','指标':'Indicator','最新核实数据':'Latest','变化':'Change','期限':'Term','收益率':'Yield','变动':'Change','全球主要股指涨跌幅':'Global index changes','各市场最近有效观测 · %':'Latest valid observation by market · %','美股年度表现':'US equities YTD','半导体板块观察':'Semiconductor watch','日内价格区间':'Intraday range','日内最低价':'Intraday low','日内最高价':'Intraday high','中国国债收益率':'China bond yields','中美国债收益率对比':'US vs China bond yields','美国国债':'US Treasuries','中国国债':'China bonds','国际现货黄金 XAU/USD':'Spot gold XAU/USD','年内高点':'YTD high','较高点回撤':'Drawdown from high','美联储当前基准利率':'Fed policy rate','三大核心转向信号':'Three core turn signals','已确认转向':'Turn confirmed','尚未确认转向':'Turn not confirmed','国际油价持续回落':'Sustained oil decline','美联储快速降息':'Rapid Fed cuts','全球央行同步宽松':'Coordinated global easing','已触发':'Triggered','未确认':'Not confirmed','已逆转':'Reversed','未触发':'Not triggered','北京时间。':'Beijing time.','高影响':'High impact','观察维度':'Dimension','当前状态':'Status','仅供参考，不构成投资建议。':'For reference only, not investment advice.','市场状态':'Market status','规则摘要模式 · 未调用 AI。':'Rules summary mode · no AI call.','排版样例 · 固定验收快照':'Layout sample','暂无已核实的本周宏观事件。':'No verified macro events this week.','暂缺有效涨跌幅':'No valid change data','休市':'Closed','提前收盘':'Early close','上期':'Previous','盘中':'Intraday','日变动':'Daily','早报':'Morning brief','午报':'Midday brief','晚报':'Evening brief','夜报':'Night brief','美股':'US equities','半导体':'Semiconductors','美元':'Dollar','补充行情':'More markets'};
+function translateBrief(root){
+ const walk=n=>{if(n.nodeType===3){let t=n.data;const k=t.trim();
+   if(BRIEF_EN[k])t=t.replace(k,BRIEF_EN[k]);
+   t=t.replace(/休市 · (\d+)月(\d+)日收盘/g,'Closed · $1/$2 close').replace(/下一交易日 (\d+)月(\d+)日/g,'Next trading day $1/$2')
+      .replace(/星期[日一二三四五六]/g,'').replace(/(\d+) 年期/g,'$1Y').replace(/中美 (\d+) 年期国债利差（参考）/g,'US–China $1Y spread (ref.)')
+      .replace(/补充行情：/g,'More markets: ').replace(/（/g,' (').replace(/）/g,') ')
+      .replace(/行情为各数据源最近有效观测值，并非同一时刻；上期数据及缺失项均标注。黄金回撤按现有年度日度序列计算；财经日历当前仅覆盖 BLS，非完整宏观日程。/g,'Quotes are the latest valid observations from each source, not simultaneous; previous-period and missing items are labeled. Gold drawdown uses the available daily series this year; the calendar currently covers BLS only.')
+      .replace(/较近 90 日高点下跌至少 20%，持续约 5 个交易日/g,'Down at least 20% from the 90-day high for about 5 sessions')
+      .replace(/单次降息至少 50 BP 或连续会议累计降息至少 75 BP/g,'One cut of 50 bp+ or 75 bp+ across consecutive meetings')
+      .replace(/主要央行同步宽松、扩表或大规模流动性投放/g,'Coordinated easing, balance-sheet expansion or large liquidity operations')
+      .replace(/最近核验日 /g,'Last verified ').replace(/缺少完整有效原油历史序列。/g,'Complete valid oil history is unavailable.')
+      .replace(/现有数据接口不含逐次会议决议，不能由利率预期推断已实施降息。/g,'Available data do not include meeting-by-meeting decisions; implemented cuts cannot be inferred from rate expectations.')
+      .replace(/尚无五家央行完整60天政策及资产负债表证据。/g,'Complete 60-day policy and balance-sheet evidence for five central banks is unavailable.');
+   n.data=t;return}
+  n.childNodes.forEach(walk)};
+ walk(root);
+}
 function render(d){
- const a=d.analysis||{},r=d.crypto[0]||{},stockRows=mainStocks.map((id,i)=>({...by(d.stocks,id,stockNames[i]),name:stockNames[i]})),fx=d.fx||[],g=d.goldDrawdown,alerts=d.alerts||[],hit=alerts.filter(x=>x.state==='triggered').length,notes=d.notes||{},market=d.marketStatus||{};
+ const a=(EN&&d.analysisEn)?d.analysisEn:(d.analysis||{}),r=d.crypto[0]||{},stockRows=mainStocks.map((id,i)=>({...by(d.stocks,id,stockNames[i]),name:stockNames[i]})),fx=d.fx||[],g=d.goldDrawdown,alerts=d.alerts||[],hit=alerts.filter(x=>x.state==='triggered').length,notes=d.notes||{},market=d.marketStatus||{};
  const core=d.core,stockYtd=stockRows.slice(0,4),fxCards=[['DXY','美元指数 DXY'],['CNH','美元 / 离岸人民币'],['DEXJPUS','美元 / 日元'],['DEXUSEU','欧元 / 美元']];
  const pending=['2027 年 1 月美联储加息','核心 CPI 环比','核心 PCE 环比','美国失业率','美国非农就业人数','美国 GDP 增速','美国国债收益率预测'];
  const p=d.policyRate||{},f=d.fedWatch||[],jan=f[0],mar=f[1],pr=(d.predictions||[]).find(x=>/January 2027.*25 bps/i.test(x.id||'')&&x.status==='ok');
@@ -116,6 +136,7 @@ function render(d){
  '<footer>'+cap(supp?'补充行情：'+supp:'')+cap(d.limitations||'')+cap('仅供参考，不构成投资建议。')+'</footer>';
  if(short)['section-1','section-3','section-4','section-5','section-6'].forEach(id=>document.getElementById(id)?.remove());
  const stampEl=$('#report .brief-stamp');if(stampEl)stampEl.append(archiveEl);
+ if(EN)translateBrief($('#report'));
  $('#report').hidden=false;
 }
 const syncThemeColor=mode=>{const dark=mode==='dark'||(mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute('media');m.content=dark?'#000000':'#ffffff'});const sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content=dark?'black-translucent':'default'};

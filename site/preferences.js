@@ -32,7 +32,7 @@ function rateNote(){
 }
 
 const interfaceText={
-  '首页':'Home','亚盘':'Asia','全球':'Global','最近搜索':'Recent searches','热门市场':'Popular markets','搜索市场、资产或快讯':'Search markets, assets or news','全球行情、市场洞察与重要动态':'Markets, insights and updates','中国、日本、韩国及亚太市场':'China, Japan, Korea and Asia Pacific','欧美股市、加密资产与宏观市场':'US and Europe, crypto and macro',
+  '首页':'Home','一份简报，读懂全球市场':'Global markets in one brief','今日简报':'Today\'s brief','阅读简报 →':'Read the brief →','早报':'Morning','午报':'Midday','晚报':'Evening','夜报':'Night','订阅':'Subscribe','数据小结':'Data summary','亚盘':'Asia','全球':'Global','最近搜索':'Recent searches','热门市场':'Popular markets','搜索市场、资产或快讯':'Search markets, assets or news','全球行情、市场洞察与重要动态':'Markets, insights and updates','中国、日本、韩国及亚太市场':'China, Japan, Korea and Asia Pacific','欧美股市、加密资产与宏观市场':'US and Europe, crypto and macro',
   '返回顶部':'Back to top','页面模块':'Sections','ATLAS · 总览':'ATLAS · Home','加载中…':'Loading…','历史数据不足':'Limited history',
   '暂无走势':'No trend','走势区间':'Period','财经日历':'Calendar','贵金属与原油':'Metals & oil','外汇兑人民币':'FX vs CNY','✦ AI 总结':'✦ AI summary',
   '市值（美元）':'Market cap (USD)','广义货币（美元）':'Broad money (USD)','对比　名称':'Compare　Name','区间累计涨跌（%）':'Cumulative return (%)',
@@ -92,7 +92,7 @@ function translateNode(node){
 }
 
 function initPreferences(){
-  english=read('atlas-language','zh')==='en'
+  english=read('atlas-language',null)?read('atlas-language')==='en':!/^zh/i.test(navigator.language||'zh')
   currency=read('atlas-currency','CNY')==='USD'?'USD':'CNY'
   gainColors=read('atlas-colors','intl')==='cn'?'cn':'intl'
   document.documentElement.dataset.colors=gainColors
