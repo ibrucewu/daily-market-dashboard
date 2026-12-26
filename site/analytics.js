@@ -1,4 +1,5 @@
-/* ATLAS analytics: GTM dataLayer events. No PII, no wallet addresses, no tx hashes. */
+/* ATLAS analytics: GTM dataLayer events. No PII, no wallet addresses, no tx hashes.
+   Payment revenue: purchase event + payer_hash (see firePaySuccess). */
 (function(){
 'use strict';
 window.dataLayer=window.dataLayer||[];
