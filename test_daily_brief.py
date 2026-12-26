@@ -55,7 +55,7 @@ class DailyBriefTest(unittest.TestCase):
             self.assertEqual(first["dailyBriefAttempt"],"2026-12-22T07:30")
             self.assertEqual(make_facts({"alerts":{"oil":"triggered"}},NOW,{})["alerts"][0]["state"],"unverified")
 
-    def test_failure_keeps_last_and_no_retry(self):
+    def test_failure_rules_fallback_and_retry(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             prev={}
@@ -69,8 +69,11 @@ class DailyBriefTest(unittest.TestCase):
             run(bad,prev,tomorrow,ENV,fail,root)
             later={}
             run(later,bad,tomorrow,ENV,fail,root)
-            self.assertEqual(len(calls),1)
-            self.assertEqual(json.loads((root/"latest.json").read_text())["date"],"2026-12-22")
+            self.assertEqual(len(calls),2)
+            latest=json.loads((root/"latest.json").read_text())
+            self.assertEqual(latest["date"],"2026-12-23")
+            self.assertEqual(latest["analysisMode"],"rules")
+            self.assertTrue(latest["analysisEn"])
 
     def test_disabled_and_early(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1215,7 +1215,10 @@ function render(data){
   if(entry){
     entry.hidden=!bValid
     if(bValid){
-      const ed=briefEdition(new Date(b.generatedAt))
+      const archive=data.dailyBriefArchive||{}
+      const latestDate=Object.keys(archive).sort().pop()
+      const briefAt=archive[latestDate]?.generatedAt||b.generatedAt
+      const ed=briefEdition(new Date(briefAt))
       $('#briefEntryMeta').textContent=(typeof english!=='undefined'&&english?'Latest brief · '+ed.labelEn:'最新简报 · '+ed.label)
     }
   }
