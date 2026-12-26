@@ -11,7 +11,7 @@ BRAND = (ROOT / "site/brand.js").read_text(encoding="utf-8")
 
 class BriefEntryTest(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertIn("V0.5.39", BRAND)
+        self.assertIn("V0.5.40", BRAND)
 
     def test_first_screen_entry_card(self):
         self.assertIn('id="briefEntry"', INDEX)
